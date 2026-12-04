@@ -422,6 +422,28 @@
       }
     }
 
+    function getTripsSortedByDate() {
+      const todayStr = getLocalTodayStr();
+      const isTripFinished = (t) => Boolean(t.endDate && t.endDate < todayStr);
+
+      return [...(appState.trips || [])].sort((a, b) => {
+        // 1. 進行中／規劃中在前，已完成在後
+        const aFinished = isTripFinished(a) ? 1 : 0;
+        const bFinished = isTripFinished(b) ? 1 : 0;
+        if (aFinished !== bFinished) return aFinished - bFinished;
+
+        // 2. 同群組內依出發日由舊到新排
+        const startA = a.startDate || '9999-12-31';
+        const startB = b.startDate || '9999-12-31';
+        if (startA !== startB) return startA.localeCompare(startB);
+
+        // 3. 出發日相同時依結束日排
+        const endA = a.endDate || '9999-12-31';
+        const endB = b.endDate || '9999-12-31';
+        return endA.localeCompare(endB);
+      });
+    }
+
     function normalizeTrip(trip) {
       if (!Array.isArray(trip.days)) trip.days = [];
       if (!Array.isArray(trip.prepChecklist)) trip.prepChecklist = [];
@@ -1333,9 +1355,9 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       const trip = getActiveTrip();
 
       const overviewOption = `<option value="__OVERVIEW__" ${isOverview ? 'selected' : ''}>回到總覽</option>`;
-      const tripOptions = appState.trips.map(t =>
-        `<option value="${escapeHtml(t.id)}" ${!isOverview && t.id === trip.id ? 'selected' : ''}>${escapeHtml(t.name)}</option>`
-      ).join('');
+      const tripOptions = getTripsSortedByDate().map(t =>
+  `<option value="${escapeHtml(t.id)}" ${!isOverview && t.id === trip.id ? 'selected' : ''}>${escapeHtml(t.name)}</option>`
+).join('');
       selector.innerHTML = overviewOption + tripOptions;
 
       const quickShopBtn = document.getElementById('headerQuickShopBtn');
@@ -1518,22 +1540,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
 
       const isTripFinished = (t) => Boolean(t.endDate && t.endDate < todayStr);
 
-      const sortedTrips = [...(appState.trips || [])].sort((a, b) => {
-        // 1. 尚未結束（進行中 / 規劃中）優先於已結束（已完成）
-        const aFinished = isTripFinished(a) ? 1 : 0;
-        const bFinished = isTripFinished(b) ? 1 : 0;
-        if (aFinished !== bFinished) return aFinished - bFinished;
-
-        // 2. 同一群組內按出發日期由舊到新（升冪）排列；未填出發日期者放最後
-        const startA = a.startDate || '9999-12-31';
-        const startB = b.startDate || '9999-12-31';
-        if (startA !== startB) return startA.localeCompare(startB);
-
-        // 3. 出發日相同時，再按結束日由舊到新排
-        const endA = a.endDate || '9999-12-31';
-        const endB = b.endDate || '9999-12-31';
-        return endA.localeCompare(endB);
-      });
+      const sortedTrips = getTripsSortedByDate();
 
       const ideas = appState.masterShoppingVault || [];
 
