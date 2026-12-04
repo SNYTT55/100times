@@ -4695,42 +4695,59 @@ function openFlightModal(flightId = null) {
     function saveEditedTripShopItem(e, itemId) {
       e.preventDefault();
       const trip = getActiveTrip();
-      const item = (trip.shoppingList || []).find(i => i.id === itemId);
+      if (!trip || !Array.isArray(trip.shoppingList)) return;
+
+      const item = trip.shoppingList.find(i => i.id === itemId);
       if (!item) return;
 
-      const newName = document.getElementById('editTripShopName').value.trim();
-      const newLoc = document.getElementById('editTripShopLoc').value.trim() || '不限地點';
-      const newDueDate = document.getElementById('editTripShopDueDate')?.value || '';
-      const newNote = document.getElementById('editTripShopNote').value.trim();
-      const newBought = document.getElementById('editTripShopBought').checked;
-      if (!newName) return;
-
-      item.name = newName;
-      item.location = newLoc;
-      item.dueDate = newDueDate;
-      item.note = newNote;
-      item.bought = newBought;
-
-      if (item.bought && item.masterId) {
-        const master = (appState.masterShoppingVault || []).find(m => m.id === item.masterId);
-        if (master) master.lastBoughtInfo = trip.name;
+      const nextName = (document.getElementById('editTripShopName')?.value || '').trim();
+      if (!nextName) {
+        showToast('請輸入商品名稱');
+        return;
       }
 
+      const rawLoc = (document.getElementById('editTripShopLoc')?.value || '').trim();
+      const nextLocation = rawLoc || '不限地點';
+      const nextDueDate = document.getElementById('editTripShopDueDate')?.value || '';
+      const nextNote = (document.getElementById('editTripShopNote')?.value || '').trim();
+      const nextBought = Boolean(document.getElementById('editTripShopBought')?.checked);
+
+      const prevName = item.name;
+      const wasBought = Boolean(item.bought);
+
+      // 1. 更新本趟購物主清單
+      item.name = nextName;
+      item.location = nextLocation;
+      item.dueDate = nextDueDate;
+      item.note = nextNote;
+      item.bought = nextBought;
+
+      // 2. 同步已展開到各行程卡片內的買項（優先用 id 比對，舊資料退回比對 prevName）
       (trip.days || []).forEach(d => {
         (d.events || []).forEach(ev => {
-          (ev.shoppingItems || []).forEach(ns => {
-            if (ns.id === item.id || (item.masterId && ns.masterId === item.masterId)) {
-              ns.name = newName;
-              ns.note = newNote;
-              ns.bought = newBought;
+          if (!Array.isArray(ev.shoppingItems)) return;
+          ev.shoppingItems.forEach(s => {
+            const matched = item.id ? s.id === item.id : s.name === prevName;
+            if (matched) {
+              s.id = item.id || s.id;
+              s.masterId = item.masterId || s.masterId || '';
+              s.name = nextName;
+              s.dueDate = nextDueDate;
+              s.note = nextNote;
+              s.bought = nextBought;
             }
           });
         });
       });
 
+      // 3. 若剛勾選為已購買，順便更新購物靈感的最近購買資訊
+      if (!wasBought && nextBought && typeof syncVaultLastBought === 'function') {
+        syncVaultLastBought(item, trip);
+      }
+
       saveState();
       closeModal();
-      renderMainContent(true);
+      renderApp();
       showToast('已更新購物項目');
     }
 
@@ -4761,6 +4778,14 @@ function openFlightModal(flightId = null) {
       showToast(added > 0 ? `已帶入 ${added} 項「購物靈感」至本趟清單` : '本趟清單已包含「購物靈感」項目');
     }
 
+    function syncVaultLastBought(item, trip) {
+      if (!item || !item.masterId || !trip) return;
+      const master = (appState.masterShoppingVault || []).find(m => m.id === item.masterId);
+      if (master) {
+        master.lastBoughtInfo = trip.name;
+      }
+    }
+    
     function syncShopItemBoughtToEvents(trip, targetItem) {
       if (!trip || !Array.isArray(trip.days) || !targetItem) return;
 
@@ -4806,7 +4831,23 @@ function openFlightModal(flightId = null) {
 
     function deleteTripShopItem(itemId) {
       const trip = getActiveTrip();
+      if (!trip) return;
+
+      const targetItem = (trip.shoppingList || []).find(i => i.id === itemId);
       trip.shoppingList = (trip.shoppingList || []).filter(i => i.id !== itemId);
+
+      // 同步移除行程卡片裡已展開的對應買項
+      (trip.days || []).forEach(d => {
+        (d.events || []).forEach(ev => {
+          if (!Array.isArray(ev.shoppingItems)) return;
+          ev.shoppingItems = ev.shoppingItems.filter(s => {
+            if (itemId && s.id === itemId) return false;
+            if (!itemId && targetItem && s.name === targetItem.name) return false;
+            return true;
+          });
+        });
+      });
+
       saveState();
       renderMainContent(true);
       showToast('已從本趟移除（仍保留於「購物靈感」）');
