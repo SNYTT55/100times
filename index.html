@@ -2916,7 +2916,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
 
           ${(day.actualFeel || day.layeringNote) ? `
             <div class="muji-card-subtle px-3 py-2 text-xs space-y-1">
-              ${day.layeringNote ? `<div><span class="font-medium text-[#8C7A6B]">穿搭增減：</span><span class="text-[#7D766D]">${escapeHtml(day.layeringNote)}</span></div>` : ''}
+              ${day.layeringNote ? `<div><span class="font-medium text-[#8C7A6B]">穿搭筆記：</span><span class="text-[#7D766D]">${escapeHtml(day.layeringNote)}</span></div>` : ''}
               ${day.actualFeel ? `<div><span class="font-medium text-[#5E7867]">實際體感：</span><span class="text-[#3A3734]">${escapeHtml(day.actualFeel)}</span></div>` : ''}
             </div>
           ` : `
@@ -5626,16 +5626,15 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
             </div>
           </div>
           <div>
+            <label class="block font-medium text-[#7D766D] mb-1">穿搭筆記</label>
+            <input type="text" id="dwLayeringNote" value="${escapeHtml(day.layeringNote || '')}" placeholder="例如：防風外套＋薄刷毛內搭剛好..."
+              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+          </div>
+          <div>
             <label class="block font-medium text-[#7D766D] mb-1">實際體感</label>
             <input type="text" id="dwActualFeel" value="${escapeHtml(day.actualFeel || '')}" placeholder="例如：海邊風大微冷、中午太陽曬會熱..."
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
           </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">穿搭增減筆記</label>
-            <input type="text" id="dwLayeringNote" value="${escapeHtml(day.layeringNote || '')}" placeholder="例如：防風外套＋薄刷毛內搭剛好..."
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
-          </div>
-
           <button type="submit" class="w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">儲存更新</button>
         </form>
       `);
