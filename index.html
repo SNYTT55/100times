@@ -4645,15 +4645,15 @@
         <form onsubmit="saveBatchForecast(event)" class="space-y-2 text-xs">
           <div class="space-y-2 max-h-[52vh] overflow-y-auto pr-0.5">
             ${trip.days.map((d, idx) => `
-              <div class="bg-white border border-[#EAE6DF] rounded-xl p-2.5 flex items-center gap-2">
-                <div class="w-20 shrink-0">
+              <div class="bg-white border border-[#EAE6DF] rounded-xl p-2.5 flex items-center gap-1.5">
+                <div class="w-[72px] shrink-0">
                   <div class="text-[10px] text-[#7D766D]">Day ${idx + 1}</div>
-                  <div class="font-semibold text-[#3A3734] tabular-nums">${formatShortDate(d.date)} (${getWeekdayStr(d.date)})</div>
+                  <div class="font-semibold text-[#3A3734] tabular-nums text-[11px]">${formatShortDate(d.date)} (${getWeekdayStr(d.date)})</div>
                 </div>
-                <input type="text" id="batchTemp_${idx}" value="${escapeHtml(d.temp || '')}" placeholder="如 7°C – 13°C"
-                  class="w-28 bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 text-xs font-medium">
-                <input type="text" id="batchWeather_${idx}" value="${escapeHtml(d.weather || '')}" placeholder="如 晴時多雲"
-                  class="flex-1 min-w-0 bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 text-xs">
+                <input type="text" id="batchTemp_${idx}" value="${escapeHtml(d.temp || '')}" placeholder="如 23-31度（體感：31）"
+                  class="flex-1 min-w-0 bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 text-xs font-medium">
+                <input type="text" id="batchWeather_${idx}" value="${escapeHtml(d.weather || '')}" placeholder="如 出太陽"
+                  class="w-24 sm:w-28 shrink-0 bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 text-xs">
               </div>
             `).join('')}
           </div>
