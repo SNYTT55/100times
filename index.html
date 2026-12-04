@@ -4550,14 +4550,14 @@ function openFlightModal(flightId = null) {
 
                   ${linkedStops.length > 0 ? `
                     <div class="bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2.5 py-1.5 text-[11px] text-[#5E7867]">
-                      已展開至：${linkedStops.map(s => `${escapeHtml(s.dayLabel)} · ${escapeHtml(s.eventTitle)}`).join('、')}
+                      已加入：${linkedStops.map(s => `${escapeHtml(s.dayLabel)} · ${escapeHtml(s.eventTitle)}`).join('、')}
                     </div>
                   ` : ''}
 
                   <div class="pt-1.5 border-t border-[#EAE6DF] flex justify-end">
                     <button type="button" onclick="openScheduleShopModal('trip', '${item.id}')"
                       class="bg-[#5E7867] text-white px-3 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
-                      排入當天地點展開
+                      排入本次行程
                     </button>
                   </div>
                 </div>
@@ -4909,7 +4909,7 @@ function openFlightModal(flightId = null) {
           </div>
 
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">2. 展開在該天的哪個地點底下？</label>
+            <label class="block font-medium text-[#7D766D] mb-1">2. 選擇目標行程</label>
             <select id="schedShopEvent" onchange="toggleNewStopInputs()"
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium text-[#3A3734]">
             </select>
