@@ -787,7 +787,7 @@
       }
     }
 
-    function openFlightModal(flightId = null) {
+function openFlightModal(flightId = null) {
       const trip = getActiveTrip();
       const fl = flightId ? trip.flights.find(f => f.id === flightId) : null;
 
@@ -798,72 +798,72 @@
             <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
           </div>
           <form onsubmit="saveFlight(event, '${flightId}')" class="space-y-3 text-xs">
-            <div class="grid grid-cols-2 gap-2">
-              <div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">航段方向</label>
-                <select id="flDir" class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+                <select id="flDir" class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
                   <option value="去程" ${fl.direction === '去程' ? 'selected' : ''}>去程</option>
                   <option value="回程" ${fl.direction === '回程' ? 'selected' : ''}>回程</option>
                   <option value="中轉" ${fl.direction === '中轉' ? 'selected' : ''}>中轉</option>
                 </select>
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">日期 *</label>
                 <input type="date" id="flDate" required value="${escapeHtml(fl.date || '')}"
-                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
               </div>
             </div>
-            <div class="grid grid-cols-3 gap-2">
-              <div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">航空公司</label>
                 <input type="text" id="flAirline" value="${escapeHtml(fl.airline || '')}" placeholder="中華航空"
-                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
+                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">班機代號 *</label>
                 <input type="text" id="flNo" required value="${escapeHtml(fl.flightNo || '')}" placeholder="CI102"
-                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">訂位代號 PNR</label>
                 <input type="text" id="flCode" value="${escapeHtml(fl.bookingCode || '')}" placeholder="EVA884"
-                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
             </div>
-            <div class="grid grid-cols-3 gap-2">
-              <div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">起始地</label>
                 <input type="text" id="flDepPort" value="${escapeHtml(fl.depAirport || '')}" placeholder="TPE"
-                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
+                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">出發航廈</label>
                 <input type="text" id="flDepTerm" value="${escapeHtml(fl.depTerminal || '')}" placeholder="T2"
-                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">起飛時間 *</label>
                 <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
-oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flDepTime" required value="${escapeHtml(fl.depTime || '08:15')}"
-                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+                  oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flDepTime" required value="${escapeHtml(fl.depTime || '08:15')}"
+                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
             </div>
-            <div class="grid grid-cols-3 gap-2">
-              <div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">目的地</label>
                 <input type="text" id="flArrPort" value="${escapeHtml(fl.arrAirport || '')}" placeholder="NRT"
-                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
+                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">抵達航廈</label>
                 <input type="text" id="flArrTerm" value="${escapeHtml(fl.arrTerminal || '')}" placeholder="T1"
-                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">抵達時間 *</label>
                 <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
-oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArrTime" required value="${escapeHtml(fl.arrTime || '11:30')}"
-                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+                  oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArrTime" required value="${escapeHtml(fl.arrTime || '11:30')}"
+                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
             </div>
             <button type="submit" class="w-full muji-btn bg-[#5E7867] text-white py-2.5 font-semibold text-xs">
@@ -883,217 +883,217 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
-        <form onsubmit="saveFlight(event, '')" class="space-y-3 text-xs max-h-[75vh] overflow-y-auto pr-0.5">
-          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#EFECE6] border border-[#EAE6DF]">
+        <form onsubmit="saveFlight(event, '')" class="space-y-3 text-xs max-h-[75vh] overflow-y-auto overflow-x-hidden pr-0.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#EFECE6] border border-[#EAE6DF]">
             <button type="button" onclick="toggleFlightCreateMode('roundtrip')"
-              class="py-1.5 rounded-lg font-medium bg-white text-[#3A3734] shadow-2xs cursor-pointer">
+              class="min-w-0 py-1.5 px-2 rounded-lg font-medium bg-white text-[#3A3734] shadow-2xs cursor-pointer truncate">
               來回票（一次建兩段）
             </button>
             <button type="button" onclick="toggleFlightCreateMode('single')"
-              class="py-1.5 rounded-lg font-medium text-[#7D766D] hover:text-[#3A3734] cursor-pointer">
+              class="min-w-0 py-1.5 px-2 rounded-lg font-medium text-[#7D766D] hover:text-[#3A3734] cursor-pointer truncate">
               單程／中轉
             </button>
           </div>
 
           <div id="rtFieldsBox" class="space-y-3">
-            <div>
+            <div class="min-w-0">
               <label class="block font-medium text-[#7D766D] mb-1">訂位代號 PNR（共用，可選）</label>
               <input type="text" id="rtBookingCode" placeholder="例如：EVA884"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+                class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
             </div>
 
             <div class="bg-white border border-[#EAE6DF] rounded-xl p-3 space-y-2.5">
               <div class="text-[11px] font-semibold text-[#5E7867]">去程資訊</div>
-              <div class="grid grid-cols-3 gap-2">
-                <div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">日期 *</label>
                   <input type="date" id="rtOutDate" value="${escapeHtml(defaultStart)}"
-                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
+                    class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
                 </div>
-                <div>
+                <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">航空公司</label>
                   <input type="text" id="rtOutAirline" placeholder="中華航空"
-                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
+                    class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
                 </div>
-                <div>
+                <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">班機代號 *</label>
                   <input type="text" id="rtOutNo" placeholder="CI102"
-                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                    class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
                 </div>
               </div>
-              <div class="grid grid-cols-2 gap-2">
-                <div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">起始地</label>
                   <input type="text" id="rtOutDepPort" onchange="syncReturnAirportsFromOutbound(false)" placeholder="例如：TPE"
-                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                    class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
                 </div>
-                <div>
+                <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">出發航廈</label>
                   <input type="text" id="rtOutDepTerm" placeholder="例如：T2"
-                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                    class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
                 </div>
               </div>
-              <div class="grid grid-cols-2 gap-2">
-                <div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">目的地</label>
                   <input type="text" id="rtOutArrPort" onchange="syncReturnAirportsFromOutbound(false)" placeholder="例如：NRT"
-                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                    class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
                 </div>
-                <div>
+                <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">抵達航廈</label>
                   <input type="text" id="rtOutArrTerm" placeholder="例如：T1"
-                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
+                    class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
                 </div>
               </div>
-              <div class="grid grid-cols-2 gap-2">
-                <div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">起飛時間 *</label>
                   <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
-oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="rtOutDepTime" value="08:00"
-                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                    oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="rtOutDepTime" value="08:00"
+                    class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
                 </div>
-                <div>
+                <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">抵達時間 *</label>
                   <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
-oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="rtOutArrTime" value="12:00"
-                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                    oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="rtOutArrTime" value="12:00"
+                    class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
                 </div>
               </div>
             </div>
 
             <div class="bg-white border border-[#EAE6DF] rounded-xl p-3 space-y-2.5">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-2">
                 <span class="text-[11px] font-semibold text-[#8C7A6B]">回程資訊</span>
                 <button type="button" onclick="syncReturnAirportsFromOutbound(true)"
-                  class="text-[11px] text-[#5E7867] hover:underline cursor-pointer">
+                  class="text-[11px] text-[#5E7867] hover:underline cursor-pointer shrink-0">
                   依去程反向帶入起迄
                 </button>
               </div>
-              <div class="grid grid-cols-3 gap-2">
-                <div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">日期 *</label>
                   <input type="date" id="rtBackDate" value="${escapeHtml(defaultEnd)}"
-                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
+                    class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
                 </div>
-                <div>
+                <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">航空公司</label>
                   <input type="text" id="rtBackAirline" placeholder="中華航空"
-                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
+                    class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
                 </div>
-                <div>
+                <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">班機代號 *</label>
                   <input type="text" id="rtBackNo" placeholder="CI127"
-                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                    class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
                 </div>
               </div>
-              <div class="grid grid-cols-2 gap-2">
-                <div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">回程起始地</label>
                   <input type="text" id="rtBackDepPort" placeholder="自動帶入目的地"
-                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                    class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
                 </div>
-                <div>
+                <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">回程出發航廈</label>
                   <input type="text" id="rtBackDepTerm" placeholder="例如：T2"
-                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                    class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
                 </div>
               </div>
-              <div class="grid grid-cols-2 gap-2">
-                <div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">回程目的地</label>
                   <input type="text" id="rtBackArrPort" placeholder="自動帶入起始地"
-                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                    class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
                 </div>
-                <div>
+                <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">回程抵達航廈</label>
                   <input type="text" id="rtBackArrTerm" placeholder="例如：T2"
-                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
+                    class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
                 </div>
               </div>
-              <div class="grid grid-cols-2 gap-2">
-                <div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">起飛時間 *</label>
                   <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
-oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="rtBackDepTime" value="17:00"
-                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                    oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="rtBackDepTime" value="17:00"
+                    class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
                 </div>
-                <div>
+                <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">抵達時間 *</label>
                   <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
-oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="rtBackArrTime" value="20:00"
-                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                    oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="rtBackArrTime" value="20:00"
+                    class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
                 </div>
               </div>
             </div>
           </div>
 
           <div id="singleFieldsBox" class="hidden space-y-3">
-            <div class="grid grid-cols-2 gap-2">
-              <div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">航段方向</label>
-                <select id="flDir" class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+                <select id="flDir" class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
                   <option value="去程">去程</option>
                   <option value="回程">回程</option>
                   <option value="中轉">中轉</option>
                 </select>
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">日期</label>
                 <input type="date" id="flDate" value="${escapeHtml(defaultStart)}"
-                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
               </div>
             </div>
-            <div class="grid grid-cols-3 gap-2">
-              <div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">航空公司</label>
                 <input type="text" id="flAirline" placeholder="中華航空"
-                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
+                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">班機代號</label>
                 <input type="text" id="flNo" placeholder="CI102"
-                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">訂位代號 PNR</label>
                 <input type="text" id="flCode" placeholder="EVA884"
-                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
             </div>
-            <div class="grid grid-cols-3 gap-2">
-              <div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">起始地</label>
                 <input type="text" id="flDepPort" placeholder="TPE"
-                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
+                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">出發航廈</label>
                 <input type="text" id="flDepTerm" placeholder="T2"
-                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">起飛時間 *</label>
                 <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
-oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flDepTime" value="08:15"
-                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+                  oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flDepTime" value="08:15"
+                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
             </div>
-            <div class="grid grid-cols-3 gap-2">
-              <div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">目的地</label>
                 <input type="text" id="flArrPort" placeholder="NRT"
-                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
+                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">抵達航廈</label>
                 <input type="text" id="flArrTerm" placeholder="T1"
-                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">抵達時間 *</label>
                 <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
-oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArrTime" value="11:30"
-                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+                  oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArrTime" value="11:30"
+                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
             </div>
           </div>
@@ -1104,6 +1104,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
         </form>
       `);
     }
+
 
     function saveFlight(e, flightId) {
       e.preventDefault();
@@ -1233,7 +1234,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       syncAllBookingsToDays(trip);
       saveState();
       closeModal();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已儲存航班並同步起飛前 2 小時提醒');
     }
 
@@ -2201,10 +2202,6 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
               ` : ''}
             </div>
             <div class="flex items-center gap-1.5">
-              <button type="button" onclick="openBatchForecastModal()"
-                class="bg-[#E9EFEA] text-[#5E7867] hover:bg-[#DCE6DF] px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
-                批量填預報
-              </button>
               <button type="button" onclick="openImportPastSummaryModal()"
                 class="bg-[#EFECE6] text-[#8C7A6B] hover:bg-[#E4DFD6] px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
                 引用過往總結
@@ -2233,9 +2230,9 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
             ${sortedChecklist.length === 0 ? `
               <p class="text-xs text-[#7D766D] py-2">尚無行前清單項目，可從上方季節模板一鍵套用。</p>
             ` : sortedChecklist.map(item => {
+              // 在 renderPrepPackingSection 的 sortedChecklist.map(item => { ... }) 內：
               const hasSub = Array.isArray(item.subItems) && item.subItems.length > 0;
-              // 每一筆項目預設展開；只有當 item.expanded 明確為 false（使用者手動收合）時才收起
-              const isExpanded = Boolean(item.expanded) || hasSub;
+              const isExpanded = hasSub ? (item.expanded !== false) : Boolean(item.expanded);
               const sortedSubs = hasSub
                 ? [
                     ...item.subItems.filter(s => !s.done),
@@ -2280,7 +2277,6 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
                   ${isExpanded ? `
                     <div class="ml-4 pl-2.5 border-l-2 border-[#EAE6DF] space-y-1.5 pt-0.5">
                       <div class="flex items-center justify-between text-[10px] text-[#7D766D]">
-                        <span>固定收納包細項（勾選後自動沉底）</span>
                         <button type="button" onclick="openAddPrepSubItemModal('${item.id}')"
                           class="text-[#5E7867] font-semibold hover:underline cursor-pointer">
                           ＋ 加小項
@@ -2339,7 +2335,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
           id: `pr_tpl_${Date.now()}_${idx}`,
           text: cleanName,
           done: false,
-          expanded: false,
+          expanded: subItems.length > 0,
           subItems
         });
         added++;
@@ -2349,7 +2345,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       renderMainContent(true);
       showToast(added > 0 ? `已套用「${tpl.name}」新增 ${added} 項` : '本趟清單已包含該模板項目');
     }
-
+    
     function formatTemplateItemForTextarea(entry) {
       if (entry && typeof entry === 'object') {
         const subs = Array.isArray(entry.subItems) ? entry.subItems.filter(Boolean) : [];
@@ -2862,7 +2858,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
 
       saveState();
       closeModal();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已儲存路線圖');
     }
 
@@ -2870,7 +2866,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       const trip = getActiveTrip();
       trip.routeMaps = (trip.routeMaps || []).filter(r => r.id !== routeId);
       saveState();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已刪除路線圖');
     }
 
@@ -3497,7 +3493,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       const [moved] = day.events.splice(idx, 1);
       day.events.splice(targetIdx, 0, moved);
       saveState();
-      renderContent(true);
+      renderMainContent(true);
     }
 
     function onDragStartItem(event, dayIdx, eventId) {
@@ -3577,7 +3573,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
 
       day.events = (day.events || []).filter(item => item.id !== eventId);
       saveState();
-      renderContent(true);
+      renderMainContent(true);
       showToast(`已將「${ev.title}」退回候選行程`);
     }
 
@@ -3657,7 +3653,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
 
       saveState();
       closeModal();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已加入地點購物清單');
     }
 
@@ -3674,7 +3670,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       }
 
       saveState();
-      renderContent(true);
+      renderMainContent(true);
     }
 
     function deleteNestedShopItem(dayIdx, eventId, itemId) {
@@ -3683,7 +3679,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       if (!ev) return;
       ev.shoppingItems = (ev.shoppingItems || []).filter(i => i.id !== itemId);
       saveState();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已移除此地點購物項');
     }
 
@@ -4055,7 +4051,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       sortEventsByTimeInPlace(dst.events);
       saveState();
       closeModal();
-      renderContent(true);
+      renderMainContent(true);
       showToast(`已移至 Day ${targetDayIdx + 1}`);
     }
 
@@ -4096,7 +4092,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
 
       saveState();
       closeModal();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已更新時間');
     }
 
@@ -4178,7 +4174,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       });
       saveState();
       closeModal();
-      renderContent(true);
+      renderMainContent(true);
       showToast(`已將 ${checkedIds.length} 項行程組成「${groupName}」`);
     }
 
@@ -4227,7 +4223,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       sortEventsByTimeInPlace(dst.events);
       saveState();
       closeModal();
-      renderContent(true);
+      renderMainContent(true);
       showToast(`已將「${groupName}」整組移至 Day ${targetDayIdx + 1}`);
     }
 
@@ -4237,7 +4233,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       if (!ev || isAutoSyncedEvent(ev)) return;
       ev.groupName = '';
       saveState();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已從群組拆出');
     }
 
@@ -4645,7 +4641,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
 
       saveState();
       closeModal();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已更新購物項目');
     }
 
@@ -4672,18 +4668,18 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       });
 
       saveState();
-      renderContent(true);
+      renderMainContent(true);
       showToast(added > 0 ? `已帶入 ${added} 項「購物靈感」至本趟清單` : '本趟清單已包含「購物靈感」項目');
     }
 
     function setShopViewMode(mode) {
       shopViewMode = mode;
-      renderContent(true);
+      renderMainContent(true);
     }
 
     function setShopStatusFilter(f) {
       shopStatusFilter = f;
-      renderContent(true);
+      renderMainContent(true);
     }
 
     function toggleShopItem(itemId) {
@@ -4696,14 +4692,14 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
         if (master) master.lastBoughtInfo = trip.name;
       }
       saveState();
-      renderContent(true);
+      renderMainContent(true);
     }
 
     function deleteTripShopItem(itemId) {
       const trip = getActiveTrip();
       trip.shoppingList = (trip.shoppingList || []).filter(i => i.id !== itemId);
       saveState();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已從本趟移除（仍保留於「購物靈感」）');
     }
 
@@ -4730,7 +4726,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
         });
       }
       saveState();
-      renderContent(true);
+      renderMainContent(true);
       showToast(`已將「${m.name}」加入本趟清單`);
     }
 
@@ -5057,12 +5053,12 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="newSt
 
     function setCandidateViewMode(mode) {
       candidateViewMode = mode;
-      renderContent(true);
+      renderMainContent(true);
     }
 
     function setCandidateCategoryFilter(cat) {
       candidateCategoryFilter = cat;
-      renderContent(true);
+      renderMainContent(true);
     }
 
     function addCandidateEvent(e) {
@@ -5099,7 +5095,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="newSt
       }
 
       saveState();
-      renderContent(true);
+      renderMainContent(true);
     }
 
     function saveCandidateToVault(candId) {
@@ -5121,7 +5117,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="newSt
         });
       }
       saveState();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已存至跨旅途候選庫');
     }
 
@@ -5143,7 +5139,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="newSt
         });
       }
       saveState();
-      renderContent(true);
+      renderMainContent(true);
       showToast(`已帶入「${vItem.name}」至本趟候選`);
     }
 
@@ -5213,7 +5209,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="newSt
 
       saveState();
       closeModal();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已更新候選行程');
     }
 
@@ -5225,7 +5221,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="newSt
         trip.candidateEvents = (trip.candidateEvents || []).filter(c => c.id !== candId);
       }
       saveState();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已刪除候選行程');
     }
 
@@ -5255,7 +5251,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="newSt
             </select>
           </div>
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">時間標註（選填，留空則依順序排）</label>
+            <label class="block font-medium text-[#7D766D] mb-1">時間標註</label>
             <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
 oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="transferTargetTime" value=""
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
@@ -5409,10 +5405,15 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
     function addPrepItem(e) {
       e.preventDefault();
       const input = document.getElementById('newPrepText');
-      const isPouch = document.getElementById('newPrepIsPouch')?.checked || false;
-      const text = input.value.trim();
+      const pouchCheckbox = document.getElementById('newPrepIsPouch');
+      const isPouch = Boolean(pouchCheckbox?.checked);
+      const text = input ? input.value.trim() : '';
       if (!text) return;
+
       const trip = getActiveTrip();
+      if (!trip) return;
+      if (!Array.isArray(trip.prepChecklist)) trip.prepChecklist = [];
+
       trip.prepChecklist.unshift({
         id: 'pr_' + Date.now(),
         text,
@@ -5420,6 +5421,10 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
         expanded: isPouch,
         subItems: []
       });
+
+      input.value = '';
+      if (pouchCheckbox) pouchCheckbox.checked = false;
+
       saveState();
       renderMainContent(true);
       showToast(isPouch ? `已建立收納包「${text}」` : '已加入行前清單');
@@ -5431,12 +5436,10 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
       if (!item) return;
       item.done = !item.done;
       if (Array.isArray(item.subItems) && item.subItems.length > 0) {
-        item.subItems.forEach(s => {
-          s.done = item.done;
-        });
+        item.subItems.forEach(s => { s.done = item.done; });
       }
       saveState();
-      renderMainContent(true);
+      if (typeof renderMainContent === 'function') renderMainContent(true);
     }
 
     function togglePrepExpand(itemId) {
@@ -5450,26 +5453,12 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
 
       if (typeof saveState === 'function') saveState();
       if (typeof renderMainContent === 'function') {
-        renderMainContent();
+        renderMainContent(true);
       } else if (typeof renderApp === 'function') {
         renderApp();
       }
     }
 
-    function togglePrepSubItem(prepId, subId) {
-      const trip = getActiveTrip();
-      const item = (trip.prepChecklist || []).find(p => p.id === prepId);
-      if (!item || !Array.isArray(item.subItems)) return;
-      const sub = item.subItems.find(s => s.id === subId);
-      if (!sub) return;
-      sub.done = !sub.done;
-
-      if (item.subItems.length > 0) {
-        item.done = item.subItems.every(s => s.done);
-      }
-      saveState();
-      renderContent(true);
-    }
 
     function openAddPrepSubItemModal(prepId) {
       const trip = getActiveTrip();
@@ -5479,13 +5468,13 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">在「${escapeHtml(item.text)}」新增固定小項</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer shrink-0"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="savePrepSubItems(event, '${prepId}')" class="space-y-3 text-xs">
-          <div>
+        <form onsubmit="savePrepSubItems(event, '${escapeHtml(prepId)}')" class="space-y-3 text-xs overflow-x-hidden">
+          <div class="min-w-0">
             <label class="block font-medium text-[#7D766D] mb-1">包內固定物品（可一次輸入多行）*</label>
             <textarea id="prepSubItemsTextarea" rows="4" required placeholder="例如：&#10;充電頭&#10;手機充電線&#10;萬用轉接頭"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl p-3 leading-relaxed"></textarea>
+              class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl p-3 leading-relaxed"></textarea>
           </div>
           <button type="submit" class="w-full muji-btn bg-[#5E7867] text-white py-2.5 font-semibold text-xs">
             加入此收納包
@@ -5519,8 +5508,35 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
       item.expanded = true;
       saveState();
       closeModal();
-      renderContent(true);
+      renderMainContent(true);
       showToast(`已新增 ${lines.length} 個包內細項`);
+    }
+
+    function togglePrepSubItem(prepId, subId) {
+      const trip = typeof getActiveTrip === 'function' ? getActiveTrip() : null;
+      const list = trip && Array.isArray(trip.prepChecklist) ? trip.prepChecklist : [];
+      const item = list.find(p => p.id === prepId);
+      if (!item || !Array.isArray(item.subItems)) return;
+
+      const sub = item.subItems.find(s => s.id === subId);
+      if (!sub) return;
+
+      sub.done = !sub.done;
+
+      // 如果包內小項全部打勾，主項目自動打勾；若取消勾選且主項目原本已勾，則取消主項目勾選
+      const allSubsDone = item.subItems.length > 0 && item.subItems.every(s => s.done);
+      if (allSubsDone) {
+        item.done = true;
+      } else if (!sub.done && item.done) {
+        item.done = false;
+      }
+
+      if (typeof saveState === 'function') saveState();
+      if (typeof renderMainContent === 'function') {
+        renderMainContent(true);
+      } else if (typeof renderApp === 'function') {
+        renderApp();
+      }
     }
 
     function deletePrepSubItem(prepId, subId) {
@@ -5532,14 +5548,14 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
         item.done = item.subItems.every(s => s.done);
       }
       saveState();
-      renderContent(true);
+      renderMainContent(true);
     }
 
     function deletePrepItem(prepId) {
       const trip = getActiveTrip();
       trip.prepChecklist = (trip.prepChecklist || []).filter(p => p.id !== prepId);
       saveState();
-      renderContent(true);
+      renderMainContent(true);
     }
 
     function savePostTripSummary() {
@@ -5590,7 +5606,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
       });
       saveState();
       closeModal();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已批量更新每日預報氣溫與天氣');
     }
 
@@ -5638,7 +5654,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
 
       saveState();
       closeModal();
-      renderContent(true);
+      renderMainContent(true);
       showToast(`已引用「${src.name}」的旅途完成總結`);
     }
 
@@ -5715,26 +5731,26 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
           <h3 class="text-sm font-semibold text-[#3A3734]">建立新旅程</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="createNewTrip(event)" class="space-y-3 text-xs">
-          <div>
+        <form onsubmit="createNewTrip(event)" class="space-y-3 text-xs overflow-x-hidden">
+          <div class="min-w-0">
             <label class="block font-medium text-[#7D766D] mb-1">旅程名稱 *</label>
             <input type="text" id="tripNameInput" required placeholder="例如：2027 04 京都賞櫻"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 text-xs font-medium">
+              class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 text-xs font-medium">
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="min-w-0">
               <label class="block font-medium text-[#7D766D] mb-1">出發日期 *</label>
-              <input type="date" id="tripStartInput" required value="${today}"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 text-xs">
+              <input type="date" id="tripStartInput" required value="${escapeHtml(today)}"
+                class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 text-xs">
             </div>
-            <div>
+            <div class="min-w-0">
               <label class="block font-medium text-[#7D766D] mb-1">回程日期 *</label>
-              <input type="date" id="tripEndInput" required value="${today}"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 text-xs">
+              <input type="date" id="tripEndInput" required value="${escapeHtml(today)}"
+                class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 text-xs">
             </div>
           </div>
-          <label class="flex items-center gap-2 bg-[#EFECE6] p-2.5 rounded-xl cursor-pointer">
-            <input type="checkbox" id="importVaultCheck" checked class="w-4 h-4 accent-[#8C7A6B]">
+          <label class="flex items-center gap-2 bg-[#EFECE6] p-2.5 rounded-xl cursor-pointer min-w-0">
+            <input type="checkbox" id="importVaultCheck" checked class="w-4 h-4 accent-[#8C7A6B] shrink-0">
             <span class="font-medium text-[#3A3734]">一鍵匯入「購物靈感」清單 (${nextBuyCount} 項)</span>
           </label>
           <button type="submit" class="w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">
@@ -5743,7 +5759,6 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
         </form>
       `);
     }
-
     function createNewTrip(e) {
       e.preventDefault();
       const name = document.getElementById('tripNameInput').value.trim();
@@ -6002,7 +6017,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
         <form onsubmit="saveEvent(event, ${dayIdx}, '${eventId || ''}')" class="space-y-3 text-xs">
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block font-medium text-[#7D766D] mb-1">時間標註（選填，留空依順序排）</label>
+              <label class="block font-medium text-[#7D766D] mb-1">時間標註</label>
               <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
 oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTime" value="${ev && ev.time ? escapeHtml(ev.time) : ''}" ${isAuto ? 'disabled' : ''}
                 class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium disabled:opacity-60">
@@ -6100,7 +6115,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTim
 
       saveState();
       closeModal();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已儲存地點／行程');
     }
 
@@ -6109,7 +6124,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTim
       const trip = getActiveTrip();
       trip.days[dayIdx].events = trip.days[dayIdx].events.filter(x => x.id !== eventId);
       saveState();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已刪除行程');
     }
 
@@ -6183,14 +6198,14 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTim
 
       saveState();
       closeModal();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已加入購物清單');
     }
 
     function openReservationModal(resId = null) {
       const trip = getActiveTrip();
       const res = resId ? (trip.reservations || []).find(r => r.id === resId) : null;
-      const defaultDate = res ? res.date : trip.startDate;
+      const defaultDate = res ? res.date : (trip.startDate || getLocalTodayStr());
 
       openModal(`
         <div class="flex items-center justify-between mb-3">
@@ -6198,59 +6213,40 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTim
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="saveReservation(event, '${resId || ''}')" class="space-y-3 text-xs">
-          <div class="grid grid-cols-2 gap-2">
-            <div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="min-w-0">
               <label class="block font-medium text-[#7D766D] mb-1">預訂類別</label>
-              <select id="resCat" class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+              <select id="resCat" class="w-full min-w-0 bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
                 <option value="spot" ${res?.category === 'spot' ? 'selected' : ''}>景點門票</option>
                 <option value="food" ${res?.category === 'food' ? 'selected' : ''}>美食餐廳</option>
                 <option value="activity" ${res?.category === 'activity' ? 'selected' : ''}>體驗活動</option>
                 <option value="transport" ${res?.category === 'transport' ? 'selected' : ''}>交通票券</option>
               </select>
             </div>
-            <div>
+            <div class="min-w-0">
               <label class="block font-medium text-[#7D766D] mb-1">預約編號／憑證號</label>
               <input type="text" id="resCode" value="${res ? escapeHtml(res.bookingCode || '') : ''}" placeholder="如 MUSASHI-1204"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+                class="w-full min-w-0 bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
             </div>
           </div>
-          <div>
+          <div class="min-w-0">
             <label class="block font-medium text-[#7D766D] mb-1">預訂名稱 *</label>
             <input type="text" id="resName" required value="${res ? escapeHtml(res.name) : ''}" placeholder="例如：黒毛和牛 博多牛まぶし 武蔵"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+              class="w-full min-w-0 bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="min-w-0">
               <label class="block font-medium text-[#7D766D] mb-1">日期 *</label>
-              <input type="date" id="resDate" required value="${defaultDate}"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+              <input type="date" id="resDate" required value="${escapeHtml(defaultDate)}"
+                class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 text-xs">
             </div>
-            <div>
+            <div class="min-w-0">
               <label class="block font-medium text-[#7D766D] mb-1">預約時間 *</label>
               <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
-oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="resTime" required value="${res ? escapeHtml(res.time || '12:00') : '12:00'}"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+                oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="resTime" required
+                value="${res ? escapeHtml(res.time || '12:00') : '12:00'}"
+                class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 text-xs font-medium">
             </div>
-          </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">營業時間（選填）</label>
-            <input type="text" id="resHours" value="${res ? escapeHtml(res.hours || '') : ''}" placeholder="例如：11:30–15:00、17:30–21:00"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
-          </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">地址（選填）</label>
-            <input type="text" id="resAddress" value="${res ? escapeHtml(res.address || '') : ''}" placeholder="貼上完整地址..."
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
-          </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">地圖連結（選填）</label>
-            <input type="url" id="resMap" value="${res ? escapeHtml(res.mapUrl || '') : ''}" placeholder="https://maps.app.goo.gl/..."
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
-          </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">備註</label>
-            <input type="text" id="resNote" value="${res ? escapeHtml(res.note || '') : ''}" placeholder="集合地點、入場規則..."
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
           </div>
           <button type="submit" class="w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">
             儲存並同步至每日行程
@@ -6292,64 +6288,59 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="resTi
       syncAllBookingsToDays(trip);
       saveState();
       closeModal();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已儲存預訂並同步至每日行程');
     }
 
     function openHotelModal(hotelId = null) {
       const trip = getActiveTrip();
       const ht = hotelId ? trip.hotels.find(h => h.id === hotelId) : null;
+      const defaultIn = ht ? ht.checkInDate : (trip.startDate || getLocalTodayStr());
+      const defaultOut = ht ? ht.checkOutDate : (trip.endDate || getLocalTodayStr());
+
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">${ht ? '編輯住宿飯店' : '新增住宿飯店'}</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="saveHotel(event, '${hotelId || ''}')" class="space-y-3 text-xs">
-          <div>
+          <div class="min-w-0">
             <label class="block font-medium text-[#7D766D] mb-1">飯店名稱 *</label>
             <input type="text" id="htName" required value="${ht ? escapeHtml(ht.name) : ''}" placeholder="例如：博多站前設計旅宿"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+              class="w-full min-w-0 bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
           </div>
-          <div>
+          <div class="min-w-0">
             <label class="block font-medium text-[#7D766D] mb-1">訂房編號（選填）</label>
             <input type="text" id="htCode" value="${ht ? escapeHtml(ht.bookingCode || '') : ''}" placeholder="例如：HKT-202612"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+              class="w-full min-w-0 bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="min-w-0">
               <label class="block font-medium text-[#7D766D] mb-1">入住日期 *</label>
-              <input type="date" id="htInDate" required value="${ht ? ht.checkInDate : trip.startDate}"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+              <input type="date" id="htInDate" required value="${escapeHtml(defaultIn)}"
+                class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 text-xs">
             </div>
-            <div>
+            <div class="min-w-0">
               <label class="block font-medium text-[#7D766D] mb-1">入住時間</label>
               <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
-oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="htInTime" value="${ht ? escapeHtml(ht.checkInTime || '15:00') : '15:00'}"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+                oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="htInTime"
+                value="${ht ? escapeHtml(ht.checkInTime || '15:00') : '15:00'}"
+                class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 text-xs">
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="min-w-0">
               <label class="block font-medium text-[#7D766D] mb-1">退房日期 *</label>
-              <input type="date" id="htOutDate" required value="${ht ? ht.checkOutDate : trip.endDate}"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+              <input type="date" id="htOutDate" required value="${escapeHtml(defaultOut)}"
+                class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 text-xs">
             </div>
-            <div>
+            <div class="min-w-0">
               <label class="block font-medium text-[#7D766D] mb-1">退房時間</label>
               <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
-oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="htOutTime" value="${ht ? escapeHtml(ht.checkOutTime || '11:00') : '11:00'}"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+                oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="htOutTime"
+                value="${ht ? escapeHtml(ht.checkOutTime || '11:00') : '11:00'}"
+                class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 text-xs">
             </div>
-          </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">地址／交通備註</label>
-            <input type="text" id="htAddr" value="${ht ? escapeHtml(ht.address || '') : ''}" placeholder="站名與出口資訊"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
-          </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">Google Maps 連結</label>
-            <input type="url" id="htMap" value="${ht ? escapeHtml(ht.mapUrl || '') : ''}" placeholder="https://maps.google.com/..."
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
           </div>
           <button type="submit" class="w-full muji-btn bg-[#5E7867] text-white py-2.5 font-semibold text-xs">
             儲存並同步入住／退房時間
@@ -6394,7 +6385,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="htOut
       syncAllBookingsToDays(trip);
       saveState();
       closeModal();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已儲存住宿並同步至每日行程');
     }
 
@@ -6403,7 +6394,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="htOut
       trip.hotels = trip.hotels.filter(h => h.id !== hotelId);
       syncAllBookingsToDays(trip);
       saveState();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已刪除住宿');
     }
 
@@ -6412,7 +6403,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="htOut
       trip.flights = (trip.flights || []).filter(f => f.id !== flightId);
       syncAllBookingsToDays(trip);
       saveState();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已刪除航班');
     }
 
@@ -6427,62 +6418,62 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="htOut
           <h3 class="text-sm font-semibold text-[#3A3734]">${tb ? '編輯車次與巴士預約' : '新增車次與巴士預約'}</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="saveTransitBooking(event, '${transitId || ''}')" class="space-y-3 text-xs">
-          <div>
+        <form onsubmit="saveTransitBooking(event, '${transitId || ''}')" class="space-y-3 text-xs overflow-x-hidden">
+          <div class="min-w-0">
             <label class="block font-medium text-[#7D766D] mb-1">路線／列車名稱 *</label>
             <input type="text" id="tbName" required value="${tb ? escapeHtml(tb.name) : ''}" placeholder="例如：由布院之森 1 號 / 博多 → 由布院 高速巴士"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+              class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="min-w-0">
               <label class="block font-medium text-[#7D766D] mb-1">搭乘日期 *</label>
-              <input type="date" id="tbDate" required value="${tb ? tb.date : trip.startDate}"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+              <input type="date" id="tbDate" required value="${tb ? escapeHtml(tb.date || '') : escapeHtml(trip.startDate || '')}"
+                class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
             </div>
-            <div>
+            <div class="min-w-0">
               <label class="block font-medium text-[#7D766D] mb-1">預約編號／取票碼</label>
               <input type="text" id="tbCode" value="${tb ? escapeHtml(tb.bookingCode || '') : ''}" placeholder="例如：JR-9821 / BUS01"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+                class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="min-w-0">
               <label class="block font-medium text-[#7D766D] mb-1">發車時間 *</label>
               <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
-oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="tbDepTime" required value="${tb ? escapeHtml(tb.depTime || '09:00') : '09:00'}"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+                oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="tbDepTime" required value="${tb ? escapeHtml(tb.depTime || '09:00') : '09:00'}"
+                class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
             </div>
-            <div>
+            <div class="min-w-0">
               <label class="block font-medium text-[#7D766D] mb-1">抵達時間（選填）</label>
               <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
-oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="tbArrTime" value="${tb ? escapeHtml(tb.arrTime || '') : ''}"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+                oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="tbArrTime" value="${tb ? escapeHtml(tb.arrTime || '') : ''}"
+                class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="min-w-0">
               <label class="block font-medium text-[#7D766D] mb-1">出發站／乘車處</label>
               <input type="text" id="tbDepStation" value="${tb ? escapeHtml(tb.depStation || '') : ''}" placeholder="例如：博多站 / 巴士總站 3 樓"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+                class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
             </div>
-            <div>
+            <div class="min-w-0">
               <label class="block font-medium text-[#7D766D] mb-1">抵達站</label>
               <input type="text" id="tbArrStation" value="${tb ? escapeHtml(tb.arrStation || '') : ''}" placeholder="例如：由布院站"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+                class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
             </div>
           </div>
-          <div>
+          <div class="min-w-0">
             <label class="block font-medium text-[#7D766D] mb-1">車次／車廂座位號（選填）</label>
             <input type="text" id="tbSeatInfo" value="${tb ? escapeHtml(tb.seatInfo || '') : ''}" placeholder="例如：第 3 車 8A 號 / 1 號車"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+              class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
           </div>
-          <div>
+          <div class="min-w-0">
             <label class="block font-medium text-[#7D766D] mb-1">票券截圖（選填，支援上傳或貼上圖片網址）</label>
             <input type="file" id="tbFileInput" accept="image/*" onchange="handleTransitBookingFile(event)"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-1.5 text-[11px] mb-1.5">
+              class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-1.5 text-[11px] mb-1.5">
             <input type="text" id="tbImageData" value="${escapeHtml(existingImg)}" placeholder="圖片網址或已上傳圖片..."
               oninput="syncTransitBookingPreview()"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-1.5 text-[11px]">
+              class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-1.5 text-[11px]">
             <div id="tbPreviewWrap" class="mt-2 ${existingImg ? '' : 'hidden'}">
               <img id="tbPreviewImg" src="${escapeHtml(existingImg)}" alt="票券截圖預覽"
                 class="w-full max-h-36 object-contain rounded-xl border border-[#EAE6DF] bg-white p-1">
@@ -6491,10 +6482,10 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="tbArr
               </button>
             </div>
           </div>
-          <div>
+          <div class="min-w-0">
             <label class="block font-medium text-[#7D766D] mb-1">備註（選填）</label>
             <textarea id="tbNote" rows="2" placeholder="取票機位置、乘車提醒或注意事項..."
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">${tb ? escapeHtml(tb.note || '') : ''}</textarea>
+              class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">${tb ? escapeHtml(tb.note || '') : ''}</textarea>
           </div>
           <button type="submit" class="w-full muji-btn bg-[#5E7867] text-white py-2.5 font-semibold text-xs">
             儲存並同步至每日行程
@@ -6502,32 +6493,32 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="tbArr
         </form>
       `);
     }
-
-function compressImageFileToDataUrl(file, callback, maxWidth = 1200, quality = 0.78) {
-      const reader = new FileReader();
-      reader.onload = function(evt) {
-        const img = new Image();
-        img.onload = function() {
-          let w = img.width;
-          let h = img.height;
-          if (w > maxWidth) {
-            h = Math.round((h * maxWidth) / w);
-            w = maxWidth;
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
-          callback(canvas.toDataURL('image/jpeg', quality));
-        };
-        img.onerror = function() {
-          callback(evt.target.result || '');
-        };
-        img.src = evt.target.result || '';
-      };
-      reader.readAsDataURL(file);
-    }
+    
+    function compressImageFileToDataUrl(file, callback, maxWidth = 1200, quality = 0.78) {
+          const reader = new FileReader();
+          reader.onload = function(evt) {
+            const img = new Image();
+            img.onload = function() {
+              let w = img.width;
+              let h = img.height;
+              if (w > maxWidth) {
+                h = Math.round((h * maxWidth) / w);
+                w = maxWidth;
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              callback(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.onerror = function() {
+              callback(evt.target.result || '');
+            };
+            img.src = evt.target.result || '';
+          };
+          reader.readAsDataURL(file);
+        }
 
     function handleRouteMapFile(event) {
       const file = event.target.files && event.target.files[0];
@@ -6609,7 +6600,7 @@ function compressImageFileToDataUrl(file, callback, maxWidth = 1200, quality = 0
       syncAllBookingsToDays(trip);
       saveState();
       closeModal();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已儲存車次預約並同步至每日行程');
     }
 
@@ -6618,7 +6609,7 @@ function compressImageFileToDataUrl(file, callback, maxWidth = 1200, quality = 0
       trip.transitBookings = (trip.transitBookings || []).filter(t => t.id !== transitId);
       syncAllBookingsToDays(trip);
       saveState();
-      renderContent(true);
+      renderMainContent(true);
       showToast('已刪除車次預約');
     }
 
