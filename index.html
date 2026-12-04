@@ -405,7 +405,7 @@
       if (!state || !Array.isArray(state.trips) || state.trips.length === 0) return;
       const todayStr = getLocalTodayStr();
       const ongoingTrip = state.trips.find(t =>
-        t.startDate && t.endDate && t.startDate <= todayStr && todayStr <= t.endDate
+        Boolean(t.startDate && t.endDate) && t.startDate <= todayStr && todayStr <= t.endDate
       );
 
       if (ongoingTrip) {
@@ -424,7 +424,7 @@
 
     function getTripsSortedByDate() {
       const todayStr = getLocalTodayStr();
-      const isTripFinished = (t) => Boolean(t.endDate && t.endDate < todayStr);
+      const isTripFinished = (t) => Boolean(t.endDate && todayStr && t.endDate < todayStr);
 
       return [...(appState.trips || [])].sort((a, b) => {
         // 1. 進行中／規劃中在前，已完成在後
@@ -887,11 +887,11 @@ function openFlightModal(flightId = null) {
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#EFECE6] border border-[#EAE6DF]">
             <button type="button" onclick="toggleFlightCreateMode('roundtrip')"
               class="min-w-0 py-1.5 px-2 rounded-lg font-medium bg-white text-[#3A3734] shadow-2xs cursor-pointer truncate">
-              來回票（一次建兩段）
+              來回票
             </button>
             <button type="button" onclick="toggleFlightCreateMode('single')"
               class="min-w-0 py-1.5 px-2 rounded-lg font-medium text-[#7D766D] hover:text-[#3A3734] cursor-pointer truncate">
-              單程／中轉
+              單程
             </button>
           </div>
 
@@ -1031,7 +1031,7 @@ function openFlightModal(flightId = null) {
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">航段方向</label>
-                <select id="flDir" class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+                <select id="sgFlDir" class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
                   <option value="去程">去程</option>
                   <option value="回程">回程</option>
                   <option value="中轉">中轉</option>
@@ -1039,60 +1039,60 @@ function openFlightModal(flightId = null) {
               </div>
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">日期</label>
-                <input type="date" id="flDate" value="${escapeHtml(defaultStart)}"
+                <input type="date" id="sgFlDate" value="${escapeHtml(defaultStart)}"
                   class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">航空公司</label>
-                <input type="text" id="flAirline" placeholder="中華航空"
+                <input type="text" id="sgFlAirline" placeholder="中華航空"
                   class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
               </div>
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">班機代號</label>
-                <input type="text" id="flNo" placeholder="CI102"
+                <input type="text" id="sgFlNo" placeholder="CI102"
                   class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">訂位代號 PNR</label>
-                <input type="text" id="flCode" placeholder="EVA884"
+                <input type="text" id="sgFlCode" placeholder="EVA884"
                   class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">起始地</label>
-                <input type="text" id="flDepPort" placeholder="TPE"
+                <input type="text" id="sgFlDepPort" placeholder="TPE"
                   class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
               </div>
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">出發航廈</label>
-                <input type="text" id="flDepTerm" placeholder="T2"
+                <input type="text" id="sgFlDepTerm" placeholder="T2"
                   class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">起飛時間 *</label>
                 <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
-                  oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flDepTime" value="08:15"
+                  oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="sgFlDepTime" value="08:15"
                   class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">目的地</label>
-                <input type="text" id="flArrPort" placeholder="NRT"
+                <input type="text" id="sgFlArrPort" placeholder="NRT"
                   class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
               </div>
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">抵達航廈</label>
-                <input type="text" id="flArrTerm" placeholder="T1"
+                <input type="text" id="sgFlArrTerm" placeholder="T1"
                   class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">抵達時間 *</label>
                 <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
-                  oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArrTime" value="11:30"
+                  oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="sgFlArrTime" value="11:30"
                   class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
             </div>
@@ -1140,13 +1140,13 @@ function openFlightModal(flightId = null) {
       } else {
         const isSingleVisible = !document.getElementById('singleFieldsBox')?.classList.contains('hidden');
         if (isSingleVisible) {
-          const singleNo = document.getElementById('flNo').value.trim();
+          const singleNo = document.getElementById('sgFlNo').value.trim();
           if (!singleNo) {
             showToast('請填寫班機代號');
             return;
           }
-          const depTime = normalize24hTimeInput(document.getElementById('flDepTime').value, false);
-          const arrTime = normalize24hTimeInput(document.getElementById('flArrTime').value, false);
+          const depTime = normalize24hTimeInput(document.getElementById('sgFlDepTime').value, false);
+          const arrTime = normalize24hTimeInput(document.getElementById('sgFlArrTime').value, false);
           if (!depTime || !arrTime) {
             showToast('請輸入正確的 24 小時制起飛／抵達時間（例如 08:15）');
             return;
@@ -1154,21 +1154,21 @@ function openFlightModal(flightId = null) {
 
           trip.flights.push({
             id: 'fl_' + Date.now(),
-            direction: document.getElementById('flDir').value,
-            date: document.getElementById('flDate').value,
-            airline: document.getElementById('flAirline').value.trim(),
+            direction: document.getElementById('sgFlDir').value,
+            date: document.getElementById('sgFlDate').value,
+            airline: document.getElementById('sgFlAirline').value.trim(),
             flightNo: singleNo,
-            bookingCode: document.getElementById('flCode').value.trim(),
-            depAirport: document.getElementById('flDepPort').value.trim(),
-            depTerminal: getTermVal('flDepTerm'),
+            bookingCode: document.getElementById('sgFlCode').value.trim(),
+            depAirport: document.getElementById('sgFlDepPort').value.trim(),
+            depTerminal: getTermVal('sgFlDepTerm'),
             depTime,
-            arrAirport: document.getElementById('flArrPort').value.trim(),
-            arrTerminal: getTermVal('flArrTerm'),
+            arrAirport: document.getElementById('sgFlArrPort').value.trim(),
+            arrTerminal: getTermVal('sgFlArrTerm'),
             arrTime
           });
         } else {
-          const outNo = document.getElementById('rtOutNo').value.trim();
-          const backNo = document.getElementById('rtBackNo').value.trim();
+          const outNo = (document.getElementById('rtOutNo')?.value || '').trim();
+          const backNo = (document.getElementById('rtBackNo')?.value || '').trim();
           if (!outNo && !backNo) {
             showToast('請至少填寫去程或回程班機代號');
             return;
@@ -1264,12 +1264,12 @@ function openFlightModal(flightId = null) {
           day.events.push({
             id: `ev_auto_fl_chk_${fl.id}`,
             time: arrivalCheckInTime,
-            title: `抵達機場報到（${depPort}）`,
+            title: `起飛前2小時抵達${depPort}報到`,
             type: 'transport',
             hours: '',
             address: '',
             mapUrl: '',
-            note: `起飛前 2 小時提醒${flightLabel ? `（${flightLabel} ${depTime} 起飛）` : ''}`,
+            note: `${flightLabel ? `（${flightLabel} ${depTime} 起飛）` : ''}`,
             autoFlightId: fl.id,
             reservationCode: fl.bookingCode || '',
             shopExpanded: false,
@@ -1724,9 +1724,25 @@ function openFlightModal(flightId = null) {
       showToast(`已新增購物靈感「${name}」`);
     }
 
+    function isTripCompleted(trip) {
+      if (!trip) return true;
+      if (trip.status === 'completed' || trip.defaultP === 'posttrip') {
+        return true;
+      }
+
+      const days = Array.isArray(trip.days) ? trip.days : [];
+      const rawEnd = trip.endDate || days[days.length - 1]?.date || '';
+      const endStr = typeof toDateInputValue === 'function' ? toDateInputValue(rawEnd) : rawEnd;
+      if (!endStr) return false;
+
+      const todayStr = new Date().toISOString().slice(0, 10);
+      return endStr < todayStr;
+    }     
+
     function openAssignIdeaToTripModal(masterId) {
       const m = (appState.masterShoppingVault || []).find(x => x.id === masterId);
-      if (!m || appState.trips.length === 0) return;
+      const availableTrips = (appState.trips || []).filter(t => !isTripCompleted(t));
+      if (!m || availableTrips.length === 0) return;
 
       openModal(`
         <div class="flex items-center justify-between mb-3">
@@ -1737,7 +1753,7 @@ function openFlightModal(flightId = null) {
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">選擇目標旅程</label>
             <select id="assignIdeaTripSelect" class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-semibold text-[#3A3734]">
-              ${appState.trips.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join('')}
+              ${availableTrips.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join('')}
             </select>
           </div>
           <div>
@@ -2032,14 +2048,12 @@ function openFlightModal(flightId = null) {
       }
 
       const fixedBaseline = [
-        '確認護照、機票與訂位憑證',
         '網卡 / eSIM（實測整趟約 10GB 即可，免買吃到飽）',
         '可放卡片的手機支架（兼顧交通卡／房卡收納）',
         '有口袋的褲子（放小物、票券、零錢）',
         '百搭神褲（廢褲，整趟高重複穿搭）',
         '鞋子 × 2 雙（應對雨天弄濕或替換）',
         '雨傘 & 防潑水包包（雨天防護）',
-        '無印良品採買提醒：隨逛隨買零星補貨即可，不用為湊免稅硬買'
       ];
 
       fixedBaseline.forEach((text, idx) => {
@@ -2201,12 +2215,6 @@ function openFlightModal(flightId = null) {
                 </span>
               ` : ''}
             </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="openImportPastSummaryModal()"
-                class="bg-[#EFECE6] text-[#8C7A6B] hover:bg-[#E4DFD6] px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
-                引用過往總結
-              </button>
-            </div>
           </div>
 
           <form onsubmit="addPrepItem(event)" class="space-y-2 text-xs">
@@ -2232,14 +2240,19 @@ function openFlightModal(flightId = null) {
             ` : sortedChecklist.map(item => {
               // 在 renderPrepPackingSection 的 sortedChecklist.map(item => { ... }) 內：
               const hasSub = Array.isArray(item.subItems) && item.subItems.length > 0;
-              const isExpanded = hasSub ? (item.expanded !== false) : Boolean(item.expanded);
+              const subDoneCount = hasSub ? item.subItems.filter(s => s.done).length : 0;
+              const allSubPacked = hasSub && subDoneCount === item.subItems.length;
+
+              // 有小項時：全部打包預設收合，否則預設展開；若使用者有手動切換過 item.expanded 則尊重手動狀態
+              const defaultExpanded = hasSub ? !allSubPacked : false;
+              const isExpanded = typeof item.expanded === 'boolean' ? item.expanded : defaultExpanded;
+
               const sortedSubs = hasSub
                 ? [
                     ...item.subItems.filter(s => !s.done),
                     ...item.subItems.filter(s => s.done)
                   ]
                 : [];
-              const subDoneCount = hasSub ? item.subItems.filter(s => s.done).length : 0;
 
               return `
                 <div class="rounded-xl border transition-colors ${
@@ -2979,18 +2992,12 @@ function openFlightModal(flightId = null) {
       const candCount = (trip.candidateEvents || []).length;
 
       container.innerHTML = `
-        <section class="grid grid-cols-5 gap-1 bg-[#EFECE6] p-1 rounded-xl border border-[#EAE6DF] text-[11px]">
+        <section class="grid grid-cols-4 gap-1 bg-[#EFECE6] p-1 rounded-xl border border-[#EAE6DF] text-[11px]">
           <button type="button" onclick="setIntripSubView('daily')"
             class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
               sub === 'daily' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'
             }">
             每日行程
-          </button>
-          <button type="button" onclick="setIntripSubView('board')"
-            class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
-              sub === 'board' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'
-            }">
-            全覽排程
           </button>
           <button type="button" onclick="setIntripSubView('routes')"
             class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
@@ -3198,7 +3205,7 @@ function openFlightModal(flightId = null) {
       }
 
       const hotelInfo = getHotelForDate(trip.hotels, day.date);
-      const eventsList = sortEventsByTimeInPlace(day.events || []);
+      const eventsList = Array.isArray(day.events) ? day.events : [];
       
 
       return `
@@ -3599,7 +3606,7 @@ function openFlightModal(flightId = null) {
         <form onsubmit="saveNestedShopItem(event, ${dayIdx}, '${eventId}')" class="space-y-3 text-xs">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">購買項目 *</label>
-            <input type="text" id="nestedShopName" required placeholder="例如：阿姨牙齦擦擦藥 / 頭髮黑黑洗髮乳"
+            <input type="text" id="nestedShopName" required placeholder="例如：洗髮乳"
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
           </div>
           <div>
@@ -3621,7 +3628,8 @@ function openFlightModal(flightId = null) {
     function saveNestedShopItem(e, dayIdx, eventId) {
       e.preventDefault();
       const trip = getActiveTrip();
-      const ev = (trip.days[dayIdx]?.events || []).find(item => item.id === eventId);
+      const day = trip.days[dayIdx];
+      const ev = (day?.events || []).find(item => item.id === eventId);
       if (!ev) return;
 
       const name = document.getElementById('nestedShopName').value.trim();
@@ -3629,9 +3637,13 @@ function openFlightModal(flightId = null) {
       const saveNextBuy = document.getElementById('nestedShopSaveNextBuy').checked;
       if (!name) return;
 
+      const now = Date.now();
+      const itemId = 'ns_' + now;
       let masterId = '';
+
       if (saveNextBuy) {
-        masterId = 'ms_' + Date.now();
+        masterId = 'ms_' + now;
+        if (!Array.isArray(appState.masterShoppingVault)) appState.masterShoppingVault = [];
         appState.masterShoppingVault.unshift({
           id: masterId,
           name,
@@ -3641,31 +3653,48 @@ function openFlightModal(flightId = null) {
         });
       }
 
-      if (!Array.isArray(ev.shoppingItems)) ev.shoppingItems = [];
-      ev.shoppingItems.push({
-        id: 'ns_' + Date.now(),
+      const baseItem = {
+        id: itemId,
         masterId,
         name,
         note,
-        bought: false
-      });
+        bought: false,
+        eventId: ev.id,
+        dayIdx,
+        eventTitle: ev.title
+      };
+
+      // 1. 加入該行程卡片的巢狀購物清單
+      if (!Array.isArray(ev.shoppingItems)) ev.shoppingItems = [];
+      ev.shoppingItems.push({ ...baseItem });
       ev.shopExpanded = true;
+
+      // 2. 同步留存到本趟購物清單 trip.shoppingList
+      if (!Array.isArray(trip.shoppingList)) trip.shoppingList = [];
+      if (!trip.shoppingList.some(s => s.id === itemId)) {
+        trip.shoppingList.push({ ...baseItem });
+      }
 
       saveState();
       closeModal();
       renderMainContent(true);
-      showToast('已加入地點購物清單');
+      showToast('已加入地點與本趟購物清單');
     }
 
     function toggleNestedShopItem(dayIdx, eventId, itemId) {
       const trip = getActiveTrip();
       const ev = (trip.days[dayIdx]?.events || []).find(e => e.id === eventId);
       const item = (ev?.shoppingItems || []).find(i => i.id === itemId);
-      if (!item) return;
+      const listItem = (trip.shoppingList || []).find(i => i.id === itemId);
+      if (!item && !listItem) return;
 
-      item.bought = !item.bought;
-      if (item.bought && item.masterId) {
-        const master = (appState.masterShoppingVault || []).find(m => m.id === item.masterId);
+      const nextBought = item ? !item.bought : !listItem.bought;
+      if (item) item.bought = nextBought;
+      if (listItem) listItem.bought = nextBought;
+
+      const masterId = (item && item.masterId) || (listItem && listItem.masterId);
+      if (nextBought && masterId) {
+        const master = (appState.masterShoppingVault || []).find(m => m.id === masterId);
         if (master) master.lastBoughtInfo = trip.name;
       }
 
@@ -3676,14 +3705,17 @@ function openFlightModal(flightId = null) {
     function deleteNestedShopItem(dayIdx, eventId, itemId) {
       const trip = getActiveTrip();
       const ev = (trip.days[dayIdx]?.events || []).find(e => e.id === eventId);
-      if (!ev) return;
-      ev.shoppingItems = (ev.shoppingItems || []).filter(i => i.id !== itemId);
+      if (ev && Array.isArray(ev.shoppingItems)) {
+        ev.shoppingItems = ev.shoppingItems.filter(i => i.id !== itemId);
+      }
+      if (Array.isArray(trip.shoppingList)) {
+        trip.shoppingList = trip.shoppingList.filter(i => i.id !== itemId);
+      }
+
       saveState();
       renderMainContent(true);
       showToast('已移除此地點購物項');
     }
-
-
     // =========================================================================
     // 7B. All-Days Overview Board (全覽排程：跨天拖移、整組打包與草稿匯入)
     // =========================================================================
@@ -3708,14 +3740,14 @@ function openFlightModal(flightId = null) {
       const candidates = trip.candidateEvents || [];
 
       return `
-        <div class="flex items-center justify-end gap-3">
+        <div class="flex items-center justify-end gap-2">
           <button type="button" onclick="sortAllDaysEventsByTime()"
-            class="text-xs font-medium text-[#7D766D] hover:text-[#3A3734] flex items-center gap-1 transition-colors">
-            <i class="fa-solid fa-arrow-down-short-wide text-[10px]"></i>依時間排序
+            class="muji-btn bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#3A3734] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1.5">
+            <i class="fa-solid fa-arrow-down-short-wide text-[11px] text-[#8C7A6B]"></i>依時間排序
           </button>
           <button type="button" onclick="openGroupBundleModal()"
-            class="text-xs font-medium text-[#5E7867] hover:text-[#465B4D] flex items-center gap-1 transition-colors">
-            <i class="fa-solid fa-layer-group text-[10px]"></i>設群組
+            class="muji-btn bg-[#5E7867] text-white px-2.5 py-1.5 text-xs font-medium flex items-center gap-1.5">
+            <i class="fa-solid fa-layer-group text-[11px]"></i>設群組
           </button>
         </div>
 
@@ -4178,14 +4210,15 @@ function openFlightModal(flightId = null) {
       showToast(`已將 ${checkedIds.length} 項行程組成「${groupName}」`);
     }
 
-    function openMoveGroupModal(fromDayIdx, groupName) {
+    function openMoveGroupModal(fromDayIdx, encodedGroupName) {
+      const groupName = decodeURIComponent(encodedGroupName);
       const trip = getActiveTrip();
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">整組移動：「${escapeHtml(groupName)}」</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="confirmMoveGroup(event, ${fromDayIdx}, '${escapeHtml(groupName)}')" class="space-y-3 text-xs">
+        <form onsubmit="confirmMoveGroup(event, ${fromDayIdx}, '${encodeURIComponent(groupName)}')" class="space-y-3 text-xs">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">將整組連帶交通與景點移至哪一天？</label>
             <select id="moveGroupTargetDay" class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-semibold text-[#3A3734]">
@@ -4203,8 +4236,9 @@ function openFlightModal(flightId = null) {
       `);
     }
 
-    function confirmMoveGroup(e, fromDayIdx, groupName) {
+    function confirmMoveGroup(e, fromDayIdx, encodedGroupName) {
       e.preventDefault();
+      const groupName = decodeURIComponent(encodedGroupName);
       const targetDayIdx = parseInt(document.getElementById('moveGroupTargetDay').value, 10);
       if (targetDayIdx === fromDayIdx) {
         closeModal();
@@ -4220,7 +4254,9 @@ function openFlightModal(flightId = null) {
       }
       src.events = src.events.filter(ev => (ev.groupName || '').trim() !== groupName);
       dst.events.push(...moving);
-      sortEventsByTimeInPlace(dst.events);
+      if (moving.some(ev => Boolean((ev.time || '').trim()))) {
+        sortEventsByTimeInPlace(dst.events);
+      }
       saveState();
       closeModal();
       renderMainContent(true);
@@ -4364,17 +4400,28 @@ function openFlightModal(flightId = null) {
       const tripItems = Array.isArray(trip.shoppingList) ? trip.shoppingList : [];
       const nextBuyItems = Array.isArray(appState.masterShoppingVault) ? appState.masterShoppingVault : [];
 
+      const nestedById = new Map();
       const nestedByName = new Map();
+
       (trip.days || []).forEach((d, dayIdx) => {
         (d.events || []).forEach(ev => {
           (ev.shoppingItems || []).forEach(ns => {
-            const key = (ns.name || '').trim();
-            if (!key) return;
-            if (!nestedByName.has(key)) nestedByName.set(key, []);
-            nestedByName.get(key).push({
+            const stopInfo = {
+              id: ns.id || '',
               dayLabel: `Day ${dayIdx + 1} (${formatShortDate(d.date)})`,
               eventTitle: ev.title || '地點節點'
-            });
+            };
+
+            if (ns.id) {
+              if (!nestedById.has(ns.id)) nestedById.set(ns.id, []);
+              nestedById.get(ns.id).push(stopInfo);
+            }
+
+            const key = (ns.name || '').trim();
+            if (key) {
+              if (!nestedByName.has(key)) nestedByName.set(key, []);
+              nestedByName.get(key).push(stopInfo);
+            }
           });
         });
       });
@@ -4464,7 +4511,11 @@ function openFlightModal(flightId = null) {
                 目前沒有符合篩選條件的購物項目，可切換地點／狀態或點右上角「＋ 新增購物」。
               </div>
             ` : filteredTripItems.map(item => {
-              const linkedStops = nestedByName.get((item.name || '').trim()) || [];
+              const idMatches = item.id ? (nestedById.get(item.id) || []) : [];
+              const linkedStops = idMatches.length > 0
+                ? idMatches
+                : (nestedByName.get((item.name || '').trim()) || []);
+
               return `
                 <div class="muji-card p-3.5 space-y-2">
                   <div class="flex items-start justify-between gap-2">
@@ -4565,14 +4616,45 @@ function openFlightModal(flightId = null) {
       renderMainContent(true);
     }
 
+    function toDateInputValue(raw) {
+      if (!raw || typeof raw !== 'string') return '';
+      const match = raw.trim().match(/^(\d{4}-\d{2}-\d{2})/);
+      return match ? match[1] : '';
+    }
+
     function openEditTripShopModal(itemId) {
-      const trip = getActiveTrip();
+      const trip = getActiveTrip() || {};
       const item = (trip.shoppingList || []).find(i => i.id === itemId);
       if (!item) return;
 
+      const days = Array.isArray(trip.days) ? trip.days : [];
+      const currentDue = typeof toDateInputValue === 'function'
+        ? toDateInputValue(item.dueDate || '')
+        : (item.dueDate || '');
+
+      const dayOptions = days.map((d, idx) => {
+        const dateVal = typeof toDateInputValue === 'function'
+          ? toDateInputValue(d.date || '')
+          : (d.date || '');
+        if (!dateVal) return '';
+        const weekStr = typeof getWeekdayStr === 'function' ? ` (${getWeekdayStr(d.date)})` : '';
+        const selectedAttr = dateVal === currentDue ? ' selected' : '';
+        return `<option value="${escapeHtml(dateVal)}"${selectedAttr}>Day ${idx + 1} · ${formatShortDate(d.date)}${escapeHtml(weekStr)}</option>`;
+      }).join('');
+
+      const hasMatchedDay = days.some(d => {
+        const dateVal = typeof toDateInputValue === 'function'
+          ? toDateInputValue(d.date || '')
+          : (d.date || '');
+        return dateVal && dateVal === currentDue;
+      });
+      const legacyOption = currentDue && !hasMatchedDay
+        ? `<option value="${escapeHtml(currentDue)}" selected>原設定日期 · ${formatShortDate(currentDue)}</option>`
+        : '';
+
       openModal(`
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-semibold text-[#3A3734]">編輯本趟購物項目</h3>
+          <h3 class="text-sm font-semibold text-[#3A3734]">編輯該購物項目</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="saveEditedTripShopItem(event, '${item.id}')" class="space-y-3 text-xs">
@@ -4582,14 +4664,17 @@ function openFlightModal(flightId = null) {
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
           </div>
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">購買地點（留空為不限地點）</label>
+            <label class="block font-medium text-[#7D766D] mb-1">預設購買地點（留空為不限地點）</label>
             <input type="text" id="editTripShopLoc" value="${escapeHtml(item.location === '不限地點' ? '' : (item.location || ''))}" placeholder="例如：藥妝店 / 博多 AMU"
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
           </div>
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">預計購買日（選填，設為今日或明日會出現在行程 To-Do）</label>
-            <input type="date" id="editTripShopDueDate" value="${escapeHtml(item.dueDate || '')}"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+            <label class="block font-medium text-[#7D766D] mb-1">預計購買日</label>
+            <select id="editTripShopDueDate" class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium text-[#3A3734]">
+              <option value="">不指定日期</option>
+              ${legacyOption}
+              ${dayOptions}
+            </select>
           </div>
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">備註（選填）</label>
@@ -4613,7 +4698,6 @@ function openFlightModal(flightId = null) {
       const item = (trip.shoppingList || []).find(i => i.id === itemId);
       if (!item) return;
 
-      const oldName = item.name;
       const newName = document.getElementById('editTripShopName').value.trim();
       const newLoc = document.getElementById('editTripShopLoc').value.trim() || '不限地點';
       const newDueDate = document.getElementById('editTripShopDueDate')?.value || '';
@@ -4627,10 +4711,15 @@ function openFlightModal(flightId = null) {
       item.note = newNote;
       item.bought = newBought;
 
+      if (item.bought && item.masterId) {
+        const master = (appState.masterShoppingVault || []).find(m => m.id === item.masterId);
+        if (master) master.lastBoughtInfo = trip.name;
+      }
+
       (trip.days || []).forEach(d => {
         (d.events || []).forEach(ev => {
           (ev.shoppingItems || []).forEach(ns => {
-            if (ns.name === oldName) {
+            if (ns.id === item.id || (item.masterId && ns.masterId === item.masterId)) {
               ns.name = newName;
               ns.note = newNote;
               ns.bought = newBought;
@@ -4672,6 +4761,23 @@ function openFlightModal(flightId = null) {
       showToast(added > 0 ? `已帶入 ${added} 項「購物靈感」至本趟清單` : '本趟清單已包含「購物靈感」項目');
     }
 
+    function syncShopItemBoughtToEvents(trip, targetItem) {
+      if (!trip || !Array.isArray(trip.days) || !targetItem) return;
+
+      trip.days.forEach(day => {
+        (day.events || []).forEach(ev => {
+          if (!Array.isArray(ev.shoppingItems)) return;
+          ev.shoppingItems.forEach(sub => {
+            const sameId = targetItem.id && sub.id === targetItem.id;
+            const sameMaster = targetItem.masterId && sub.masterId && sub.masterId === targetItem.masterId;
+            if (sameId || sameMaster) {
+              sub.bought = Boolean(targetItem.bought);
+            }
+          });
+        });
+      });
+    }
+
     function setShopViewMode(mode) {
       shopViewMode = mode;
       renderMainContent(true);
@@ -4686,11 +4792,14 @@ function openFlightModal(flightId = null) {
       const trip = getActiveTrip();
       const item = (trip.shoppingList || []).find(i => i.id === itemId);
       if (!item) return;
+
       item.bought = !item.bought;
       if (item.bought && item.masterId) {
         const master = (appState.masterShoppingVault || []).find(m => m.id === item.masterId);
         if (master) master.lastBoughtInfo = trip.name;
       }
+
+      syncShopItemBoughtToEvents(trip, item);
       saveState();
       renderMainContent(true);
     }
@@ -4834,18 +4943,24 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="newSt
         : (trip.shoppingList || []).find(x => x.id === itemId);
       if (!sourceItem) return;
 
+      if (!Array.isArray(trip.shoppingList)) trip.shoppingList = [];
+      let tripItem = null;
+
       if (sourceType === 'vault') {
-        const exists = trip.shoppingList.some(s => s.masterId === sourceItem.id || s.name === sourceItem.name);
-        if (!exists) {
-          trip.shoppingList.unshift({
+        tripItem = trip.shoppingList.find(s => s.masterId === sourceItem.id || s.name === sourceItem.name);
+        if (!tripItem) {
+          tripItem = {
             id: 'sh_' + Date.now(),
             masterId: sourceItem.id,
             name: sourceItem.name,
             location: sourceItem.defaultLocation || '不限地點',
             note: sourceItem.note || '',
             bought: false
-          });
+          };
+          trip.shoppingList.unshift(tripItem);
         }
+      } else {
+        tripItem = sourceItem;
       }
 
       const selectedEvId = document.getElementById('schedShopEvent').value;
@@ -4857,7 +4972,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="newSt
           showToast('請輸入正確的 24 小時制時間（例如 14:00）');
           return;
         }
-        const stopTitle = (document.getElementById('newStopTitle').value || '').trim() || sourceItem.location || sourceItem.defaultLocation || '順路採買地點';
+        const stopTitle = (document.getElementById('newStopTitle').value || '').trim() || tripItem.location || '順路採買地點';
         targetEv = {
           id: 'ev_stop_' + Date.now(),
           time: stopTime,
@@ -4870,25 +4985,44 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="newSt
           shopExpanded: true,
           shoppingItems: []
         };
+        if (!Array.isArray(day.events)) day.events = [];
         day.events.push(targetEv);
-        } else {
+      } else {
         targetEv = (day.events || []).find(ev => ev.id === selectedEvId);
       }
 
       if (!targetEv) return;
-      if (!Array.isArray(targetEv.shoppingItems)) targetEv.shoppingItems = [];
 
-      const alreadyInEv = targetEv.shoppingItems.some(s => s.name === sourceItem.name);
+      // 先把這個買項從其他行程移走，避免同時出現在兩個行程
+      (trip.days || []).forEach(d => {
+        (d.events || []).forEach(ev => {
+          if (!Array.isArray(ev.shoppingItems)) return;
+          if (ev.id === targetEv.id) return;
+
+          ev.shoppingItems = ev.shoppingItems.filter(s => {
+            const sameId = tripItem.id && s.id === tripItem.id;
+            const sameName = !tripItem.id && s.name === tripItem.name;
+            return !(sameId || sameName);
+          });
+        });
+      });
+
+      if (!Array.isArray(targetEv.shoppingItems)) targetEv.shoppingItems = [];
+      const alreadyInEv = targetEv.shoppingItems.some(
+        s => (tripItem.id && s.id === tripItem.id) || s.name === tripItem.name
+      );
       if (!alreadyInEv) {
         targetEv.shoppingItems.push({
-          id: 'ns_' + Date.now(),
-          masterId: sourceItem.masterId || (sourceType === 'vault' ? sourceItem.id : ''),
-          name: sourceItem.name,
-          note: sourceItem.note || '',
-          bought: Boolean(sourceItem.bought)
+          id: tripItem.id,
+          masterId: tripItem.masterId || '',
+          name: tripItem.name,
+          note: tripItem.note || '',
+          bought: Boolean(tripItem.bought)
         });
       }
       targetEv.shopExpanded = true;
+
+      tripItem.eventId = targetEv.id;
 
       selectedDayIndex = dayIdx;
       saveState();
@@ -5149,12 +5283,15 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="newSt
       const item = list.find(c => c.id === candId);
       if (!item) return;
 
+      const safeIdArg = escapeHtml(JSON.stringify(candId));
+      const safeSourceArg = escapeHtml(JSON.stringify(source));
+
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">編輯${source === 'vault' ? '跨旅途候選' : '本趟候選'}</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="saveEditedCandidate(event, '${item.id}', '${source}')" class="space-y-3 text-xs">
+        <form onsubmit="saveEditedCandidate(event, ${safeIdArg}, ${safeSourceArg})" class="space-y-3 text-xs">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">分類</label>
             <select id="editCandCategory" class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
@@ -5285,6 +5422,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
         id: 'ev_cand_' + Date.now(),
         time,
         title: item.name,
+        groupName: item.groupName || '',
         type: typeMap[item.category] || 'spot',
         hours: item.hours || '',
         address: item.location || '',
@@ -5321,7 +5459,12 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
         <section class="muji-card p-3.5 space-y-2.5">
           <div class="flex items-center justify-between pb-2 border-b border-[#EAE6DF]">
             <h2 class="text-sm font-semibold text-[#3A3734]">旅途完成總結</h2>
-            <span class="text-[11px] text-[#7D766D]">記錄修改與下次參考</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="openImportPastSummaryModal()"
+                class="bg-[#EFECE6] text-[#8C7A6B] hover:bg-[#E4DFD6] px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
+                引用過往總結
+              </button>
+            </div>
           </div>
 
           <textarea id="postTripSummaryInput" rows="6" placeholder="記錄這趟回來後認為要修改的地方、真實氣溫體感、衣服厚薄經驗、下次調整方向..."
@@ -5530,6 +5673,9 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
       } else if (!sub.done && item.done) {
         item.done = false;
       }
+
+      // 打包狀態變動時清除手動展開覆寫，讓「有未打包小項展開、全打包收合」自動生效
+      delete item.expanded;
 
       if (typeof saveState === 'function') saveState();
       if (typeof renderMainContent === 'function') {
@@ -5807,7 +5953,8 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
           events: []
         })),
         shoppingList: copiedShop,
-        candidateEvents: []
+        candidateEvents: [],
+        quickShopNotes: []
       });
 
       appState.activeViewMode = 'trip';
@@ -5932,10 +6079,27 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
       }
       const trip = (appState.trips || []).find(t => t.id === tripId);
       if (!trip) return;
-      if (!window.confirm(`確定要刪除整筆旅程「${trip.name}」嗎？此操作無法復原。`)) {
-        return;
-      }
 
+      openModal(`
+        <div class="space-y-3 text-xs">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-[#3A3734]">刪除整筆旅程</h3>
+            <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <p class="text-[#7D766D] leading-relaxed">
+            確定要刪除旅程「<span class="font-semibold text-[#3A3734]">${escapeHtml(trip.name)}</span>」嗎？此操作無法復原。
+          </p>
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="closeModal()" class="flex-1 muji-btn bg-[#EFECE6] text-[#3A3734] py-2 font-medium">取消</button>
+            <button type="button" onclick="executeDeleteEntireTrip('${escapeHtml(tripId)}')" class="flex-1 muji-btn bg-[#B85D43] text-white py-2 font-semibold">確認刪除</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function executeDeleteEntireTrip(tripId) {
+      const trip = (appState.trips || []).find(t => t.id === tripId);
+      if (!trip) return;
       appState.trips = appState.trips.filter(t => t.id !== tripId);
       if (appState.activeTripId === tripId) {
         appState.activeTripId = appState.trips[0].id;
@@ -6129,6 +6293,9 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTim
     }
 
     function openShopModal() {
+      const trip = getActiveTrip() || {};
+      const days = Array.isArray(trip.days) ? trip.days : [];
+
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">新增購物項目</h3>
@@ -6137,7 +6304,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTim
         <form onsubmit="saveNewShopItem(event)" class="space-y-3 text-xs">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">商品名稱 *</label>
-            <input type="text" id="shopName" required placeholder="例如：阿姨牙齦擦擦藥 / 頭髮黑黑洗髮乳"
+            <input type="text" id="shopName" required placeholder="例如：洗髮乳"
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
           </div>
           <div>
@@ -6146,9 +6313,16 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTim
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
           </div>
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">預計購買日（選填，設為今日或明日會出現在行程 To-Do）</label>
-            <input type="date" id="shopDueDate" value=""
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+            <label class="block font-medium text-[#7D766D] mb-1">預計購買日</label>
+            <select id="shopDueDate" class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium text-[#3A3734]">
+              <option value="">不指定日期</option>
+              ${days.map((d, idx) => {
+                const dateVal = toDateInputValue ? toDateInputValue(d.date || '') : (d.date || '');
+                if (!dateVal) return '';
+                const weekStr = typeof getWeekdayStr === 'function' ? ` (${getWeekdayStr(d.date)})` : '';
+                return `<option value="${escapeHtml(dateVal)}">Day ${idx + 1} · ${formatShortDate(d.date)}${escapeHtml(weekStr)}</option>`;
+              }).join('')}
+            </select>
           </div>
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">備註（選填）</label>
@@ -6248,6 +6422,28 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTim
                 class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 text-xs font-medium">
             </div>
           </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="min-w-0">
+              <label class="block font-medium text-[#7D766D] mb-1">營業時間（選填）</label>
+              <input type="text" id="resHours" value="${res ? escapeHtml(res.hours || '') : ''}" placeholder="例如：11:00–21:30"
+                class="w-full min-w-0 bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+            </div>
+            <div class="min-w-0">
+              <label class="block font-medium text-[#7D766D] mb-1">地址或地點（選填）</label>
+              <input type="text" id="resAddress" value="${res ? escapeHtml(res.address || '') : ''}" placeholder="例如：福岡市博多區..."
+                class="w-full min-w-0 bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+            </div>
+          </div>
+          <div class="min-w-0">
+            <label class="block font-medium text-[#7D766D] mb-1">Google Maps 連結（選填）</label>
+            <input type="url" id="resMap" value="${res ? escapeHtml(res.mapUrl || '') : ''}" placeholder="https://maps.google.com/..."
+              class="w-full min-w-0 bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+          </div>
+          <div class="min-w-0">
+            <label class="block font-medium text-[#7D766D] mb-1">備註說明（選填）</label>
+            <textarea id="resNote" rows="2" placeholder="例如：已付訂金、需提前10分鐘報到"
+              class="w-full min-w-0 bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium leading-relaxed">${res ? escapeHtml(res.note || '') : ''}</textarea>
+          </div>
           <button type="submit" class="w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">
             儲存並同步至每日行程
           </button>
@@ -6255,41 +6451,13 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTim
       `);
     }
 
-    function saveReservation(e, resId) {
-      e.preventDefault();
+    function deleteReservation(resId) {
       const trip = getActiveTrip();
-
-      const resTimeVal = normalize24hTimeInput(document.getElementById('resTime').value, false);
-      if (!resTimeVal) {
-        showToast('請輸入正確的 24 小時制預約時間（例如 18:30）');
-        return;
-      }
-
-      const payload = {
-        id: resId || ('res_' + Date.now()),
-        category: document.getElementById('resCat').value,
-        name: document.getElementById('resName').value.trim(),
-        date: document.getElementById('resDate').value,
-        time: resTimeVal,
-        bookingCode: document.getElementById('resCode').value.trim(),
-        hours: document.getElementById('resHours').value.trim(),
-        address: document.getElementById('resAddress').value.trim(),
-        mapUrl: document.getElementById('resMap').value.trim(),
-        note: document.getElementById('resNote').value.trim()
-      };
-
-      if (resId) {
-        const idx = trip.reservations.findIndex(r => r.id === resId);
-        if (idx !== -1) trip.reservations[idx] = payload;
-      } else {
-        trip.reservations.push(payload);
-      }
-
+      trip.reservations = (trip.reservations || []).filter(r => r.id !== resId);
       syncAllBookingsToDays(trip);
       saveState();
-      closeModal();
       renderMainContent(true);
-      showToast('已儲存預訂並同步至每日行程');
+      showToast('已刪除預訂');
     }
 
     function openHotelModal(hotelId = null) {
@@ -6342,6 +6510,16 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTim
                 class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 text-xs">
             </div>
           </div>
+          <div class="min-w-0">
+            <label class="block font-medium text-[#7D766D] mb-1">飯店地址（選填）</label>
+            <input type="text" id="htAddr" value="${ht ? escapeHtml(ht.address || '') : ''}" placeholder="例如：福岡市博多區博多站前..."
+              class="w-full min-w-0 bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+          </div>
+          <div class="min-w-0">
+            <label class="block font-medium text-[#7D766D] mb-1">Google Maps 連結（選填）</label>
+            <input type="url" id="htMap" value="${ht ? escapeHtml(ht.mapUrl || '') : ''}" placeholder="https://maps.google.com/..."
+              class="w-full min-w-0 bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+          </div>
           <button type="submit" class="w-full muji-btn bg-[#5E7867] text-white py-2.5 font-semibold text-xs">
             儲存並同步入住／退房時間
           </button>
@@ -6349,12 +6527,62 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTim
       `);
     }
 
+    function saveReservation(e, resId) {
+      e.preventDefault();
+      const trip = getActiveTrip();
+
+      const resTimeEl = document.getElementById('resTime');
+      const resTimeVal = normalize24hTimeInput(resTimeEl ? resTimeEl.value : '', false);
+      if (!resTimeVal) {
+        showToast('請輸入正確的 24 小時制預約時間（例如 18:30）');
+        return;
+      }
+
+      const getVal = (id) => {
+        const el = document.getElementById(id);
+        return el ? String(el.value || '').trim() : '';
+      };
+
+      const payload = {
+        id: resId || ('res_' + Date.now()),
+        category: getVal('resCat') || 'spot',
+        name: getVal('resName'),
+        date: getVal('resDate'),
+        time: resTimeVal,
+        bookingCode: getVal('resCode'),
+        hours: getVal('resHours'),
+        address: getVal('resAddress'),
+        mapUrl: getVal('resMap'),
+        note: getVal('resNote')
+      };
+
+      if (!Array.isArray(trip.reservations)) trip.reservations = [];
+      if (resId) {
+        const idx = trip.reservations.findIndex(r => r.id === resId);
+        if (idx !== -1) trip.reservations[idx] = payload;
+        else trip.reservations.push(payload);
+      } else {
+        trip.reservations.push(payload);
+      }
+
+      syncAllBookingsToDays(trip);
+      saveState();
+      closeModal();
+      renderMainContent(true);
+      showToast('已儲存預訂並同步至每日行程');
+    }
+
     function saveHotel(e, hotelId) {
       e.preventDefault();
       const trip = getActiveTrip();
 
-      const htInRaw = document.getElementById('htInTime').value.trim();
-      const htOutRaw = document.getElementById('htOutTime').value.trim();
+      const getVal = (id) => {
+        const el = document.getElementById(id);
+        return el ? String(el.value || '').trim() : '';
+      };
+
+      const htInRaw = getVal('htInTime');
+      const htOutRaw = getVal('htOutTime');
       const checkInTime = htInRaw ? normalize24hTimeInput(htInRaw, false) : '15:00';
       const checkOutTime = htOutRaw ? normalize24hTimeInput(htOutRaw, false) : '11:00';
       if (!checkInTime || !checkOutTime) {
@@ -6364,20 +6592,22 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTim
 
       const payload = {
         id: hotelId || ('ht_' + Date.now()),
-        name: document.getElementById('htName').value.trim(),
-        bookingCode: document.getElementById('htCode').value.trim(),
-        checkInDate: document.getElementById('htInDate').value,
+        name: getVal('htName'),
+        bookingCode: getVal('htCode'),
+        checkInDate: getVal('htInDate'),
         checkInTime,
-        checkOutDate: document.getElementById('htOutDate').value,
+        checkOutDate: getVal('htOutDate'),
         checkOutTime,
-        address: document.getElementById('htAddr').value.trim(),
-        mapUrl: document.getElementById('htMap').value.trim(),
+        address: getVal('htAddr'),
+        mapUrl: getVal('htMap'),
         note: ''
       };
 
+      if (!Array.isArray(trip.hotels)) trip.hotels = [];
       if (hotelId) {
         const idx = trip.hotels.findIndex(h => h.id === hotelId);
         if (idx !== -1) trip.hotels[idx] = payload;
+        else trip.hotels.push(payload);
       } else {
         trip.hotels.push(payload);
       }
@@ -6388,6 +6618,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTim
       renderMainContent(true);
       showToast('已儲存住宿並同步至每日行程');
     }
+
 
     function deleteHotel(hotelId) {
       const trip = getActiveTrip();
@@ -6513,9 +6744,9 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTim
               callback(canvas.toDataURL('image/jpeg', quality));
             };
             img.onerror = function() {
-              callback(evt.target.result || '');
+              callback((evt && evt.target && evt.target.result) || '');
             };
-            img.src = evt.target.result || '';
+            img.src = (evt && evt.target && evt.target.result) || '';
           };
           reader.readAsDataURL(file);
         }
