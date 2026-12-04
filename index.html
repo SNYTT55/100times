@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-  <link rel="apple-touch-icon" href="icon.png">
+   <link rel="apple-touch-icon" href="icon.png">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>旅行規劃</title>
@@ -965,7 +965,26 @@
     function renderOverviewHome(container) {
       const ovTab = appState.overviewTab || 'all';
       const todayStr = getLocalTodayStr();
-      const sortedTrips = [...(appState.trips || [])].sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''));
+
+      const isTripFinished = (t) => Boolean(t.endDate && t.endDate < todayStr);
+
+      const sortedTrips = [...(appState.trips || [])].sort((a, b) => {
+        // 1. 尚未結束（進行中 / 規劃中）優先於已結束（已完成）
+        const aFinished = isTripFinished(a) ? 1 : 0;
+        const bFinished = isTripFinished(b) ? 1 : 0;
+        if (aFinished !== bFinished) return aFinished - bFinished;
+
+        // 2. 同一群組內按出發日期由舊到新（升冪）排列；未填出發日期者放最後
+        const startA = a.startDate || '9999-12-31';
+        const startB = b.startDate || '9999-12-31';
+        if (startA !== startB) return startA.localeCompare(startB);
+
+        // 3. 出發日相同時，再按結束日由舊到新排
+        const endA = a.endDate || '9999-12-31';
+        const endB = b.endDate || '9999-12-31';
+        return endA.localeCompare(endB);
+      });
+
       const ideas = appState.masterShoppingVault || [];
 
       const renderTripsSection = () => `
@@ -2338,8 +2357,8 @@
 
           ${(day.actualFeel || day.layeringNote) ? `
             <div class="muji-card-subtle px-3 py-2 text-xs space-y-1">
-              ${day.actualFeel ? `<div><span class="font-medium text-[#5E7867]">實際體感：</span><span class="text-[#3A3734]">${escapeHtml(day.actualFeel)}</span></div>` : ''}
               ${day.layeringNote ? `<div><span class="font-medium text-[#8C7A6B]">穿搭增減：</span><span class="text-[#7D766D]">${escapeHtml(day.layeringNote)}</span></div>` : ''}
+              ${day.actualFeel ? `<div><span class="font-medium text-[#5E7867]">實際體感：</span><span class="text-[#3A3734]">${escapeHtml(day.actualFeel)}</span></div>` : ''}
             </div>
           ` : `
             <p class="text-[11px] text-[#7D766D]">尚未填寫氣溫或體感紀錄，可點右上角「編輯」或至「行前準備」批量填預報。</p>
@@ -2697,7 +2716,7 @@
         <form onsubmit="saveNestedShopItem(event, ${dayIdx}, '${eventId}')" class="space-y-3 text-xs">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">購買項目 *</label>
-            <input type="text" id="nestedShopName" required placeholder="例如：牙齦擦擦藥 / 頭髮黑黑洗髮乳"
+            <input type="text" id="nestedShopName" required placeholder="例如：阿姨牙齦擦擦藥 / 頭髮黑黑洗髮乳"
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
           </div>
           <div>
@@ -5010,12 +5029,12 @@
             </div>
             <div>
               <label class="block font-medium text-[#7D766D] mb-1">天氣狀況</label>
-              <input type="text" id="dwWeather" value="${escapeHtml(day.weather)}" placeholder="例如：晴朗微風"
+              <input type="text" id="dwWeather" value="${escapeHtml(day.weather)}" placeholder="例如：體感30，晴朗微風"
                 class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
             </div>
           </div>
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">實際體感（旅途中可隨時補記）</label>
+            <label class="block font-medium text-[#7D766D] mb-1">實際體感</label>
             <input type="text" id="dwActualFeel" value="${escapeHtml(day.actualFeel || '')}" placeholder="例如：海邊風大微冷、中午太陽曬會熱..."
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
           </div>
@@ -5024,6 +5043,7 @@
             <input type="text" id="dwLayeringNote" value="${escapeHtml(day.layeringNote || '')}" placeholder="例如：防風外套＋薄刷毛內搭剛好..."
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
           </div>
+
           <button type="submit" class="w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">儲存更新</button>
         </form>
       `);
@@ -5174,7 +5194,7 @@
         <form onsubmit="saveNewShopItem(event)" class="space-y-3 text-xs">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">商品名稱 *</label>
-            <input type="text" id="shopName" required placeholder="例如：牙齦擦擦藥 / 頭髮黑黑洗髮乳"
+            <input type="text" id="shopName" required placeholder="例如：阿姨牙齦擦擦藥 / 頭髮黑黑洗髮乳"
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
           </div>
           <div>
