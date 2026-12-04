@@ -432,15 +432,17 @@
         const bFinished = isTripFinished(b) ? 1 : 0;
         if (aFinished !== bFinished) return aFinished - bFinished;
 
-        // 2. 同群組內依出發日由舊到新排
-        const startA = a.startDate || '9999-12-31';
-        const startB = b.startDate || '9999-12-31';
-        if (startA !== startB) return startA.localeCompare(startB);
+        // 2. 未完成（進行中／規劃中）：由舊到新排；已完成：由新到舊排
+        const startA = a.startDate || (aFinished ? '0000-00-00' : '9999-12-31');
+        const startB = b.startDate || (bFinished ? '0000-00-00' : '9999-12-31');
+        if (startA !== startB) {
+          return aFinished ? startB.localeCompare(startA) : startA.localeCompare(startB);
+        }
 
         // 3. 出發日相同時依結束日排
-        const endA = a.endDate || '9999-12-31';
-        const endB = b.endDate || '9999-12-31';
-        return endA.localeCompare(endB);
+        const endA = a.endDate || (aFinished ? '0000-00-00' : '9999-12-31');
+        const endB = b.endDate || (bFinished ? '0000-00-00' : '9999-12-31');
+        return aFinished ? endB.localeCompare(endA) : endA.localeCompare(endB);
       });
     }
 
@@ -1815,6 +1817,209 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
     }
 
     // =========================================================================
+    // 5C. 個人旅遊實戰經驗法則庫（氣溫穿搭對策・神社現金估算・出發死線自動生成）
+    // =========================================================================
+    function extractLowestForecastTemp(trip) {
+      if (!trip || !Array.isArray(trip.days)) return null;
+      let minTemp = null;
+
+      trip.days.forEach(d => {
+        const raw = String(d.temp || '').trim();
+        if (!raw) return;
+
+        // 1. 把常見範圍符號（含「正數-正數」如 13-27、13–27）統一轉成空白或分隔符，
+        //    但保留真正的負號（例如 -5、13 ~ -5、13/-5）
+        const normalized = raw
+          .replace(/[–—~～至到]/g, ' ')
+          // 若是「數字 - 正數」（例如 13-27 或 13 - 27），視為溫度範圍而非負號
+          .replace(/(\d)\s*-\s*(?=\d)/g, '$1 ');
+
+        // 2. 擷取合法氣溫數值（可含負號與小數，且不在小數點後緊接）
+        const matches = normalized.match(/(?:^|[^\d.])(-?\d+(?:\.\d+)?)(?=$|[^\d.])/g);
+        if (!matches) return;
+
+        matches.forEach(token => {
+          const numMatch = token.match(/-?\d+(?:\.\d+)?/);
+          if (!numMatch) return;
+          const val = parseFloat(numMatch[0]);
+          // 合理氣溫防呆（避免把年份、百分比或異常數字當氣溫）
+          if (!Number.isNaN(val) && val >= -40 && val <= 50) {
+            if (minTemp === null || val < minTemp) {
+              minTemp = val;
+            }
+          }
+        });
+      });
+
+      return minTemp;
+    }
+
+    function getClothingRuleForTemp(tempVal) {
+      if (tempVal === null || tempVal === undefined || tempVal === '' || isNaN(Number(tempVal))) {
+        return {
+          tierLabel: '尚未指定氣溫',
+          badgeCls: 'bg-[#EFECE6] text-[#7D766D]',
+          advice: '輸入預計最低溫，或至「批量填預報」填入氣溫，系統將自動套用個人耐寒穿搭法則。',
+          suggestedItems: [
+            '有口袋的褲子（方便放小物、票券與零錢）',
+            '百搭神褲（廢褲，整趟高重複穿搭）',
+            '鞋子 × 2 雙（應對雨天弄濕或替換）',
+          ]
+        };
+      }
+      const t = Number(tempVal);
+      if (t >= 25) {
+        return {
+          tierLabel: `${t}°C（25°C 以上防曬提醒）`,
+          badgeCls: 'bg-[#F3ECE4] text-[#8C654B]',
+          advice: '記得戴帽子、墨鏡與防曬外套，做好防曬防護。',
+          suggestedItems: [
+            '帽子',
+            '墨鏡',
+            '防曬外套',
+          ]
+        };
+      }
+      if (t >= 20) {
+        return {
+          tierLabel: `${t}°C（20°C – 25°C 區間）`,
+          badgeCls: 'bg-[#E9EFEA] text-[#5E7867]',
+          advice: '帶一件薄外套即可，室內冷氣或微涼時穿脫方便。',
+          suggestedItems: [
+            '薄外套',
+          ]
+        };
+      }
+      if (t >= 15) {
+        return {
+          tierLabel: `${t}°C（15°C – 20°C 區間）`,
+          badgeCls: 'bg-[#E9EFEA] text-[#5E7867]',
+          advice: '要帶防風外套。',
+          suggestedItems: [
+            '輕便防風外套',
+          ]
+        };
+      }
+      if (t >= 10) {
+        return {
+          tierLabel: `${t}°C（10°C – 15°C 區間）`,
+          badgeCls: 'bg-[#E9EFEA] text-[#5E7867]',
+          advice: '薄款衣物但至少要有刷毛。',
+          suggestedItems: [
+            '薄款衣物但至少要有刷毛。',
+          ]
+        };
+      }
+      if (t >= 5) {
+        return {
+          tierLabel: `${t}°C（5°C – 10°C 區間）`,
+          badgeCls: 'bg-[#EFECE6] text-[#6B5A4B]',
+          advice: '外套或上衣需有「刷毛」內裡。',
+          suggestedItems: [
+            '刷毛內裡外套或上衣',
+          ]
+        };
+      }
+      return {
+        tierLabel: `${t}°C（< 5°C・實測極限 3°C）`,
+        badgeCls: 'bg-[#FDF4F4] text-[#9C4646] border border-[#E8C5C5]',
+        advice: '務必長袖＋擋風保暖外套與長褲。',
+        suggestedItems: [
+          '長袖上衣',
+          '擋風保暖外套',
+          '擋風保暖長褲',
+        ]
+      };
+    }
+
+    function countShrinesInTrip(trip) {
+      if (!trip) return { count: 0, names: [] };
+      const names = [];
+      const seen = new Set();
+      const shrineRegex = /(神社|神宮|大社|寺|稻荷|天滿宮|八幡宮)/;
+
+      (trip.days || []).forEach(d => {
+        (d.events || []).forEach(ev => {
+          const title = (ev.title || '').trim();
+          const note = (ev.note || '').trim();
+          if (shrineRegex.test(title) || shrineRegex.test(note)) {
+            const label = title || note;
+            if (!seen.has(label)) {
+              seen.add(label);
+              names.push(label);
+            }
+          }
+        });
+      });
+      return { count: names.length, names };
+    }
+
+    function updateTripAdvisorTemp(val) {
+      const trip = getActiveTrip();
+      if (!trip) return;
+      trip.advisorMinTemp = val === '' ? '' : Number(val);
+      saveState();
+      renderMainContent();
+    }
+
+    function applyAdvisorClothingToChecklist() {
+      const trip = getActiveTrip();
+      if (!trip) return;
+      const detectedMin = extractLowestForecastTemp(trip);
+      const effectiveTemp = (trip.advisorMinTemp !== undefined && trip.advisorMinTemp !== '')
+        ? trip.advisorMinTemp
+        : detectedMin;
+      const rule = getClothingRuleForTemp(effectiveTemp);
+
+      const existing = new Set((trip.prepChecklist || []).map(p => p.text.trim()));
+      let added = 0;
+      rule.suggestedItems.forEach((txt, idx) => {
+        if (!existing.has(txt)) {
+          existing.add(txt);
+          trip.prepChecklist.unshift({
+            id: `pr_adv_${Date.now()}_${idx}`,
+            text: txt,
+            done: false,
+            expanded: false,
+            subItems: []
+          });
+          added++;
+        }
+      });
+
+      saveState();
+      renderMainContent();
+      showToast(added > 0 ? `已依實戰對策加入 ${added} 項裝備` : '清單已包含這些裝備項目');
+    }
+
+    function buildPersonalBaselinePrepChecklist(startDate) {
+      const now = Date.now();
+      const items = [];
+      const dMinus3 = startDate ? addDaysToDateStr(startDate, -3) : '';
+      const dMinus1 = startDate ? addDaysToDateStr(startDate, -1) : '';
+
+      if (dMinus3) {
+        items.push({
+          id: `pr_base_${now}_1`,
+          text: `【${formatShortDate(dMinus3)} 網購死線】出發前 3 天決定日本網購並下單寄至飯店`,
+          done: false,
+          expanded: false,
+          subItems: []
+        });
+      }
+      if (dMinus1) {
+        items.push({
+          id: `pr_base_${now}_2`,
+          text: `【${formatShortDate(dMinus1)} 切卡權益】出發前 1 天將信用卡切換為「旅行／海外回饋方案」`,
+          done: false,
+          expanded: false,
+          subItems: []
+        });
+      }
+
+    }
+
+    // =========================================================================
     // 6. Perspective 1: 行前準備 (行前打包 / 預訂與票券 / 交通路線圖)
     // =========================================================================
     function renderPrepPackingSection(trip) {
@@ -1829,7 +2034,90 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       const totalCount = rawChecklist.length;
       const doneCount = rawChecklist.filter(i => i.done).length;
 
+      const detectedMinTemp = extractLowestForecastTemp(trip);
+      const effectiveTemp = (trip.advisorMinTemp !== undefined && trip.advisorMinTemp !== '')
+        ? trip.advisorMinTemp
+        : (detectedMinTemp !== null ? detectedMinTemp : '');
+      const clothingRule = getClothingRuleForTemp(effectiveTemp);
+      const shrineStats = countShrinesInTrip(trip);
+      const tripDaysCount = Math.max(1, Array.isArray(trip.days) ? trip.days.length : 1);
+      const dailyBaseJpy = 15000;
+      const baseJpy = dailyBaseJpy * tripDaysCount;
+      const shrineJpy = shrineStats.count * 5000;
+      const recommendedJpy = baseJpy + shrineJpy;
+
       return `
+        <section class="muji-card p-3.5 space-y-3 border-[#8C7A6B]/30">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#EAE6DF]">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <i class="fa-solid fa-temperature-half text-[#8C7A6B] text-xs shrink-0"></i>
+            <h2 class="text-sm font-semibold text-[#3A3734] truncate">行前建議</h2>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-[10px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${clothingRule.badgeCls}">
+              ${escapeHtml(clothingRule.tierLabel)}
+            </span>
+            <button type="button" onclick="openBatchForecastModal()"
+              class="bg-[#E9EFEA] text-[#5E7867] hover:bg-[#DCE6DF] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap cursor-pointer">
+              氣溫預設
+            </button>
+          </div>
+        </div>
+
+          <div class="space-y-2 text-xs">
+            <div class="bg-[#F7F6F2] p-3 rounded-xl border border-[#EAE6DF] space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-medium text-[#3A3734]">整趟最低溫（°C）</div>
+                  <div class="text-[10px] text-[#7D766D]">
+                    ${detectedMinTemp !== null ? `已自動抓預報最低 ${detectedMinTemp}°C，可手動微調` : '輸入預報最低溫自動套用穿搭分級'}
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <input type="number" step="1" min="-20" max="40" value="${escapeHtml(effectiveTemp)}"
+                    onchange="updateTripAdvisorTemp(this.value)" placeholder="如 4"
+                    class="w-16 bg-white border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-lg px-2 py-1 text-center font-semibold text-[#3A3734] tabular-nums">
+                  <span class="text-[#7D766D]">°C</span>
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-[#EAE6DF] space-y-2">
+                <p class="text-[11px] text-[#3A3734] leading-relaxed">
+                  <span class="font-semibold text-[#8C7A6B]">穿搭對策：</span>${escapeHtml(clothingRule.advice)}
+                </p>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <span class="text-[10px] text-[#7D766D]"> </span>
+                  <button type="button" onclick="applyAdvisorClothingToChecklist()"
+                    class="bg-[#8C7A6B] text-white px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer shrink-0">
+                    帶入本趟清單
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-[#F4F7F5] border border-[#5E7867]/25 rounded-xl p-2.5 space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold text-[#5E7867]">
+                  <i class="fa-solid fa-coins mr-1 text-[10px]"></i>日幣現金基準估算
+                </span>
+                <span class="text-xs font-bold text-[#3A3734] tabular-nums">建議 ¥${recommendedJpy.toLocaleString()}</span>
+              </div>
+              <div class="text-[11px] text-[#7D766D] leading-relaxed">
+                ¥15,000 × ${tripDaysCount} 天（¥${baseJpy.toLocaleString()}＋ <strong class="text-[#3A3734]">${shrineStats.count} 間神社/寺</strong>（× ¥5,000 = ¥${shrineJpy.toLocaleString()}）
+              </div>
+              ${shrineStats.names.length > 0 ? `
+                <div class="text-[10px] text-[#5E7867] truncate">
+                  偵測景點：${escapeHtml(shrineStats.names.join('、'))}
+                </div>
+              ` : `
+                <div class="text-[10px] text-[#7D766D]">
+                  若行程加入「神社／神宮／寺」，將自動每間累加 ¥5,000 御守朱印現金
+                </div>
+              `}
+            </div>
+          </div>
+        </section>
+
         <section class="muji-card p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div>
@@ -1876,16 +2164,6 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
                   ${doneCount} / ${totalCount}
                 </span>
               ` : ''}
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="openBatchForecastModal()"
-                class="bg-[#E9EFEA] text-[#5E7867] hover:bg-[#DCE6DF] px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
-                批量填預報
-              </button>
-              <button type="button" onclick="openImportPastSummaryModal()"
-                class="bg-[#EFECE6] text-[#8C7A6B] hover:bg-[#E4DFD6] px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
-                引用過往總結
-              </button>
             </div>
           </div>
 
@@ -2916,7 +3194,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
 
           ${(day.actualFeel || day.layeringNote) ? `
             <div class="muji-card-subtle px-3 py-2 text-xs space-y-1">
-              ${day.layeringNote ? `<div><span class="font-medium text-[#8C7A6B]">穿搭筆記：</span><span class="text-[#7D766D]">${escapeHtml(day.layeringNote)}</span></div>` : ''}
+              ${day.layeringNote ? `<div><span class="font-medium text-[#8C7A6B]">穿搭增減：</span><span class="text-[#7D766D]">${escapeHtml(day.layeringNote)}</span></div>` : ''}
               ${day.actualFeel ? `<div><span class="font-medium text-[#5E7867]">實際體感：</span><span class="text-[#3A3734]">${escapeHtml(day.actualFeel)}</span></div>` : ''}
             </div>
           ` : `
@@ -4995,7 +5273,10 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
         <section class="muji-card p-3.5 space-y-2.5">
           <div class="flex items-center justify-between pb-2 border-b border-[#EAE6DF]">
             <h2 class="text-sm font-semibold text-[#3A3734]">旅途完成總結</h2>
-            <span class="text-[11px] text-[#7D766D]">記錄修改與下次參考</span>
+              <button type="button" onclick="openImportPastSummaryModal()"
+                class="bg-[#EFECE6] text-[#8C7A6B] hover:bg-[#E4DFD6] px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
+                引用過往總結
+              </button>
           </div>
 
           <textarea id="postTripSummaryInput" rows="6" placeholder="記錄這趟回來後認為要修改的地方、真實氣溫體感、衣服厚薄經驗、下次調整方向..."
@@ -5446,9 +5727,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
         name,
         startDate,
         endDate,
-        prepChecklist: [
-          { id: 'pr_' + Date.now(), text: '確認護照、機票與訂位憑證', done: false, expanded: false, subItems: [] }
-        ],
+        prepChecklist: buildPersonalBaselinePrepChecklist(startDate),
         postTripSummary: '',
         reservations: [],
         hotels: [],
@@ -5626,15 +5905,16 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
             </div>
           </div>
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">穿搭筆記</label>
-            <input type="text" id="dwLayeringNote" value="${escapeHtml(day.layeringNote || '')}" placeholder="例如：防風外套＋薄刷毛內搭剛好..."
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
-          </div>
-          <div>
             <label class="block font-medium text-[#7D766D] mb-1">實際體感</label>
             <input type="text" id="dwActualFeel" value="${escapeHtml(day.actualFeel || '')}" placeholder="例如：海邊風大微冷、中午太陽曬會熱..."
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
           </div>
+          <div>
+            <label class="block font-medium text-[#7D766D] mb-1">穿搭增減筆記</label>
+            <input type="text" id="dwLayeringNote" value="${escapeHtml(day.layeringNote || '')}" placeholder="例如：防風外套＋薄刷毛內搭剛好..."
+              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+          </div>
+
           <button type="submit" class="w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">儲存更新</button>
         </form>
       `);
