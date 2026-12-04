@@ -3,7 +3,7 @@
 <head>
    <link rel="apple-touch-icon" href="icon.png">
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>旅行規劃</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -145,7 +145,7 @@
     </header>
 
     <!-- Main Scrollable Viewport -->
-    <main id="mainContent" class="flex-1 overflow-y-auto px-4 pt-3.5 pb-24 space-y-4"></main>
+    <main id="mainContent" class="flex-1 overflow-y-auto overflow-x-hidden px-3.5 sm:px-4 pt-3.5 pb-24 space-y-4"></main>
 
     <!-- Bottom Navigation -->
     <nav id="bottomNav" class="bg-white border-t border-[#EAE6DF] px-2 py-1.5 grid grid-cols-2 gap-1 shrink-0 z-20"></nav>
@@ -1233,7 +1233,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       syncAllBookingsToDays(trip);
       saveState();
       closeModal();
-      renderMainContent();
+      renderContent(true);
       showToast('已儲存航班並同步起飛前 2 小時提醒');
     }
 
@@ -1520,17 +1520,25 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       renderMainContent();
     }
 
-    function renderMainContent() {
+    function renderMainContent(preserveScroll = false) {
       const main = document.getElementById('mainContent');
-      main.scrollTop = 0;
+      const prevScrollTop = preserveScroll && main ? main.scrollTop : 0;
+      if (!preserveScroll && main) {
+        main.scrollTop = 0;
+      }
       if ((appState.activeViewMode || 'overview') === 'overview') {
         renderOverviewHome(main);
-        return;
+      } else {
+        const p = appState.activePerspective || 'intrip';
+        if (p === 'prep') renderPrepPerspective(main);
+        else if (p === 'intrip') renderIntripPerspective(main);
+        else if (p === 'posttrip') renderPosttripPerspective(main);
       }
-      const p = appState.activePerspective || 'intrip';
-      if (p === 'prep') renderPrepPerspective(main);
-      else if (p === 'intrip') renderIntripPerspective(main);
-      else if (p === 'posttrip') renderPosttripPerspective(main);
+      if (preserveScroll && main) {
+        requestAnimationFrame(() => {
+          main.scrollTop = prevScrollTop;
+        });
+      }
     }
 
     // =========================================================================
@@ -1539,8 +1547,6 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
     function renderOverviewHome(container) {
       const ovTab = appState.overviewTab || 'all';
       const todayStr = getLocalTodayStr();
-
-      const isTripFinished = (t) => Boolean(t.endDate && t.endDate < todayStr);
 
       const sortedTrips = getTripsSortedByDate();
 
@@ -1822,35 +1828,24 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
     function extractLowestForecastTemp(trip) {
       if (!trip || !Array.isArray(trip.days)) return null;
       let minTemp = null;
-
       trip.days.forEach(d => {
         const raw = String(d.temp || '').trim();
         if (!raw) return;
-
-        // 1. 把常見範圍符號（含「正數-正數」如 13-27、13–27）統一轉成空白或分隔符，
-        //    但保留真正的負號（例如 -5、13 ~ -5、13/-5）
+        // 先把「數字-數字」範圍連接號轉成波浪號（避免 20-28 被誤判成負 28），同時保留真正的負號（如 -5~2 或 -5--1）
         const normalized = raw
-          .replace(/[–—~～至到]/g, ' ')
-          // 若是「數字 - 正數」（例如 13-27 或 13 - 27），視為溫度範圍而非負號
-          .replace(/(\d)\s*-\s*(?=\d)/g, '$1 ');
-
-        // 2. 擷取合法氣溫數值（可含負號與小數，且不在小數點後緊接）
-        const matches = normalized.match(/(?:^|[^\d.])(-?\d+(?:\.\d+)?)(?=$|[^\d.])/g);
-        if (!matches) return;
-
-        matches.forEach(token => {
-          const numMatch = token.match(/-?\d+(?:\.\d+)?/);
-          if (!numMatch) return;
-          const val = parseFloat(numMatch[0]);
-          // 合理氣溫防呆（避免把年份、百分比或異常數字當氣溫）
-          if (!Number.isNaN(val) && val >= -40 && val <= 50) {
-            if (minTemp === null || val < minTemp) {
-              minTemp = val;
+          .replace(/[–—~～至到]/g, ' ~ ')
+          .replace(/(\d)\s*-\s*(?=-?\d)/g, '$1 ~ ');
+        const nums = normalized.match(/(?:^|[^\d.])(-?\d+(?:\.\d+)?)/g);
+        if (nums && nums.length > 0) {
+          nums.forEach(token => {
+            const cleaned = token.replace(/^[^\d-]+/, '');
+            const val = parseFloat(cleaned);
+            if (!isNaN(val) && val >= -30 && val <= 45) {
+              if (minTemp === null || val < minTemp) minTemp = val;
             }
-          }
-        });
+          });
+        }
       });
-
       return minTemp;
     }
 
@@ -1864,6 +1859,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
             '有口袋的褲子（方便放小物、票券與零錢）',
             '百搭神褲（廢褲，整趟高重複穿搭）',
             '鞋子 × 2 雙（應對雨天弄濕或替換）',
+            '雨傘 & 防潑水包包'
           ]
         };
       }
@@ -1877,6 +1873,9 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
             '帽子',
             '墨鏡',
             '防曬外套',
+            '有口袋的褲子',
+            '百搭神褲（廢褲）',
+            '鞋子 × 2 雙 & 雨傘 & 防潑水包包'
           ]
         };
       }
@@ -1887,6 +1886,9 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
           advice: '帶一件薄外套即可，室內冷氣或微涼時穿脫方便。',
           suggestedItems: [
             '薄外套',
+            '有口袋的褲子',
+            '百搭神褲（廢褲）',
+            '鞋子 × 2 雙 & 雨傘 & 防潑水包包'
           ]
         };
       }
@@ -1894,9 +1896,12 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
         return {
           tierLabel: `${t}°C（15°C – 20°C 區間）`,
           badgeCls: 'bg-[#E9EFEA] text-[#5E7867]',
-          advice: '要帶防風外套。',
+          advice: '輕便防風外套即可。',
           suggestedItems: [
             '輕便防風外套',
+            '有口袋的褲子',
+            '百搭神褲（廢褲）',
+            '鞋子 × 2 雙 & 雨傘 & 防潑水包包'
           ]
         };
       }
@@ -1904,9 +1909,12 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
         return {
           tierLabel: `${t}°C（10°C – 15°C 區間）`,
           badgeCls: 'bg-[#E9EFEA] text-[#5E7867]',
-          advice: '薄款衣物但至少要有刷毛。',
+          advice: '外套或上衣需有「刷毛」內裡。',
           suggestedItems: [
-            '薄款衣物但至少要有刷毛。',
+            '刷毛內裡外套或上衣',
+            '有口袋的褲子',
+            '百搭神褲（廢褲）',
+            '鞋子 × 2 雙 & 雨傘 & 防潑水包包'
           ]
         };
       }
@@ -1914,9 +1922,12 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
         return {
           tierLabel: `${t}°C（5°C – 10°C 區間）`,
           badgeCls: 'bg-[#EFECE6] text-[#6B5A4B]',
-          advice: '外套或上衣需有「刷毛」內裡。',
+          advice: '薄款衣物但至少要有刷毛。',
           suggestedItems: [
-            '刷毛內裡外套或上衣',
+            '薄款但至少要有刷毛的衣物',
+            '有口袋的褲子',
+            '百搭神褲（廢褲）',
+            '鞋子 × 2 雙 & 雨傘 & 防潑水包包'
           ]
         };
       }
@@ -1928,6 +1939,8 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
           '長袖上衣',
           '擋風保暖外套',
           '擋風保暖長褲',
+          '百搭神褲（廢褲）',
+          '鞋子 × 2 雙 & 雨傘 & 防潑水包包'
         ]
       };
     }
@@ -1959,7 +1972,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       if (!trip) return;
       trip.advisorMinTemp = val === '' ? '' : Number(val);
       saveState();
-      renderMainContent();
+      renderMainContent(true);
     }
 
     function applyAdvisorClothingToChecklist() {
@@ -1988,7 +2001,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       });
 
       saveState();
-      renderMainContent();
+      renderMainContent(true);
       showToast(added > 0 ? `已依實戰對策加入 ${added} 項裝備` : '清單已包含這些裝備項目');
     }
 
@@ -2017,6 +2030,28 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
         });
       }
 
+      const fixedBaseline = [
+        '確認護照、機票與訂位憑證',
+        '網卡 / eSIM（實測整趟約 10GB 即可，免買吃到飽）',
+        '可放卡片的手機支架（兼顧交通卡／房卡收納）',
+        '有口袋的褲子（放小物、票券、零錢）',
+        '百搭神褲（廢褲，整趟高重複穿搭）',
+        '鞋子 × 2 雙（應對雨天弄濕或替換）',
+        '雨傘 & 防潑水包包（雨天防護）',
+        '無印良品採買提醒：隨逛隨買零星補貨即可，不用為湊免稅硬買'
+      ];
+
+      fixedBaseline.forEach((text, idx) => {
+        items.push({
+          id: `pr_base_${now}_${idx + 3}`,
+          text,
+          done: false,
+          expanded: false,
+          subItems: []
+        });
+      });
+
+      return items;
     }
 
     // =========================================================================
@@ -2048,21 +2083,21 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
 
       return `
         <section class="muji-card p-3.5 space-y-3 border-[#8C7A6B]/30">
-          <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#EAE6DF]">
-          <div class="flex items-center gap-1.5 min-w-0">
-            <i class="fa-solid fa-temperature-half text-[#8C7A6B] text-xs shrink-0"></i>
-            <h2 class="text-sm font-semibold text-[#3A3734] truncate">行前建議</h2>
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#EAE6DF]">
+            <div class="flex items-center gap-1.5 min-w-0 flex-1">
+              <i class="fa-solid fa-temperature-half text-[#8C7A6B] text-xs shrink-0"></i>
+              <h2 class="text-sm font-semibold text-[#3A3734] truncate">實戰穿搭＆日幣現金試算</h2>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-[10px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${clothingRule.badgeCls}">
+                ${escapeHtml(clothingRule.tierLabel)}
+              </span>
+              <button type="button" onclick="openBatchForecastModal()"
+                class="bg-[#E9EFEA] text-[#5E7867] hover:bg-[#DCE6DF] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap cursor-pointer">
+                氣溫預設
+              </button>
+            </div>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <span class="text-[10px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${clothingRule.badgeCls}">
-              ${escapeHtml(clothingRule.tierLabel)}
-            </span>
-            <button type="button" onclick="openBatchForecastModal()"
-              class="bg-[#E9EFEA] text-[#5E7867] hover:bg-[#DCE6DF] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap cursor-pointer">
-              氣溫預設
-            </button>
-          </div>
-        </div>
 
           <div class="space-y-2 text-xs">
             <div class="bg-[#F7F6F2] p-3 rounded-xl border border-[#EAE6DF] space-y-2.5">
@@ -2086,7 +2121,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
                   <span class="font-semibold text-[#8C7A6B]">穿搭對策：</span>${escapeHtml(clothingRule.advice)}
                 </p>
                 <div class="flex items-center justify-between gap-2 pt-1">
-                  <span class="text-[10px] text-[#7D766D]"> </span>
+                  <span class="text-[10px] text-[#7D766D]">含廢褲・口袋褲・兩雙鞋・雨具基線</span>
                   <button type="button" onclick="applyAdvisorClothingToChecklist()"
                     class="bg-[#8C7A6B] text-white px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer shrink-0">
                     帶入本趟清單
@@ -2103,7 +2138,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
                 <span class="text-xs font-bold text-[#3A3734] tabular-nums">建議 ¥${recommendedJpy.toLocaleString()}</span>
               </div>
               <div class="text-[11px] text-[#7D766D] leading-relaxed">
-                ¥15,000 × ${tripDaysCount} 天（¥${baseJpy.toLocaleString()}＋ <strong class="text-[#3A3734]">${shrineStats.count} 間神社/寺</strong>（× ¥5,000 = ¥${shrineJpy.toLocaleString()}）
+                每日基準 ¥15,000 × ${tripDaysCount} 天（¥${baseJpy.toLocaleString()}）＋ 行程偵測 <strong class="text-[#3A3734]">${shrineStats.count} 間神社/寺</strong>（× ¥5,000 = ¥${shrineJpy.toLocaleString()}）
               </div>
               ${shrineStats.names.length > 0 ? `
                 <div class="text-[10px] text-[#5E7867] truncate">
@@ -2156,7 +2191,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
         </section>
 
         <section class="muji-card p-3.5 space-y-3">
-          <div class="flex items-center justify-between gap-1.5 pb-2 border-b border-[#EAE6DF]">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#EAE6DF]">
             <div class="flex items-center gap-2">
               <h2 class="text-sm font-semibold text-[#3A3734]">本趟行前清單</h2>
               ${totalCount > 0 ? `
@@ -2164,6 +2199,16 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
                   ${doneCount} / ${totalCount}
                 </span>
               ` : ''}
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="openBatchForecastModal()"
+                class="bg-[#E9EFEA] text-[#5E7867] hover:bg-[#DCE6DF] px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
+                批量填預報
+              </button>
+              <button type="button" onclick="openImportPastSummaryModal()"
+                class="bg-[#EFECE6] text-[#8C7A6B] hover:bg-[#E4DFD6] px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
+                引用過往總結
+              </button>
             </div>
           </div>
 
@@ -2203,11 +2248,11 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
                 <div class="rounded-xl border transition-colors ${
                   item.done ? 'bg-[#F7F6F2]/75 border-[#EAE6DF]/80 opacity-80' : 'bg-[#F7F6F2] border-[#EAE6DF]'
                 } p-2.5 space-y-2">
-                  <div class="flex items-center justify-between gap-2">
-                    <label class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer text-xs">
+                  <div class="flex items-start sm:items-center justify-between gap-2">
+                    <label class="flex items-start sm:items-center gap-2.5 flex-1 min-w-0 cursor-pointer text-xs">
                       <input type="checkbox" ${item.done ? 'checked' : ''} onchange="togglePrepItem('${item.id}')"
                         class="w-4 h-4 accent-[#5E7867] rounded cursor-pointer shrink-0">
-                      <span class="truncate ${item.done ? 'line-through text-[#7D766D]' : 'text-[#3A3734] font-semibold'}">
+                      <span class="break-words ${item.done ? 'line-through text-[#7D766D]' : 'text-[#3A3734] font-semibold'}">
                         ${escapeHtml(item.text)}
                       </span>
                       ${hasSub ? `
@@ -2249,7 +2294,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
                           <label class="flex items-center gap-2 flex-1 min-w-0 cursor-pointer text-xs">
                             <input type="checkbox" ${sub.done ? 'checked' : ''} onchange="togglePrepSubItem('${item.id}', '${sub.id}')"
                               class="w-3.5 h-3.5 accent-[#5E7867] rounded cursor-pointer shrink-0">
-                            <span class="truncate ${sub.done ? 'line-through text-[#7D766D]' : 'text-[#3A3734]'}">${escapeHtml(sub.text)}</span>
+                            <span class="break-words ${sub.done ? 'line-through text-[#7D766D]' : 'text-[#3A3734]'}">${escapeHtml(sub.text)}</span>
                           </label>
                           <button type="button" onclick="deletePrepSubItem('${item.id}', '${sub.id}')"
                             class="text-[#7D766D] hover:text-[#9C4646] text-[10px] p-0.5 cursor-pointer shrink-0">
@@ -2301,7 +2346,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       });
 
       saveState();
-      renderMainContent();
+      renderMainContent(true);
       showToast(added > 0 ? `已套用「${tpl.name}」新增 ${added} 項` : '本趟清單已包含該模板項目');
     }
 
@@ -2393,7 +2438,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
 
       saveState();
       closeModal();
-      renderMainContent();
+      renderMainContent(true);
       showToast('已儲存季節 Packing List 模板');
     }
 
@@ -2817,7 +2862,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
 
       saveState();
       closeModal();
-      renderMainContent();
+      renderContent(true);
       showToast('已儲存路線圖');
     }
 
@@ -2825,7 +2870,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       const trip = getActiveTrip();
       trip.routeMaps = (trip.routeMaps || []).filter(r => r.id !== routeId);
       saveState();
-      renderMainContent();
+      renderContent(true);
       showToast('已刪除路線圖');
     }
 
@@ -2938,18 +2983,24 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       const candCount = (trip.candidateEvents || []).length;
 
       container.innerHTML = `
-        <section class="grid grid-cols-4 gap-1 bg-[#EFECE6] p-1 rounded-xl border border-[#EAE6DF] text-xs">
+        <section class="grid grid-cols-5 gap-1 bg-[#EFECE6] p-1 rounded-xl border border-[#EAE6DF] text-[11px]">
           <button type="button" onclick="setIntripSubView('daily')"
             class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
               sub === 'daily' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'
             }">
             每日行程
           </button>
+          <button type="button" onclick="setIntripSubView('board')"
+            class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
+              sub === 'board' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'
+            }">
+            全覽排程
+          </button>
           <button type="button" onclick="setIntripSubView('routes')"
             class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
               sub === 'routes' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'
             }">
-            交通路線圖
+            路線圖
           </button>
           <button type="button" onclick="setIntripSubView('shop')"
             class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
@@ -2963,7 +3014,6 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
             }">
             候選${candCount > 0 ? ` (${candCount})` : ''}
           </button>
-
         </section>
 
         ${sub === 'daily' ? renderDailySubView(container, trip) : ''}
@@ -3447,7 +3497,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       const [moved] = day.events.splice(idx, 1);
       day.events.splice(targetIdx, 0, moved);
       saveState();
-      renderMainContent();
+      renderContent(true);
     }
 
     function onDragStartItem(event, dayIdx, eventId) {
@@ -3527,7 +3577,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
 
       day.events = (day.events || []).filter(item => item.id !== eventId);
       saveState();
-      renderMainContent();
+      renderContent(true);
       showToast(`已將「${ev.title}」退回候選行程`);
     }
 
@@ -3537,7 +3587,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       if (!ev) return;
       ev.shopExpanded = !ev.shopExpanded;
       saveState();
-      renderMainContent();
+      renderMainContent(true);
     }
 
     function openAddNestedShopModal(dayIdx, eventId) {
@@ -3607,7 +3657,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
 
       saveState();
       closeModal();
-      renderMainContent();
+      renderContent(true);
       showToast('已加入地點購物清單');
     }
 
@@ -3624,7 +3674,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       }
 
       saveState();
-      renderMainContent();
+      renderContent(true);
     }
 
     function deleteNestedShopItem(dayIdx, eventId, itemId) {
@@ -3633,7 +3683,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       if (!ev) return;
       ev.shoppingItems = (ev.shoppingItems || []).filter(i => i.id !== itemId);
       saveState();
-      renderMainContent();
+      renderContent(true);
       showToast('已移除此地點購物項');
     }
 
@@ -3898,7 +3948,8 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       if (!Array.isArray(targetDay.events)) targetDay.events = [];
 
       if (payload.kind === 'candidate') {
-        const cand = (trip.candidateEvents || []).find(c => c.id === payload.itemId);
+        const candIdx = (trip.candidateEvents || []).findIndex(c => c.id === payload.itemId);
+        const cand = candIdx !== -1 ? trip.candidateEvents[candIdx] : null;
         if (!cand) return;
         const typeMap = { '美食': 'food', '購物': 'shop', '景點': 'spot', '備用': 'spot' };
         targetDay.events.push({
@@ -3914,6 +3965,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
           shopExpanded: false,
           shoppingItems: []
         });
+        trip.candidateEvents.splice(candIdx, 1);
         const insertIdx = targetDay.events.length - 1;
         applySuggestedTimeOnDrop(targetDay.events, insertIdx);
         sortEventsByTimeInPlace(targetDay.events);
@@ -4003,7 +4055,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       sortEventsByTimeInPlace(dst.events);
       saveState();
       closeModal();
-      renderMainContent();
+      renderContent(true);
       showToast(`已移至 Day ${targetDayIdx + 1}`);
     }
 
@@ -4044,7 +4096,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
 
       saveState();
       closeModal();
-      renderMainContent();
+      renderContent(true);
       showToast('已更新時間');
     }
 
@@ -4126,7 +4178,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       });
       saveState();
       closeModal();
-      renderMainContent();
+      renderContent(true);
       showToast(`已將 ${checkedIds.length} 項行程組成「${groupName}」`);
     }
 
@@ -4175,7 +4227,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       sortEventsByTimeInPlace(dst.events);
       saveState();
       closeModal();
-      renderMainContent();
+      renderContent(true);
       showToast(`已將「${groupName}」整組移至 Day ${targetDayIdx + 1}`);
     }
 
@@ -4185,7 +4237,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       if (!ev || isAutoSyncedEvent(ev)) return;
       ev.groupName = '';
       saveState();
-      renderMainContent();
+      renderContent(true);
       showToast('已從群組拆出');
     }
 
@@ -4514,7 +4566,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
 
     function setShopLocationFilter(loc) {
       shopLocationFilter = loc;
-      renderMainContent();
+      renderMainContent(true);
     }
 
     function openEditTripShopModal(itemId) {
@@ -4593,7 +4645,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
 
       saveState();
       closeModal();
-      renderMainContent();
+      renderContent(true);
       showToast('已更新購物項目');
     }
 
@@ -4620,18 +4672,18 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
       });
 
       saveState();
-      renderMainContent();
+      renderContent(true);
       showToast(added > 0 ? `已帶入 ${added} 項「購物靈感」至本趟清單` : '本趟清單已包含「購物靈感」項目');
     }
 
     function setShopViewMode(mode) {
       shopViewMode = mode;
-      renderMainContent();
+      renderContent(true);
     }
 
     function setShopStatusFilter(f) {
       shopStatusFilter = f;
-      renderMainContent();
+      renderContent(true);
     }
 
     function toggleShopItem(itemId) {
@@ -4644,14 +4696,14 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
         if (master) master.lastBoughtInfo = trip.name;
       }
       saveState();
-      renderMainContent();
+      renderContent(true);
     }
 
     function deleteTripShopItem(itemId) {
       const trip = getActiveTrip();
       trip.shoppingList = (trip.shoppingList || []).filter(i => i.id !== itemId);
       saveState();
-      renderMainContent();
+      renderContent(true);
       showToast('已從本趟移除（仍保留於「購物靈感」）');
     }
 
@@ -4678,7 +4730,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArr
         });
       }
       saveState();
-      renderMainContent();
+      renderContent(true);
       showToast(`已將「${m.name}」加入本趟清單`);
     }
 
@@ -5005,12 +5057,12 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="newSt
 
     function setCandidateViewMode(mode) {
       candidateViewMode = mode;
-      renderMainContent();
+      renderContent(true);
     }
 
     function setCandidateCategoryFilter(cat) {
       candidateCategoryFilter = cat;
-      renderMainContent();
+      renderContent(true);
     }
 
     function addCandidateEvent(e) {
@@ -5047,7 +5099,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="newSt
       }
 
       saveState();
-      renderMainContent();
+      renderContent(true);
     }
 
     function saveCandidateToVault(candId) {
@@ -5069,7 +5121,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="newSt
         });
       }
       saveState();
-      renderMainContent();
+      renderContent(true);
       showToast('已存至跨旅途候選庫');
     }
 
@@ -5091,7 +5143,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="newSt
         });
       }
       saveState();
-      renderMainContent();
+      renderContent(true);
       showToast(`已帶入「${vItem.name}」至本趟候選`);
     }
 
@@ -5161,7 +5213,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="newSt
 
       saveState();
       closeModal();
-      renderMainContent();
+      renderContent(true);
       showToast('已更新候選行程');
     }
 
@@ -5173,7 +5225,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="newSt
         trip.candidateEvents = (trip.candidateEvents || []).filter(c => c.id !== candId);
       }
       saveState();
-      renderMainContent();
+      renderContent(true);
       showToast('已刪除候選行程');
     }
 
@@ -5273,10 +5325,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
         <section class="muji-card p-3.5 space-y-2.5">
           <div class="flex items-center justify-between pb-2 border-b border-[#EAE6DF]">
             <h2 class="text-sm font-semibold text-[#3A3734]">旅途完成總結</h2>
-              <button type="button" onclick="openImportPastSummaryModal()"
-                class="bg-[#EFECE6] text-[#8C7A6B] hover:bg-[#E4DFD6] px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
-                引用過往總結
-              </button>
+            <span class="text-[11px] text-[#7D766D]">記錄修改與下次參考</span>
           </div>
 
           <textarea id="postTripSummaryInput" rows="6" placeholder="記錄這趟回來後認為要修改的地方、真實氣溫體感、衣服厚薄經驗、下次調整方向..."
@@ -5372,7 +5421,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
         subItems: []
       });
       saveState();
-      renderMainContent();
+      renderMainContent(true);
       showToast(isPouch ? `已建立收納包「${text}」` : '已加入行前清單');
     }
 
@@ -5387,7 +5436,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
         });
       }
       saveState();
-      renderMainContent();
+      renderMainContent(true);
     }
 
     function togglePrepExpand(itemId) {
@@ -5419,7 +5468,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
         item.done = item.subItems.every(s => s.done);
       }
       saveState();
-      renderMainContent();
+      renderContent(true);
     }
 
     function openAddPrepSubItemModal(prepId) {
@@ -5470,7 +5519,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
       item.expanded = true;
       saveState();
       closeModal();
-      renderMainContent();
+      renderContent(true);
       showToast(`已新增 ${lines.length} 個包內細項`);
     }
 
@@ -5483,14 +5532,14 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
         item.done = item.subItems.every(s => s.done);
       }
       saveState();
-      renderMainContent();
+      renderContent(true);
     }
 
     function deletePrepItem(prepId) {
       const trip = getActiveTrip();
       trip.prepChecklist = (trip.prepChecklist || []).filter(p => p.id !== prepId);
       saveState();
-      renderMainContent();
+      renderContent(true);
     }
 
     function savePostTripSummary() {
@@ -5541,7 +5590,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
       });
       saveState();
       closeModal();
-      renderMainContent();
+      renderContent(true);
       showToast('已批量更新每日預報氣溫與天氣');
     }
 
@@ -5589,7 +5638,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
 
       saveState();
       closeModal();
-      renderMainContent();
+      renderContent(true);
       showToast(`已引用「${src.name}」的旅途完成總結`);
     }
 
@@ -5930,7 +5979,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
       day.layeringNote = document.getElementById('dwLayeringNote').value.trim();
       saveState();
       closeModal();
-      renderMainContent();
+      renderMainContent(true);
       showToast('已更新天氣與穿搭筆記');
     }
 
@@ -6051,7 +6100,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTim
 
       saveState();
       closeModal();
-      renderMainContent();
+      renderContent(true);
       showToast('已儲存地點／行程');
     }
 
@@ -6060,7 +6109,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTim
       const trip = getActiveTrip();
       trip.days[dayIdx].events = trip.days[dayIdx].events.filter(x => x.id !== eventId);
       saveState();
-      renderMainContent();
+      renderContent(true);
       showToast('已刪除行程');
     }
 
@@ -6134,7 +6183,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTim
 
       saveState();
       closeModal();
-      renderMainContent();
+      renderContent(true);
       showToast('已加入購物清單');
     }
 
@@ -6243,7 +6292,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="resTi
       syncAllBookingsToDays(trip);
       saveState();
       closeModal();
-      renderMainContent();
+      renderContent(true);
       showToast('已儲存預訂並同步至每日行程');
     }
 
@@ -6345,7 +6394,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="htOut
       syncAllBookingsToDays(trip);
       saveState();
       closeModal();
-      renderMainContent();
+      renderContent(true);
       showToast('已儲存住宿並同步至每日行程');
     }
 
@@ -6354,7 +6403,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="htOut
       trip.hotels = trip.hotels.filter(h => h.id !== hotelId);
       syncAllBookingsToDays(trip);
       saveState();
-      renderMainContent();
+      renderContent(true);
       showToast('已刪除住宿');
     }
 
@@ -6363,7 +6412,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="htOut
       trip.flights = (trip.flights || []).filter(f => f.id !== flightId);
       syncAllBookingsToDays(trip);
       saveState();
-      renderMainContent();
+      renderContent(true);
       showToast('已刪除航班');
     }
 
@@ -6560,7 +6609,7 @@ function compressImageFileToDataUrl(file, callback, maxWidth = 1200, quality = 0
       syncAllBookingsToDays(trip);
       saveState();
       closeModal();
-      renderMainContent();
+      renderContent(true);
       showToast('已儲存車次預約並同步至每日行程');
     }
 
@@ -6569,7 +6618,7 @@ function compressImageFileToDataUrl(file, callback, maxWidth = 1200, quality = 0
       trip.transitBookings = (trip.transitBookings || []).filter(t => t.id !== transitId);
       syncAllBookingsToDays(trip);
       saveState();
-      renderMainContent();
+      renderContent(true);
       showToast('已刪除車次預約');
     }
 
