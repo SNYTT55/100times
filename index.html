@@ -163,7 +163,62 @@
   </div>
 
   <script>
-// =========================================================================
+
+        
+    // =========================================================================
+    // 24 小時制時間輸入正規化與驗證 (HH:MM)
+    // =========================================================================
+    function normalize24hTimeInput(raw, allowEmpty = true) {
+      if (raw === null || raw === undefined) return allowEmpty ? '' : null;
+      let str = String(raw).trim()
+        .replace(/：/g, ':')
+        .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+
+      if (!str) return allowEmpty ? '' : null;
+
+      // 支援純 4 碼數字 (如 0815 -> 08:15) 或 3 碼數字 (如 815 -> 08:15)
+      if (/^\d{3,4}$/.test(str)) {
+        const padded = str.padStart(4, '0');
+        str = `${padded.slice(0, 2)}:${padded.slice(2, 4)}`;
+      }
+
+      const match = str.match(/^(\d{1,2}):(\d{1,2})$/);
+      if (!match) return null;
+
+      const hh = parseInt(match[1], 10);
+      const mm = parseInt(match[2], 10);
+      if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+
+      return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    }
+
+    function handle24hTimeTyping(el) {
+      if (!el) return;
+      let v = el.value
+        .replace(/：/g, ':')
+        .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+        .replace(/[^\d:]/g, '');
+
+      // 若直接連續輸入 4 個數字且尚未有冒號，自動插入冒號
+      if (/^\d{4}$/.test(v)) {
+        v = `${v.slice(0, 2)}:${v.slice(2, 4)}`;
+      }
+      el.value = v.slice(0, 5);
+    }
+
+    function format24hTimeOnBlur(el) {
+      if (!el) return;
+      const raw = el.value.trim();
+      if (!raw) return;
+      const normalized = normalize24hTimeInput(raw, true);
+      if (normalized) {
+        el.value = normalized;
+        el.classList.remove('border-[#9C4646]');
+      } else {
+        el.classList.add('border-[#9C4646]');
+      }
+    }    
+    // =========================================================================
     // 1. Seed Data & Storage Schema
     // =========================================================================
     const STORAGE_KEY = 'muji_travel_journal_pwa_v9_3views';
@@ -665,6 +720,499 @@
       });
     }
 
+    function formatAirportWithTerminal(port, terminal) {
+      const p = String(port || '').trim();
+      const t = String(terminal || '').trim();
+      if (!p && !t) return '';
+      if (!t) return p;
+      if (!p) return t;
+      // 避免原本 port 已經包含相同航廈時重複疊加
+      const escapedT = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (new RegExp(`\\b${escapedT}\\b`, 'i').test(p)) return p;
+      return `${p} ${t}`;
+    }
+
+    function syncReturnAirportsFromOutbound(forceOverwrite = false) {
+      const outDepEl = document.getElementById('rtOutDepPort');
+      const outArrEl = document.getElementById('rtOutArrPort');
+      const backDepEl = document.getElementById('rtBackDepPort');
+      const backArrEl = document.getElementById('rtBackArrPort');
+      if (!outDepEl || !outArrEl || !backDepEl || !backArrEl) return;
+
+      const outDep = outDepEl.value.trim();
+      const outArr = outArrEl.value.trim();
+
+      if (outArr && (forceOverwrite || !backDepEl.value.trim())) {
+        backDepEl.value = outArr;
+      }
+      if (outDep && (forceOverwrite || !backArrEl.value.trim())) {
+        backArrEl.value = outDep;
+      }
+    }
+
+    function toggleFlightCreateMode(mode) {
+      const rtBox = document.getElementById('rtFieldsBox');
+      const sgBox = document.getElementById('singleFieldsBox');
+      if (!rtBox || !sgBox) return;
+      if (mode === 'roundtrip') {
+        rtBox.classList.remove('hidden');
+        sgBox.classList.add('hidden');
+      } else {
+        rtBox.classList.add('hidden');
+        sgBox.classList.remove('hidden');
+      }
+    }
+
+    function openFlightModal(flightId = null) {
+      const trip = getActiveTrip();
+      const fl = flightId ? trip.flights.find(f => f.id === flightId) : null;
+
+      if (fl) {
+        openModal(`
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-semibold text-[#3A3734]">編輯航班</h3>
+            <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <form onsubmit="saveFlight(event, '${flightId}')" class="space-y-3 text-xs">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">航段方向</label>
+                <select id="flDir" class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+                  <option value="去程" ${fl.direction === '去程' ? 'selected' : ''}>去程</option>
+                  <option value="回程" ${fl.direction === '回程' ? 'selected' : ''}>回程</option>
+                  <option value="中轉" ${fl.direction === '中轉' ? 'selected' : ''}>中轉</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">日期 *</label>
+                <input type="date" id="flDate" required value="${escapeHtml(fl.date || '')}"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">航空公司</label>
+                <input type="text" id="flAirline" value="${escapeHtml(fl.airline || '')}" placeholder="中華航空"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
+              </div>
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">班機代號 *</label>
+                <input type="text" id="flNo" required value="${escapeHtml(fl.flightNo || '')}" placeholder="CI102"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+              </div>
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">訂位代號 PNR</label>
+                <input type="text" id="flCode" value="${escapeHtml(fl.bookingCode || '')}" placeholder="EVA884"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">起始地</label>
+                <input type="text" id="flDepPort" value="${escapeHtml(fl.depAirport || '')}" placeholder="TPE"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
+              </div>
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">出發航廈</label>
+                <input type="text" id="flDepTerm" value="${escapeHtml(fl.depTerminal || '')}" placeholder="T2"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+              </div>
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">起飛時間 *</label>
+                <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
+oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flDepTime" required value="${escapeHtml(fl.depTime || '08:15')}"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">目的地</label>
+                <input type="text" id="flArrPort" value="${escapeHtml(fl.arrAirport || '')}" placeholder="NRT"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
+              </div>
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">抵達航廈</label>
+                <input type="text" id="flArrTerm" value="${escapeHtml(fl.arrTerminal || '')}" placeholder="T1"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+              </div>
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">抵達時間 *</label>
+                <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
+oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArrTime" required value="${escapeHtml(fl.arrTime || '11:30')}"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+              </div>
+            </div>
+            <button type="submit" class="w-full muji-btn bg-[#5E7867] text-white py-2.5 font-semibold text-xs">
+              儲存並同步起飛前 2 小時提醒
+            </button>
+          </form>
+        `);
+        return;
+      }
+
+      const defaultStart = trip.startDate || '';
+      const defaultEnd = trip.endDate || trip.startDate || '';
+
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-semibold text-[#3A3734]">新增航班</h3>
+          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <form onsubmit="saveFlight(event, '')" class="space-y-3 text-xs max-h-[75vh] overflow-y-auto pr-0.5">
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#EFECE6] border border-[#EAE6DF]">
+            <button type="button" onclick="toggleFlightCreateMode('roundtrip')"
+              class="py-1.5 rounded-lg font-medium bg-white text-[#3A3734] shadow-2xs cursor-pointer">
+              來回票（一次建兩段）
+            </button>
+            <button type="button" onclick="toggleFlightCreateMode('single')"
+              class="py-1.5 rounded-lg font-medium text-[#7D766D] hover:text-[#3A3734] cursor-pointer">
+              單程／中轉
+            </button>
+          </div>
+
+          <div id="rtFieldsBox" class="space-y-3">
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">訂位代號 PNR（共用，可選）</label>
+              <input type="text" id="rtBookingCode" placeholder="例如：EVA884"
+                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+            </div>
+
+            <div class="bg-white border border-[#EAE6DF] rounded-xl p-3 space-y-2.5">
+              <div class="text-[11px] font-semibold text-[#5E7867]">去程資訊</div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[11px] text-[#7D766D] mb-1">日期 *</label>
+                  <input type="date" id="rtOutDate" value="${escapeHtml(defaultStart)}"
+                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-[#7D766D] mb-1">航空公司</label>
+                  <input type="text" id="rtOutAirline" placeholder="中華航空"
+                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-[#7D766D] mb-1">班機代號 *</label>
+                  <input type="text" id="rtOutNo" placeholder="CI102"
+                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] text-[#7D766D] mb-1">起始地</label>
+                  <input type="text" id="rtOutDepPort" onchange="syncReturnAirportsFromOutbound(false)" placeholder="例如：TPE"
+                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-[#7D766D] mb-1">出發航廈</label>
+                  <input type="text" id="rtOutDepTerm" placeholder="例如：T2"
+                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] text-[#7D766D] mb-1">目的地</label>
+                  <input type="text" id="rtOutArrPort" onchange="syncReturnAirportsFromOutbound(false)" placeholder="例如：NRT"
+                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-[#7D766D] mb-1">抵達航廈</label>
+                  <input type="text" id="rtOutArrTerm" placeholder="例如：T1"
+                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] text-[#7D766D] mb-1">起飛時間 *</label>
+                  <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
+oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="rtOutDepTime" value="08:00"
+                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-[#7D766D] mb-1">抵達時間 *</label>
+                  <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
+oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="rtOutArrTime" value="12:00"
+                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white border border-[#EAE6DF] rounded-xl p-3 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold text-[#8C7A6B]">回程資訊</span>
+                <button type="button" onclick="syncReturnAirportsFromOutbound(true)"
+                  class="text-[11px] text-[#5E7867] hover:underline cursor-pointer">
+                  依去程反向帶入起迄
+                </button>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[11px] text-[#7D766D] mb-1">日期 *</label>
+                  <input type="date" id="rtBackDate" value="${escapeHtml(defaultEnd)}"
+                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-[#7D766D] mb-1">航空公司</label>
+                  <input type="text" id="rtBackAirline" placeholder="中華航空"
+                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-[#7D766D] mb-1">班機代號 *</label>
+                  <input type="text" id="rtBackNo" placeholder="CI127"
+                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] text-[#7D766D] mb-1">回程起始地</label>
+                  <input type="text" id="rtBackDepPort" placeholder="自動帶入目的地"
+                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-[#7D766D] mb-1">回程出發航廈</label>
+                  <input type="text" id="rtBackDepTerm" placeholder="例如：T2"
+                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] text-[#7D766D] mb-1">回程目的地</label>
+                  <input type="text" id="rtBackArrPort" placeholder="自動帶入起始地"
+                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-[#7D766D] mb-1">回程抵達航廈</label>
+                  <input type="text" id="rtBackArrTerm" placeholder="例如：T2"
+                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] text-[#7D766D] mb-1">起飛時間 *</label>
+                  <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
+oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="rtBackDepTime" value="17:00"
+                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-[#7D766D] mb-1">抵達時間 *</label>
+                  <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
+oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="rtBackArrTime" value="20:00"
+                    class="w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="singleFieldsBox" class="hidden space-y-3">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">航段方向</label>
+                <select id="flDir" class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+                  <option value="去程">去程</option>
+                  <option value="回程">回程</option>
+                  <option value="中轉">中轉</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">日期</label>
+                <input type="date" id="flDate" value="${escapeHtml(defaultStart)}"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">航空公司</label>
+                <input type="text" id="flAirline" placeholder="中華航空"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
+              </div>
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">班機代號</label>
+                <input type="text" id="flNo" placeholder="CI102"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+              </div>
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">訂位代號 PNR</label>
+                <input type="text" id="flCode" placeholder="EVA884"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">起始地</label>
+                <input type="text" id="flDepPort" placeholder="TPE"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
+              </div>
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">出發航廈</label>
+                <input type="text" id="flDepTerm" placeholder="T2"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+              </div>
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">起飛時間 *</label>
+                <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
+oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flDepTime" value="08:15"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">目的地</label>
+                <input type="text" id="flArrPort" placeholder="NRT"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
+              </div>
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">抵達航廈</label>
+                <input type="text" id="flArrTerm" placeholder="T1"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+              </div>
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">抵達時間 *</label>
+                <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
+oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="flArrTime" value="11:30"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full muji-btn bg-[#5E7867] text-white py-2.5 font-semibold text-xs">
+            儲存並同步起飛前 2 小時提醒
+          </button>
+        </form>
+      `);
+    }
+
+    function saveFlight(e, flightId) {
+      e.preventDefault();
+      const trip = getActiveTrip();
+      trip.flights = trip.flights || [];
+
+      const getTermVal = (id) => (document.getElementById(id)?.value || '').trim();
+
+      if (flightId) {
+        const depTime = normalize24hTimeInput(document.getElementById('flDepTime').value, false);
+        const arrTime = normalize24hTimeInput(document.getElementById('flArrTime').value, false);
+        if (!depTime || !arrTime) {
+          showToast('請輸入正確的 24 小時制起飛／抵達時間（例如 08:15）');
+          return;
+        }
+
+        const payload = {
+          id: flightId,
+          direction: document.getElementById('flDir').value,
+          date: document.getElementById('flDate').value,
+          airline: document.getElementById('flAirline').value.trim(),
+          flightNo: document.getElementById('flNo').value.trim(),
+          bookingCode: document.getElementById('flCode').value.trim(),
+          depAirport: document.getElementById('flDepPort').value.trim(),
+          depTerminal: getTermVal('flDepTerm'),
+          depTime,
+          arrAirport: document.getElementById('flArrPort').value.trim(),
+          arrTerminal: getTermVal('flArrTerm'),
+          arrTime
+        };
+        const idx = trip.flights.findIndex(f => f.id === flightId);
+        if (idx !== -1) trip.flights[idx] = { ...trip.flights[idx], ...payload };
+      } else {
+        const isSingleVisible = !document.getElementById('singleFieldsBox')?.classList.contains('hidden');
+        if (isSingleVisible) {
+          const singleNo = document.getElementById('flNo').value.trim();
+          if (!singleNo) {
+            showToast('請填寫班機代號');
+            return;
+          }
+          const depTime = normalize24hTimeInput(document.getElementById('flDepTime').value, false);
+          const arrTime = normalize24hTimeInput(document.getElementById('flArrTime').value, false);
+          if (!depTime || !arrTime) {
+            showToast('請輸入正確的 24 小時制起飛／抵達時間（例如 08:15）');
+            return;
+          }
+
+          trip.flights.push({
+            id: 'fl_' + Date.now(),
+            direction: document.getElementById('flDir').value,
+            date: document.getElementById('flDate').value,
+            airline: document.getElementById('flAirline').value.trim(),
+            flightNo: singleNo,
+            bookingCode: document.getElementById('flCode').value.trim(),
+            depAirport: document.getElementById('flDepPort').value.trim(),
+            depTerminal: getTermVal('flDepTerm'),
+            depTime,
+            arrAirport: document.getElementById('flArrPort').value.trim(),
+            arrTerminal: getTermVal('flArrTerm'),
+            arrTime
+          });
+        } else {
+          const outNo = document.getElementById('rtOutNo').value.trim();
+          const backNo = document.getElementById('rtBackNo').value.trim();
+          if (!outNo && !backNo) {
+            showToast('請至少填寫去程或回程班機代號');
+            return;
+          }
+
+          const outDepTime = outNo ? normalize24hTimeInput(document.getElementById('rtOutDepTime').value, false) : '';
+          const outArrTime = outNo ? normalize24hTimeInput(document.getElementById('rtOutArrTime').value, false) : '';
+          if (outNo && (!outDepTime || !outArrTime)) {
+            showToast('請輸入正確的去程 24 小時制起飛／抵達時間（例如 08:00）');
+            return;
+          }
+
+          const backDepTime = backNo ? normalize24hTimeInput(document.getElementById('rtBackDepTime').value, false) : '';
+          const backArrTime = backNo ? normalize24hTimeInput(document.getElementById('rtBackArrTime').value, false) : '';
+          if (backNo && (!backDepTime || !backArrTime)) {
+            showToast('請輸入正確的回程 24 小時制起飛／抵達時間（例如 17:00）');
+            return;
+          }
+
+          const outDep = document.getElementById('rtOutDepPort').value.trim();
+          const outArr = document.getElementById('rtOutArrPort').value.trim();
+          const backDep = document.getElementById('rtBackDepPort').value.trim() || outArr;
+          const backArr = document.getElementById('rtBackArrPort').value.trim() || outDep;
+          const bookingCode = document.getElementById('rtBookingCode').value.trim();
+          const now = Date.now();
+
+          if (outNo) {
+            trip.flights.push({
+              id: 'fl_' + now + '_out',
+              direction: '去程',
+              date: document.getElementById('rtOutDate').value,
+              airline: document.getElementById('rtOutAirline').value.trim(),
+              flightNo: outNo,
+              bookingCode,
+              depAirport: outDep,
+              depTerminal: getTermVal('rtOutDepTerm'),
+              depTime: outDepTime,
+              arrAirport: outArr,
+              arrTerminal: getTermVal('rtOutArrTerm'),
+              arrTime: outArrTime
+            });
+          }
+
+          if (backNo) {
+            trip.flights.push({
+              id: 'fl_' + now + '_back',
+              direction: '回程',
+              date: document.getElementById('rtBackDate').value,
+              airline: document.getElementById('rtBackAirline').value.trim(),
+              flightNo: backNo,
+              bookingCode,
+              depAirport: backDep,
+              depTerminal: getTermVal('rtBackDepTerm'),
+              depTime: backDepTime,
+              arrAirport: backArr,
+              arrTerminal: getTermVal('rtBackArrTerm'),
+              arrTime: backArrTime
+            });
+          }
+        }
+      }
+
+      syncAllBookingsToDays(trip);
+      saveState();
+      closeModal();
+      renderMainContent();
+      showToast('已儲存航班並同步起飛前 2 小時提醒');
+    }
+
     function syncFlightsToDays(trip) {
       if (!trip || !Array.isArray(trip.days) || trip.days.length === 0) return;
       trip.days.forEach(d => {
@@ -680,10 +1228,12 @@
         if (!day) return;
 
         const depTime = fl.depTime || '';
+        const arrTime = fl.arrTime || '';
         const arrivalCheckInTime = subtractHours(depTime, 2);
         const flightLabel = `${fl.airline || ''} ${fl.flightNo || ''}`.trim();
-        const depPort = fl.depAirport || '出發機場';
-        const arrPort = fl.arrAirport || '抵達機場';
+        const depPort = formatAirportWithTerminal(fl.depAirport, fl.depTerminal) || '出發機場';
+        const arrPort = formatAirportWithTerminal(fl.arrAirport, fl.arrTerminal) || '抵達機場';
+        const isNextDayArr = Boolean(depTime && arrTime && arrTime < depTime);
 
         if (arrivalCheckInTime) {
           day.events.push({
@@ -706,12 +1256,12 @@
           day.events.push({
             id: `ev_auto_fl_dep_${fl.id}`,
             time: depTime,
-            title: `${fl.direction ? fl.direction + '：' : ''}${flightLabel || '航班起飛'}（${depPort} ${depTime} → ${arrPort} ${fl.arrTime || ''}）`,
+            title: `${fl.direction ? fl.direction + '：' : ''}${flightLabel || '航班起飛'}（${depPort} ${depTime} → ${arrPort} ${arrTime}${isNextDayArr ? ' (+1)' : ''}）`,
             type: 'transport',
             hours: '',
             address: '',
             mapUrl: '',
-            note: '航班起飛時間',
+            note: isNextDayArr ? '航班起飛時間（隔日抵達）' : '航班起飛時間',
             autoFlightId: fl.id,
             reservationCode: fl.bookingCode || '',
             shopExpanded: false,
@@ -1355,7 +1905,7 @@
             ` : sortedChecklist.map(item => {
               const hasSub = Array.isArray(item.subItems) && item.subItems.length > 0;
               // 每一筆項目預設展開；只有當 item.expanded 明確為 false（使用者手動收合）時才收起
-              const isExpanded = item.expanded !== true;
+              const isExpanded = Boolean(item.expanded) || hasSub;
               const sortedSubs = hasSub
                 ? [
                     ...item.subItems.filter(s => !s.done),
@@ -1705,6 +2255,10 @@
             <div class="muji-card p-5 text-center text-xs text-[#7D766D]">尚無航班資訊，新增後自動建立起飛前 2 小時到機場報到提醒。</div>
           ` : flights.map(fl => {
             const checkInTime = subtractHours(fl.depTime, 2);
+            const depDisplay = formatAirportWithTerminal(fl.depAirport, fl.depTerminal);
+            const arrDisplay = formatAirportWithTerminal(fl.arrAirport, fl.arrTerminal);
+            const copySummary = `${fl.airline || ''} ${fl.flightNo || ''}${fl.bookingCode ? `（PNR ${fl.bookingCode}）` : ''} ${depDisplay} ${fl.depTime || ''} → ${arrDisplay} ${fl.arrTime || ''}`.replace(/\s+/g, ' ').trim();
+
             return `
               <div class="muji-card p-3.5 space-y-2">
                 <div class="flex items-center justify-between gap-2">
@@ -1712,14 +2266,14 @@
                     <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-md ${
                       fl.direction === '去程' ? 'bg-[#E9EFEA] text-[#5E7867]' : 'bg-[#EFECE6] text-[#8C7A6B]'
                     }">${escapeHtml(fl.direction)} · ${formatShortDate(fl.date)}</span>
-                    <span class="text-xs font-semibold text-[#3A3734]">${escapeHtml(fl.airline)} ${escapeHtml(fl.flightNo)}</span>
+                    <span class="text-xs font-semibold text-[#3A3734]">${escapeHtml(fl.airline || '')} ${escapeHtml(fl.flightNo || '')}</span>
                   </div>
 
                   <div class="flex items-center gap-1 shrink-0">
                     ${fl.bookingCode ? `
                       <button type="button" onclick="copyText('${escapeHtml(fl.bookingCode)}', '已複製訂位代號')" title="點擊複製訂位代號 (PNR)"
                         class="bg-[#F7F6F2] hover:bg-[#EFECE6] border border-[#EAE6DF] px-2 py-1 rounded-lg text-[11px] text-[#7D766D] flex items-center gap-1 cursor-pointer max-w-[130px] mr-0.5">
-                        <span class="truncate font-semibold text-[#3A3734]">PNR ${escapeHtml(fl.bookingCode)}</span>
+                        <span class="truncate font-semibold text-[#3A3734]"> ${escapeHtml(fl.bookingCode)}</span>
                         <i class="fa-regular fa-copy text-[10px] text-[#5E7867] shrink-0"></i>
                       </button>
                     ` : ''}
@@ -1732,22 +2286,22 @@
 
                 <div class="grid grid-cols-3 items-center text-center py-1">
                   <div>
-                    <div class="text-base font-semibold text-[#3A3734] tabular-nums">${escapeHtml(fl.depTime)}</div>
-                    <div class="text-xs text-[#7D766D]">${escapeHtml(fl.depAirport)}</div>
+                    <div class="text-base font-semibold text-[#3A3734] tabular-nums">${escapeHtml(fl.depTime || '')}</div>
+                    <div class="text-xs text-[#7D766D]">${escapeHtml(depDisplay)}</div>
                   </div>
                   <div class="flex flex-col items-center px-2">
                     <i class="fa-solid fa-plane text-[#5E7867] text-xs mb-1"></i>
                     <div class="w-full border-t border-dashed border-[#EAE6DF]"></div>
                   </div>
                   <div>
-                    <div class="text-base font-semibold text-[#3A3734] tabular-nums">${escapeHtml(fl.arrTime)}</div>
-                    <div class="text-xs text-[#7D766D]">${escapeHtml(fl.arrAirport)}</div>
+                    <div class="text-base font-semibold text-[#3A3734] tabular-nums">${escapeHtml(fl.arrTime || '')}</div>
+                    <div class="text-xs text-[#7D766D]">${escapeHtml(arrDisplay)}</div>
                   </div>
                 </div>
 
                 <div class="ticket-divider pt-2 flex justify-between items-center text-[11px] text-[#7D766D]">
                   <span>${checkInTime ? `自動回推 2 小時：${checkInTime} 抵達機場報到` : '已同步至行程'}</span>
-                  <button type="button" onclick="copyText('${escapeHtml(`${fl.airline} ${fl.flightNo}${fl.bookingCode ? `（PNR ${fl.bookingCode}）` : ''} ${fl.depAirport} ${fl.depTime} → ${fl.arrAirport} ${fl.arrTime}`)}', '已複製航班')"
+                  <button type="button" onclick="copyText('${escapeHtml(copySummary)}', '已複製航班')"
                     class="font-medium text-[#5E7867] hover:underline cursor-pointer">
                     <i class="fa-regular fa-copy mr-1"></i>複製
                   </button>
@@ -1828,6 +2382,7 @@
       `;
     }
 
+    
     function renderPrepRoutesSection(trip) {
       const routeMaps = trip.routeMaps || [];
       return `
@@ -1932,17 +2487,7 @@
       `);
     }
 
-    function handleRouteMapFile(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(evt) {
-        const dataUrl = evt.target.result || '';
-        document.getElementById('rmImageData').value = dataUrl;
-        syncRouteMapPreviewFromInput();
-      };
-      reader.readAsDataURL(file);
-    }
+
 
     function syncRouteMapPreviewFromInput() {
       const val = (document.getElementById('rmImageData')?.value || '').trim();
@@ -2897,7 +3442,7 @@
                                     整組改天
                                   </button>
                                 ` : ''}
-                                <button type="button" onclick="saveGroupToCandidateVault(${dayIdx}, '${escapeHtml(blk.groupName)}')" title="整組存入跨旅途候選庫"
+                                <button type="button" onclick="saveGroupToCandidateVault(${dayIdx}, ${escapeHtml(JSON.stringify(blk.groupName))})" title="整組存入跨旅途候選庫"
                                   class="bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#8C7A6B] px-2 py-0.5 rounded-md text-[10px] font-medium cursor-pointer">
                                   存候選庫
                                 </button>
@@ -3086,6 +3631,7 @@
         });
         const insertIdx = targetDay.events.length - 1;
         applySuggestedTimeOnDrop(targetDay.events, insertIdx);
+        sortEventsByTimeInPlace(targetDay.events);
         saveState();
         renderApp();
         showToast(`已將「${cand.name}」排入 Day ${targetDayIdx + 1}`);
@@ -3105,6 +3651,7 @@
         moving.forEach((_, offset) => {
           applySuggestedTimeOnDrop(targetDay.events, startInsertIdx + offset);
         });
+        sortEventsByTimeInPlace(targetDay.events);
         saveState();
         renderApp();
         showToast(`已將群組「${payload.groupName}」(${moving.length} 項) 移至 Day ${targetDayIdx + 1}`);
@@ -3115,6 +3662,7 @@
         targetDay.events.push(moved);
         const insertIdx = targetDay.events.length - 1;
         applySuggestedTimeOnDrop(targetDay.events, insertIdx);
+        sortEventsByTimeInPlace(targetDay.events);
         saveState();
         renderApp();
         showToast(`已移至 Day ${targetDayIdx + 1} (${formatShortDate(targetDay.date)})`);
@@ -3167,6 +3715,7 @@
       if (idx === -1 || !dst) return;
       const [moved] = src.events.splice(idx, 1);
       dst.events.push(moved);
+      sortEventsByTimeInPlace(dst.events);
       saveState();
       closeModal();
       renderMainContent();
@@ -3338,6 +3887,7 @@
       }
       src.events = src.events.filter(ev => (ev.groupName || '').trim() !== groupName);
       dst.events.push(...moving);
+      sortEventsByTimeInPlace(dst.events);
       saveState();
       closeModal();
       renderMainContent();
@@ -3887,7 +4437,8 @@
             <div class="grid grid-cols-3 gap-2">
               <div>
                 <label class="block text-[10px] text-[#7D766D] mb-0.5">時間（選填）</label>
-                <input type="time" id="newStopTime" value="14:00"
+                <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
+oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="newStopTime" value="14:00"
                   class="w-full bg-white border border-[#EAE6DF] rounded-lg px-2 py-1.5 text-xs">
               </div>
               <div class="col-span-2">
@@ -3968,7 +4519,11 @@
       let targetEv = null;
 
       if (selectedEvId === '__NEW_STOP__') {
-        const stopTime = document.getElementById('newStopTime').value || '';
+        const stopTime = normalize24hTimeInput(document.getElementById('newStopTime').value, true);
+        if (stopTime === null) {
+          showToast('請輸入正確的 24 小時制時間（例如 14:00）');
+          return;
+        }
         const stopTitle = (document.getElementById('newStopTitle').value || '').trim() || sourceItem.location || sourceItem.defaultLocation || '順路採買地點';
         targetEv = {
           id: 'ev_stop_' + Date.now(),
@@ -3983,7 +4538,7 @@
           shoppingItems: []
         };
         day.events.push(targetEv);
-      } else {
+        } else {
         targetEv = (day.events || []).find(ev => ev.id === selectedEvId);
       }
 
@@ -4340,8 +4895,9 @@
     function openTransferCandidateModal(candId, source = 'trip') {
       const trip = getActiveTrip();
       const list = source === 'vault' ? (appState.candidateVault || []) : (trip.candidateEvents || []);
-      const item = list.find(c => c.id === candId);
-      if (!item || trip.days.length === 0) return;
+      const itemIdx = list.findIndex(c => c.id === candId);
+      const item = itemIdx !== -1 ? list[itemIdx] : null;
+      if (!item) return;
 
       const defaultIdx = (selectedDayIndex >= 0 && selectedDayIndex < trip.days.length) ? selectedDayIndex : 0;
 
@@ -4363,7 +4919,8 @@
           </div>
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">時間標註（選填，留空則依順序排）</label>
-            <input type="time" id="transferTargetTime" value=""
+            <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
+oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="transferTargetTime" value=""
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
           </div>
           <button type="submit" class="w-full muji-btn bg-[#5E7867] text-white py-2.5 font-semibold text-xs">
@@ -4377,12 +4934,18 @@
       e.preventDefault();
       const trip = getActiveTrip();
       const list = source === 'vault' ? (appState.candidateVault || []) : (trip.candidateEvents || []);
+      const itemIdx = list.findIndex(c => c.id === candId);
       const item = list.find(c => c.id === candId);
       const dayIdx = parseInt(document.getElementById('transferTargetDay').value, 10);
       const day = trip.days[dayIdx];
       if (!item || !day) return;
 
-      const time = document.getElementById('transferTargetTime').value || '';
+      const time = normalize24hTimeInput(document.getElementById('transferTargetTime').value, true);
+      if (time === null) {
+        showToast('請輸入正確的 24 小時制時間（例如 09:30）');
+        return;
+      }
+
       const typeMap = { '美食': 'food', '購物': 'shop', '景點': 'spot', '備用': 'spot' };
 
       day.events.push({
@@ -4398,12 +4961,18 @@
         shoppingItems: []
       });
 
+      if (source !== 'vault') {
+        list.splice(itemIdx, 1);
+      }
+
+      sortEventsByTimeInPlace(day.events);
       selectedDayIndex = dayIdx;
       saveState();
       closeModal();
       setIntripSubView('daily');
       showToast(`已拋轉至 Day ${dayIdx + 1} (${formatShortDate(day.date)})`);
     }
+
 
     // =========================================================================
     // 10. Perspective 3: 旅途完成
@@ -4534,11 +5103,20 @@
     }
 
     function togglePrepExpand(itemId) {
-      const item = currentTripPrepChecklist.find(i => i.id === itemId); // 依你的資料結構取值
+      const trip = typeof getActiveTrip === 'function' ? getActiveTrip() : null;
+      const list = trip && Array.isArray(trip.prepChecklist) ? trip.prepChecklist : [];
+      const item = list.find(i => i.id === itemId);
       if (!item) return;
+
       const currentlyExpanded = item.expanded !== false;
       item.expanded = !currentlyExpanded;
-      render(); // 重新渲染畫面
+
+      if (typeof saveState === 'function') saveState();
+      if (typeof renderMainContent === 'function') {
+        renderMainContent();
+      } else if (typeof renderApp === 'function') {
+        renderApp();
+      }
     }
 
     function togglePrepSubItem(prepId, subId) {
@@ -5074,7 +5652,7 @@
       const trip = getActiveTrip();
       const day = trip.days[dayIdx];
       const ev = eventId ? day.events.find(x => x.id === eventId) : null;
-      const isAuto = Boolean(ev && (ev.autoFlightId || ev.autoHotelId || ev.autoReservationId));
+      const isAuto = Boolean(ev && isAutoSyncedEvent(ev));
 
       openModal(`
         <div class="flex items-center justify-between mb-3">
@@ -5090,7 +5668,8 @@
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block font-medium text-[#7D766D] mb-1">時間標註（選填，留空依順序排）</label>
-              <input type="time" id="evTime" value="${ev && ev.time ? escapeHtml(ev.time) : ''}" ${isAuto ? 'disabled' : ''}
+              <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
+oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTime" value="${ev && ev.time ? escapeHtml(ev.time) : ''}" ${isAuto ? 'disabled' : ''}
                 class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium disabled:opacity-60">
             </div>
             <div>
@@ -5157,9 +5736,15 @@
       const day = trip.days[dayIdx];
       const existing = eventId ? day.events.find(x => x.id === eventId) : null;
 
+      const evTimeVal = normalize24hTimeInput(document.getElementById('evTime').value, true);
+      if (evTimeVal === null) {
+        showToast('請輸入正確的 24 小時制時間（例如 09:30）');
+        return;
+      }
+
       const payload = {
         id: eventId || ('ev_' + Date.now()),
-        time: document.getElementById('evTime').value,
+        time: evTimeVal,
         type: document.getElementById('evType').value,
         title: document.getElementById('evTitle').value.trim(),
         hours: document.getElementById('evHours').value.trim(),
@@ -5183,6 +5768,7 @@
       renderMainContent();
       showToast('已儲存地點／行程');
     }
+
 
     function deleteEvent(dayIdx, eventId) {
       const trip = getActiveTrip();
@@ -5306,7 +5892,8 @@
             </div>
             <div>
               <label class="block font-medium text-[#7D766D] mb-1">預約時間 *</label>
-              <input type="time" id="resTime" required value="${res ? escapeHtml(res.time || '12:00') : '12:00'}"
+              <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
+oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="resTime" required value="${res ? escapeHtml(res.time || '12:00') : '12:00'}"
                 class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
             </div>
           </div>
@@ -5340,12 +5927,19 @@
     function saveReservation(e, resId) {
       e.preventDefault();
       const trip = getActiveTrip();
+
+      const resTimeVal = normalize24hTimeInput(document.getElementById('resTime').value, false);
+      if (!resTimeVal) {
+        showToast('請輸入正確的 24 小時制預約時間（例如 18:30）');
+        return;
+      }
+
       const payload = {
         id: resId || ('res_' + Date.now()),
         category: document.getElementById('resCat').value,
         name: document.getElementById('resName').value.trim(),
         date: document.getElementById('resDate').value,
-        time: document.getElementById('resTime').value,
+        time: resTimeVal,
         bookingCode: document.getElementById('resCode').value.trim(),
         hours: document.getElementById('resHours').value.trim(),
         address: document.getElementById('resAddress').value.trim(),
@@ -5365,15 +5959,6 @@
       closeModal();
       renderMainContent();
       showToast('已儲存預訂並同步至每日行程');
-    }
-
-    function deleteReservation(resId) {
-      const trip = getActiveTrip();
-      trip.reservations = (trip.reservations || []).filter(r => r.id !== resId);
-      syncAllBookingsToDays(trip);
-      saveState();
-      renderMainContent();
-      showToast('已刪除預訂');
     }
 
     function openHotelModal(hotelId = null) {
@@ -5403,7 +5988,8 @@
             </div>
             <div>
               <label class="block font-medium text-[#7D766D] mb-1">入住時間</label>
-              <input type="time" id="htInTime" value="${ht ? escapeHtml(ht.checkInTime || '15:00') : '15:00'}"
+              <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
+oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="htInTime" value="${ht ? escapeHtml(ht.checkInTime || '15:00') : '15:00'}"
                 class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
             </div>
           </div>
@@ -5415,7 +6001,8 @@
             </div>
             <div>
               <label class="block font-medium text-[#7D766D] mb-1">退房時間</label>
-              <input type="time" id="htOutTime" value="${ht ? escapeHtml(ht.checkOutTime || '11:00') : '11:00'}"
+              <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
+oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="htOutTime" value="${ht ? escapeHtml(ht.checkOutTime || '11:00') : '11:00'}"
                 class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
             </div>
           </div>
@@ -5439,14 +6026,24 @@
     function saveHotel(e, hotelId) {
       e.preventDefault();
       const trip = getActiveTrip();
+
+      const htInRaw = document.getElementById('htInTime').value.trim();
+      const htOutRaw = document.getElementById('htOutTime').value.trim();
+      const checkInTime = htInRaw ? normalize24hTimeInput(htInRaw, false) : '15:00';
+      const checkOutTime = htOutRaw ? normalize24hTimeInput(htOutRaw, false) : '11:00';
+      if (!checkInTime || !checkOutTime) {
+        showToast('請輸入正確的 24 小時制入住／退房時間');
+        return;
+      }
+
       const payload = {
         id: hotelId || ('ht_' + Date.now()),
         name: document.getElementById('htName').value.trim(),
         bookingCode: document.getElementById('htCode').value.trim(),
         checkInDate: document.getElementById('htInDate').value,
-        checkInTime: document.getElementById('htInTime').value || '15:00',
+        checkInTime,
         checkOutDate: document.getElementById('htOutDate').value,
-        checkOutTime: document.getElementById('htOutTime').value || '11:00',
+        checkOutTime,
         address: document.getElementById('htAddr').value.trim(),
         mapUrl: document.getElementById('htMap').value.trim(),
         note: ''
@@ -5475,116 +6072,15 @@
       showToast('已刪除住宿');
     }
 
-    function openFlightModal(flightId = null) {
-      const trip = getActiveTrip();
-      const fl = flightId ? trip.flights.find(f => f.id === flightId) : null;
-      openModal(`
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-semibold text-[#3A3734]">${fl ? '編輯航班' : '新增航班'}</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <form onsubmit="saveFlight(event, '${flightId || ''}')" class="space-y-3 text-xs">
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">航段方向</label>
-              <select id="flDir" class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
-                <option value="去程" ${fl?.direction === '去程' ? 'selected' : ''}>去程</option>
-                <option value="回程" ${fl?.direction === '回程' ? 'selected' : ''}>回程</option>
-                <option value="中轉" ${fl?.direction === '中轉' ? 'selected' : ''}>中轉</option>
-              </select>
-            </div>
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">日期 *</label>
-              <input type="date" id="flDate" required value="${fl ? fl.date : trip.startDate}"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
-            </div>
-          </div>
-          <div class="grid grid-cols-3 gap-2">
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">航空公司</label>
-              <input type="text" id="flAirline" value="${fl ? escapeHtml(fl.airline) : ''}" placeholder="長榮航空"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
-            </div>
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">班機代號 *</label>
-              <input type="text" id="flNo" required value="${fl ? escapeHtml(fl.flightNo) : ''}" placeholder="BR2126"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
-            </div>
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">訂位代號 PNR</label>
-              <input type="text" id="flCode" value="${fl ? escapeHtml(fl.bookingCode || '') : ''}" placeholder="EVA884"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">出發機場／航廈</label>
-              <input type="text" id="flDepPort" value="${fl ? escapeHtml(fl.depAirport) : ''}" placeholder="TPE T2"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
-            </div>
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">起飛時間 *</label>
-              <input type="time" id="flDepTime" required value="${fl ? escapeHtml(fl.depTime) : '08:15'}"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">抵達機場／航廈</label>
-              <input type="text" id="flArrPort" value="${fl ? escapeHtml(fl.arrAirport) : ''}" placeholder="FUK"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
-            </div>
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">抵達時間 *</label>
-              <input type="time" id="flArrTime" required value="${fl ? escapeHtml(fl.arrTime) : '11:30'}"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
-            </div>
-          </div>
-          <button type="submit" class="w-full muji-btn bg-[#5E7867] text-white py-2.5 font-semibold text-xs">
-            儲存並同步起飛前 2 小時提醒
-          </button>
-        </form>
-      `);
-    }
-
-    function saveFlight(e, flightId) {
-      e.preventDefault();
-      const trip = getActiveTrip();
-      const payload = {
-        id: flightId || ('fl_' + Date.now()),
-        direction: document.getElementById('flDir').value,
-        date: document.getElementById('flDate').value,
-        airline: document.getElementById('flAirline').value.trim(),
-        flightNo: document.getElementById('flNo').value.trim(),
-        bookingCode: document.getElementById('flCode').value.trim(),
-        depAirport: document.getElementById('flDepPort').value.trim(),
-        depTime: document.getElementById('flDepTime').value,
-        arrAirport: document.getElementById('flArrPort').value.trim(),
-        arrTime: document.getElementById('flArrTime').value
-      };
-
-      if (flightId) {
-        const idx = trip.flights.findIndex(f => f.id === flightId);
-        if (idx !== -1) trip.flights[idx] = payload;
-      } else {
-        trip.flights.push(payload);
-      }
-
-      syncAllBookingsToDays(trip);
-      saveState();
-      closeModal();
-      renderMainContent();
-      showToast('已儲存航班並同步起飛前 2 小時提醒');
-    }
-
     function deleteFlight(flightId) {
       const trip = getActiveTrip();
-      trip.flights = trip.flights.filter(f => f.id !== flightId);
+      trip.flights = (trip.flights || []).filter(f => f.id !== flightId);
       syncAllBookingsToDays(trip);
       saveState();
       renderMainContent();
       showToast('已刪除航班');
     }
+
 
     function openTransitBookingModal(transitId = null) {
       const trip = getActiveTrip();
@@ -5617,12 +6113,14 @@
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block font-medium text-[#7D766D] mb-1">發車時間 *</label>
-              <input type="time" id="tbDepTime" required value="${tb ? escapeHtml(tb.depTime || '09:00') : '09:00'}"
+              <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
+oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="tbDepTime" required value="${tb ? escapeHtml(tb.depTime || '09:00') : '09:00'}"
                 class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
             </div>
             <div>
               <label class="block font-medium text-[#7D766D] mb-1">抵達時間（選填）</label>
-              <input type="time" id="tbArrTime" value="${tb ? escapeHtml(tb.arrTime || '') : ''}"
+              <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
+oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="tbArrTime" value="${tb ? escapeHtml(tb.arrTime || '') : ''}"
                 class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
             </div>
           </div>
@@ -5670,15 +6168,48 @@
       `);
     }
 
+function compressImageFileToDataUrl(file, callback, maxWidth = 1200, quality = 0.78) {
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const img = new Image();
+        img.onload = function() {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxWidth) {
+            h = Math.round((h * maxWidth) / w);
+            w = maxWidth;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          callback(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = function() {
+          callback(evt.target.result || '');
+        };
+        img.src = evt.target.result || '';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleRouteMapFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      compressImageFileToDataUrl(file, function(dataUrl) {
+        document.getElementById('rmImageData').value = dataUrl;
+        syncRouteMapPreviewFromInput();
+      });
+    }
+
     function handleTransitBookingFile(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(evt) {
-        document.getElementById('tbImageData').value = evt.target.result || '';
+      compressImageFileToDataUrl(file, function(dataUrl) {
+        document.getElementById('tbImageData').value = dataUrl;
         syncTransitBookingPreview();
-      };
-      reader.readAsDataURL(file);
+      });
     }
 
     function syncTransitBookingPreview() {
@@ -5708,13 +6239,24 @@
       const trip = getActiveTrip();
       if (!Array.isArray(trip.transitBookings)) trip.transitBookings = [];
 
+      const tbDepVal = normalize24hTimeInput(document.getElementById('tbDepTime').value, false);
+      const tbArrVal = normalize24hTimeInput(document.getElementById('tbArrTime').value, true);
+      if (!tbDepVal) {
+        showToast('請輸入正確的 24 小時制發車時間（例如 09:00）');
+        return;
+      }
+      if (tbArrVal === null) {
+        showToast('請輸入正確的 24 小時制抵達時間（例如 10:45）');
+        return;
+      }
+
       const payload = {
         id: transitId || ('tb_' + Date.now()),
         name: document.getElementById('tbName').value.trim(),
         date: document.getElementById('tbDate').value,
         bookingCode: document.getElementById('tbCode').value.trim(),
-        depTime: document.getElementById('tbDepTime').value,
-        arrTime: document.getElementById('tbArrTime').value.trim(),
+        depTime: tbDepVal,
+        arrTime: tbArrVal,
         depStation: document.getElementById('tbDepStation').value.trim(),
         arrStation: document.getElementById('tbArrStation').value.trim(),
         seatInfo: document.getElementById('tbSeatInfo').value.trim(),
