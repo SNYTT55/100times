@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-   <link rel="apple-touch-icon" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>旅行規劃</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,6 +11,53 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <style>
+    /* 1. 防止手機點擊輸入框 / 下拉選單時自動放大畫面（字體強制 >= 16px） */
+    @media (min-width: 640px) {
+      .app-shell {
+        max-width: 440px;
+        height: 92vh;
+        max-height: 880px;
+        margin: 4vh auto;
+        border: 1px solid var(--muji-border);
+        border-radius: 24px;
+        box-shadow: 0 16px 36px rgba(58, 55, 52, 0.08);
+        overflow: hidden;
+      }
+    }
+
+    @media (max-width: 639px) {
+      .app-shell {
+        width: 100%;
+        height: 100dvh;
+      }
+
+      /* 手機版輸入框 / 下拉選單字體 >= 16px，避免點擊時自動放大 */
+      .app-shell input,
+      .app-shell select,
+      .app-shell textarea {
+        font-size: 16px !important;
+      }
+    }
+
+    /* 防止日期/時間輸入框在 flex 或 grid 裡撐爆寬度 */
+    .app-shell input[type="date"],
+    .app-shell input[type="time"],
+    .app-shell input[type="datetime-local"] {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .app-shell .grid > *,
+    .app-shell .flex > * {
+      min-width: 0;
+    }
+
+
     /* MUJI Minimalist Warm Grey-White Design Tokens */
     :root {
       --muji-bg: #F7F6F2;
@@ -81,25 +128,7 @@
       border-top: 2px solid var(--muji-sage) !important;
     }
 
-    @media (min-width: 640px) {
-      .app-shell {
-        max-width: 440px;
-        height: 92vh;
-        max-height: 880px;
-        margin: 4vh auto;
-        border: 1px solid var(--muji-border);
-        border-radius: 24px;
-        box-shadow: 0 16px 36px rgba(58, 55, 52, 0.08);
-        overflow: hidden;
-      }
-    }
 
-    @media (max-width: 639px) {
-      .app-shell {
-        width: 100%;
-        height: 100dvh;
-      }
-    }
   </style>
 </head>
 <body>
@@ -333,6 +362,18 @@
       };
     }
 
+    function syncAllBookingsToDays(trip) {
+      syncReservationsToDays(trip);
+      syncHotelsToDays(trip);
+      syncFlightsToDays(trip);
+      syncTransitBookingsToDays(trip);
+      if (trip && Array.isArray(trip.days)) {
+        trip.days.forEach(d => {
+          if (Array.isArray(d.events)) sortEventsByTimeInPlace(d.events);
+        });
+      }
+    }
+
     function buildDefaultState() {
       const defaultTrip = createEmptyTripShell('trip_default', '尚未匯入旅程');
       const state = {
@@ -370,6 +411,7 @@
       }
       return state;
     }
+  
     // =========================================================================
     // 2. State Persistence & Normalization
     // =========================================================================
@@ -1336,17 +1378,7 @@ function openFlightModal(flightId = null) {
       });
     }
 
-    function syncAllBookingsToDays(trip) {
-      syncReservationsToDays(trip);
-      syncHotelsToDays(trip);
-      syncFlightsToDays(trip);
-      syncTransitBookingsToDays(trip);
-      if (trip && Array.isArray(trip.days)) {
-        trip.days.forEach(d => {
-          if (Array.isArray(d.events)) sortEventsByTimeInPlace(d.events);
-        });
-      }
-    }
+
     
 
     // =========================================================================
@@ -1866,7 +1898,7 @@ function openFlightModal(flightId = null) {
       return minTemp;
     }
 
-    function getClothingRuleForTemp(tempVal) {
+        function getClothingRuleForTemp(tempVal) {
       if (tempVal === null || tempVal === undefined || tempVal === '' || isNaN(Number(tempVal))) {
         return {
           tierLabel: '尚未指定氣溫',
@@ -1961,6 +1993,7 @@ function openFlightModal(flightId = null) {
         ]
       };
     }
+
 
     function countShrinesInTrip(trip) {
       if (!trip) return { count: 0, names: [] };
@@ -2071,7 +2104,71 @@ function openFlightModal(flightId = null) {
 
     // =========================================================================
     // 6. Perspective 1: 行前準備 (行前打包 / 預訂與票券 / 交通路線圖)
-    // =========================================================================
+    // =========================================================================  
+    function renderPrepPerspective(container) {
+      const trip = getActiveTrip();
+      const sub = appState.prepSubView || 'packing';
+
+      container.innerHTML = `
+        <section class="flex items-center justify-between gap-1.5 bg-[#EFECE6] p-1 rounded-xl border border-[#EAE6DF] text-xs">
+          <button type="button" onclick="setPrepSubView('bookings')"
+            class="flex-1 py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
+              sub === 'bookings' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'
+            }">
+            預訂與票券
+          </button>
+          <button type="button" onclick="setPrepSubView('board')"
+            class="flex-1 py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
+              sub === 'board' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'
+            }">
+            全覽排程
+          </button>
+          <button type="button" onclick="setPrepSubView('packing')"
+            class="flex-1 py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
+              sub === 'packing' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'
+            }">
+            行前打包
+          </button>
+        </section>
+
+        ${sub === 'packing' ? renderPrepPackingSection(trip) : ''}
+        ${sub === 'bookings' ? renderPrepBookingsSection(trip) : ''}
+        ${sub === 'board' ? renderAllDaysBoardSubView(trip) : ''}
+      `;
+    }
+
+    // 統一決定某個行前項目「目前是否為展開狀態」
+    function isPrepItemExpanded(item) {
+      // 如果使用者有手動點過展開/收合，就完全聽手動設定
+      if (typeof item.expanded === 'boolean') {
+        return item.expanded;
+      }
+      // 還沒手動點過時：大項本身已打勾，或包內小項全數打包完，就自動收合；否則有小項且未完成就展開
+      if (item.done) return false;
+      const hasSub = Array.isArray(item.subItems) && item.subItems.length > 0;
+      if (!hasSub) return false;
+      const allSubPacked = item.subItems.every(s => s.done);
+      return !allSubPacked;
+    }
+
+    function togglePrepExpand(itemId) {
+      const trip = typeof getActiveTrip === 'function' ? getActiveTrip() : null;
+      const list = trip && Array.isArray(trip.prepChecklist) ? trip.prepChecklist : [];
+      const item = list.find(i => i.id === itemId);
+      if (!item) return;
+
+      // 取得「當下畫面實際是展開還是收合」，再精準反向切換
+      const currentlyExpanded = isPrepItemExpanded(item);
+      item.expanded = !currentlyExpanded;
+
+      if (typeof saveState === 'function') saveState();
+      if (typeof renderMainContent === 'function') {
+        renderMainContent(true);
+      } else if (typeof renderApp === 'function') {
+        renderApp();
+      }
+    }
+
     function renderPrepPackingSection(trip) {
       const rawChecklist = trip.prepChecklist || [];
       const templates = appState.packingTemplates || [];
@@ -2457,7 +2554,7 @@ function openFlightModal(flightId = null) {
       const flights = trip.flights || [];
 
       const resBadge = {
-        spot: { label: '景點預訂', cls: 'bg-[#EFECE6] text-[#8C7A6B]', icon: 'fa-ticket' },
+        spot: { label: '行程預訂', cls: 'bg-[#EFECE6] text-[#8C7A6B]', icon: 'fa-ticket' },
         food: { label: '美食預訂', cls: 'bg-[#F3ECE4] text-[#8C654B]', icon: 'fa-utensils' },
         activity: { label: '體驗預訂', cls: 'bg-[#E9EFEA] text-[#5E7867]', icon: 'fa-sparkles' },
         transport: { label: '交通預訂', cls: 'bg-[#EFECE6] text-[#6B5A4B]', icon: 'fa-train-subway' }
@@ -2468,7 +2565,7 @@ function openFlightModal(flightId = null) {
           <div class="flex items-center justify-between px-0.5">
             <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5">
               <i class="fa-solid fa-ticket text-[#8C7A6B] text-xs"></i>
-              <span>景點／美食／體驗預訂</span>
+              <span>行程預訂</span>
             </h2>
             <button type="button" onclick="openReservationModal()" class="muji-btn bg-[#8C7A6B] text-white px-3 py-1 text-xs font-medium">
               <i class="fa-solid fa-plus text-[10px] mr-1"></i>新增預訂
@@ -2476,7 +2573,7 @@ function openFlightModal(flightId = null) {
           </div>
 
           ${reservations.length === 0 ? `
-            <div class="muji-card p-5 text-center text-xs text-[#7D766D]">尚無景點、美食或體驗預訂，新增後自動同步至每日行程。</div>
+            <div class="muji-card p-5 text-center text-xs text-[#7D766D]">尚無預訂行程，新增後自動同步至每日行程。</div>
           ` : [...reservations].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)).map(res => {
             const b = resBadge[res.category] || resBadge.spot;
             return `
@@ -2721,167 +2818,6 @@ function openFlightModal(flightId = null) {
       `;
     }
 
-    
-    function renderPrepRoutesSection(trip) {
-      const routeMaps = trip.routeMaps || [];
-      return `
-        <section class="space-y-2.5">
-          <div class="flex items-center justify-between px-0.5">
-            <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5">
-              <i class="fa-solid fa-route text-[#5E7867] text-xs"></i>
-              <span>交通路線圖與轉乘備忘</span>
-            </h2>
-            <button type="button" onclick="openRouteMapModal()" class="muji-btn bg-[#5E7867] text-white px-3 py-1 text-xs font-medium">
-              <i class="fa-solid fa-plus text-[10px] mr-1"></i>新增路線圖
-            </button>
-          </div>
-
-          ${routeMaps.length === 0 ? `
-            <div class="muji-card p-5 text-center text-xs text-[#7D766D]">尚無路線圖，可儲存轉乘路線說明、圖片或地圖連結。</div>
-          ` : routeMaps.map(rm => `
-            <div class="muji-card p-3.5 space-y-2">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0 flex-1">
-                  ${rm.routeSummary ? `<div class="text-[11px] font-medium text-[#5E7867]">${escapeHtml(rm.routeSummary)}</div>` : ''}
-                  <h3 class="text-sm font-semibold text-[#3A3734] mt-0.5">${escapeHtml(rm.name)}</h3>
-                </div>
-                <div class="flex items-center gap-1 shrink-0">
-                  <button type="button" onclick="openRouteMapModal('${rm.id}')" class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                  <button type="button" onclick="deleteRouteMap('${rm.id}')" class="text-[#7D766D] hover:text-[#9C4646] p-1 text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
-                </div>
-              </div>
-
-              ${rm.imageUrl ? `
-                <button type="button" onclick="openImagePreviewModal('${escapeHtml(rm.name)}', '${escapeHtml(rm.imageUrl)}')"
-                  class="w-full block rounded-xl overflow-hidden border border-[#EAE6DF] bg-[#F7F6F2] cursor-pointer">
-                  <img src="${escapeHtml(rm.imageUrl)}" alt="${escapeHtml(rm.name)}" class="w-full max-h-44 object-contain mx-auto">
-                </button>
-              ` : ''}
-
-              ${(rm.transferNote || rm.mapUrl) ? `
-                <div class="flex items-center justify-between gap-2 text-xs text-[#7D766D]">
-                  <span class="leading-relaxed flex-1">${escapeHtml(rm.transferNote || '')}</span>
-                  ${rm.mapUrl ? `
-                    <a href="${escapeHtml(rm.mapUrl)}" target="_blank" rel="noopener noreferrer"
-                      class="shrink-0 bg-[#5E7867] text-white px-2.5 py-1 rounded-lg text-[11px] font-medium">路線</a>
-                  ` : ''}
-                </div>
-              ` : ''}
-            </div>
-          `).join('')}
-        </section>
-      `;
-    }
-
-    function openRouteMapModal(routeId = null) {
-      const trip = getActiveTrip();
-      const rm = routeId ? (trip.routeMaps || []).find(r => r.id === routeId) : null;
-      const existingImg = rm?.imageUrl || '';
-
-      openModal(`
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-semibold text-[#3A3734]">${rm ? '編輯路線圖' : '新增路線圖'}</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <form onsubmit="saveRouteMap(event, '${routeId || ''}')" class="space-y-3 text-xs">
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">路線名稱 *</label>
-            <input type="text" id="rmName" required value="${rm ? escapeHtml(rm.name) : ''}" placeholder="例如：博多站 → 天神地鐵路線"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
-          </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">起訖或路線摘要（選填）</label>
-            <input type="text" id="rmSummary" value="${rm ? escapeHtml(rm.routeSummary || '') : ''}" placeholder="例如：機場線直達 6 分鐘"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
-          </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">路線圖圖片（選填，支援上傳或貼上圖片網址）</label>
-            <input type="file" id="rmFileInput" accept="image/*" onchange="handleRouteMapFile(event)"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-1.5 text-[11px] mb-1.5">
-            <input type="text" id="rmImageData" value="${escapeHtml(existingImg)}" placeholder="圖片網址或已上傳圖片..."
-              oninput="syncRouteMapPreviewFromInput()"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-1.5 text-[11px]">
-            <div id="rmPreviewWrap" class="mt-2 ${existingImg ? '' : 'hidden'}">
-              <img id="rmPreviewImg" src="${escapeHtml(existingImg)}" alt="路線圖預覽"
-                class="w-full max-h-36 object-contain rounded-xl border border-[#EAE6DF] bg-white p-1">
-              <button type="button" onclick="clearRouteMapImage()" class="text-[11px] text-[#9C4646] mt-1 hover:underline cursor-pointer">
-                清除圖片
-              </button>
-            </div>
-          </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">地圖或路線連結（選填）</label>
-            <input type="url" id="rmMapUrl" value="${rm ? escapeHtml(rm.mapUrl || '') : ''}" placeholder="https://maps.google.com/..."
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
-          </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">轉乘或交通備忘（選填）</label>
-            <textarea id="rmNote" rows="2" placeholder="出口方向、轉乘月台或時間提醒..."
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">${rm ? escapeHtml(rm.transferNote || '') : ''}</textarea>
-          </div>
-          <button type="submit" class="w-full muji-btn bg-[#5E7867] text-white py-2.5 font-semibold text-xs">
-            儲存路線圖
-          </button>
-        </form>
-      `);
-    }
-
-
-
-    function syncRouteMapPreviewFromInput() {
-      const val = (document.getElementById('rmImageData')?.value || '').trim();
-      const wrap = document.getElementById('rmPreviewWrap');
-      const img = document.getElementById('rmPreviewImg');
-      if (!wrap || !img) return;
-      if (val) {
-        img.src = val;
-        wrap.classList.remove('hidden');
-      } else {
-        img.src = '';
-        wrap.classList.add('hidden');
-      }
-    }
-
-    function clearRouteMapImage() {
-      const input = document.getElementById('rmImageData');
-      const fileInput = document.getElementById('rmFileInput');
-      if (input) input.value = '';
-      if (fileInput) fileInput.value = '';
-      syncRouteMapPreviewFromInput();
-    }
-
-    function saveRouteMap(e, routeId) {
-      e.preventDefault();
-      const trip = getActiveTrip();
-      const payload = {
-        id: routeId || ('rt_' + Date.now()),
-        name: document.getElementById('rmName').value.trim(),
-        routeSummary: document.getElementById('rmSummary').value.trim(),
-        imageUrl: (document.getElementById('rmImageData')?.value || '').trim(),
-        transferNote: document.getElementById('rmNote').value.trim(),
-        mapUrl: document.getElementById('rmMapUrl').value.trim()
-      };
-
-      if (routeId) {
-        const idx = trip.routeMaps.findIndex(r => r.id === routeId);
-        if (idx !== -1) trip.routeMaps[idx] = payload;
-      } else {
-        trip.routeMaps.push(payload);
-      }
-
-      saveState();
-      closeModal();
-      renderMainContent(true);
-      showToast('已儲存路線圖');
-    }
-
-    function deleteRouteMap(routeId) {
-      const trip = getActiveTrip();
-      trip.routeMaps = (trip.routeMaps || []).filter(r => r.id !== routeId);
-      saveState();
-      renderMainContent(true);
-      showToast('已刪除路線圖');
-    }
 
     function openImagePreviewModal(title, imgSrc) {
       openModal(`
@@ -2992,18 +2928,12 @@ function openFlightModal(flightId = null) {
       const candCount = (trip.candidateEvents || []).length;
 
       container.innerHTML = `
-        <section class="grid grid-cols-4 gap-1 bg-[#EFECE6] p-1 rounded-xl border border-[#EAE6DF] text-[11px]">
+        <section class="grid grid-cols-3 gap-1 bg-[#EFECE6] p-1 rounded-xl border border-[#EAE6DF] text-[11px]">
           <button type="button" onclick="setIntripSubView('daily')"
             class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
               sub === 'daily' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'
             }">
             每日行程
-          </button>
-          <button type="button" onclick="setIntripSubView('routes')"
-            class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
-              sub === 'routes' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'
-            }">
-            路線圖
           </button>
           <button type="button" onclick="setIntripSubView('shop')"
             class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
@@ -3022,39 +2952,6 @@ function openFlightModal(flightId = null) {
         ${sub === 'daily' ? renderDailySubView(container, trip) : ''}
         ${sub === 'shop' ? renderShopSubView(container, trip) : ''}
         ${sub === 'candidate' ? renderCandidateSubView(container, trip) : ''}
-        ${sub === 'routes' ? renderPrepRoutesSection(trip) : ''}
-        ${sub === 'board' ? renderAllDaysBoardSubView(trip) : ''}
-      `;
-    }
-
-    function renderPrepPerspective(container) {
-      const trip = getActiveTrip();
-      const sub = appState.prepSubView || 'packing';
-
-      container.innerHTML = `
-        <section class="flex items-center justify-between gap-1.5 bg-[#EFECE6] p-1 rounded-xl border border-[#EAE6DF] text-xs">
-          <button type="button" onclick="setPrepSubView('bookings')"
-            class="flex-1 py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
-              sub === 'bookings' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'
-            }">
-            預訂與票券
-          </button>
-          <button type="button" onclick="setPrepSubView('board')"
-            class="flex-1 py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
-              sub === 'board' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'
-            }">
-            全覽排程
-          </button>
-          <button type="button" onclick="setPrepSubView('packing')"
-            class="flex-1 py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
-              sub === 'packing' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'
-            }">
-            行前打包
-          </button>
-        </section>
-
-        ${sub === 'packing' ? renderPrepPackingSection(trip) : ''}
-        ${sub === 'bookings' ? renderPrepBookingsSection(trip) : ''}
         ${sub === 'board' ? renderAllDaysBoardSubView(trip) : ''}
       `;
     }
@@ -3318,11 +3215,11 @@ function openFlightModal(flightId = null) {
 
     function renderDailyEventCard(ev, dayIdx, idx, total) {
       const typeCfg = {
-        spot: { label: '景點', cls: 'bg-[#EFECE6] text-[#8C7A6B]', icon: 'fa-location-arrow' },
-        bed: { label: '飯店', cls: 'bg-[#EFECE6] text-[#8C7A6B]', icon: 'fa-bed' },
+        spot: { label: '行程', cls: 'bg-[#EFECE6] text-[#8C7A6B]', icon: 'fa-location-arrow' },
         food: { label: '餐飲', cls: 'bg-[#F3ECE4] text-[#8C654B]', icon: 'fa-utensils' },
+        transport: { label: '交通', cls: 'bg-[#E9EFEA] text-[#5E7867]', icon: 'fa-train-subway' },
         shop: { label: '購物', cls: 'bg-[#EFECE6] text-[#6B5A4B]', icon: 'fa-bag-shopping' },
-        transport: { label: '交通', cls: 'bg-[#E9EFEA] text-[#5E7867]', icon: 'fa-train-subway' }
+        bed: { label: '飯店', cls: 'bg-[#EFECE6] text-[#8C7A6B]', icon: 'fa-bed' }
       };
       const t = typeCfg[ev.type] || typeCfg.spot;
       const isAuto = Boolean(ev.autoFlightId || ev.autoHotelId || ev.autoReservationId || ev.autoTransitId);
@@ -5429,7 +5326,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="newSt
             </select>
           </div>
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">時間標註</label>
+            <label class="block font-medium text-[#7D766D] mb-1">時間</label>
             <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
 oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="transferTargetTime" value=""
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
@@ -5624,23 +5521,6 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
       }
       saveState();
       if (typeof renderMainContent === 'function') renderMainContent(true);
-    }
-
-    function togglePrepExpand(itemId) {
-      const trip = typeof getActiveTrip === 'function' ? getActiveTrip() : null;
-      const list = trip && Array.isArray(trip.prepChecklist) ? trip.prepChecklist : [];
-      const item = list.find(i => i.id === itemId);
-      if (!item) return;
-
-      const currentlyExpanded = item.expanded !== false;
-      item.expanded = !currentlyExpanded;
-
-      if (typeof saveState === 'function') saveState();
-      if (typeof renderMainContent === 'function') {
-        renderMainContent(true);
-      } else if (typeof renderApp === 'function') {
-        renderApp();
-      }
     }
 
 
@@ -6222,7 +6102,7 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="trans
         <form onsubmit="saveEvent(event, ${dayIdx}, '${eventId || ''}')" class="space-y-3 text-xs">
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block font-medium text-[#7D766D] mb-1">時間標註</label>
+              <label class="block font-medium text-[#7D766D] mb-1">時間</label>
               <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
 oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTime" value="${ev && ev.time ? escapeHtml(ev.time) : ''}" ${isAuto ? 'disabled' : ''}
                 class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium disabled:opacity-60">
@@ -6230,10 +6110,10 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTim
             <div>
               <label class="block font-medium text-[#7D766D] mb-1">類型</label>
               <select id="evType" ${isAuto ? 'disabled' : ''} class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium disabled:opacity-60">
-                <option value="spot" ${ev?.type === 'spot' ? 'selected' : ''}>景點</option>
+                <option value="spot" ${ev?.type === 'spot' ? 'selected' : ''}>行程</option>
+                <option value="transport" ${ev?.type === 'transport' ? 'selected' : ''}>交通</option>
                 <option value="food" ${ev?.type === 'food' ? 'selected' : ''}>餐飲</option>
                 <option value="shop" ${ev?.type === 'shop' ? 'selected' : ''}>購物</option>
-                <option value="transport" ${ev?.type === 'transport' ? 'selected' : ''}>交通</option>
                 <option value="bed" ${ev?.type === 'bed' ? 'selected' : ''}>飯店</option>
               </select>
             </div>
@@ -6245,33 +6125,33 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTim
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium disabled:opacity-60">
           </div>
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">營業時間（選填）</label>
+            <label class="block font-medium text-[#7D766D] mb-1">營業時間</label>
             <input type="text" id="evHours" value="${ev ? escapeHtml(ev.hours || '') : ''}" ${isAuto ? 'disabled' : ''}
               placeholder="例如：10:00–20:00 或 09:45–14:30"
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 disabled:opacity-60">
           </div>
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">地址（選填）</label>
+            <label class="block font-medium text-[#7D766D] mb-1">地址</label>
             <input type="text" id="evAddress" value="${ev ? escapeHtml(ev.address || '') : ''}" ${isAuto ? 'disabled' : ''}
               placeholder="貼上完整地址或樓層資訊..."
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 disabled:opacity-60">
           </div>
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">Google Maps 連結（選填）</label>
+            <label class="block font-medium text-[#7D766D] mb-1">Google Maps 連結</label>
             <input type="url" id="evMap" value="${ev ? escapeHtml(ev.mapUrl || '') : ''}" ${isAuto ? 'disabled' : ''}
               placeholder="https://maps.app.goo.gl/..."
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 disabled:opacity-60">
-          </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">動線群組標籤（選填，相同名稱可整組跨天移動）</label>
-            <input type="text" id="evGroupName" value="${ev ? escapeHtml(ev.groupName || '') : ''}" ${isAuto ? 'disabled' : ''}
-              placeholder="例如：早稻田神社動線、鹿兒島移動日"
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 disabled:opacity-60">
           </div>
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">備註</label>
             <textarea id="evNote" rows="2" ${isAuto ? 'disabled' : ''} placeholder="交通方式、排隊提醒或注意事項..."
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 disabled:opacity-60">${ev ? escapeHtml(ev.note || '') : ''}</textarea>
+          </div>
+          <div>
+            <label class="block font-medium text-[#7D766D] mb-1">動線群組標籤</label>
+            <input type="text" id="evGroupName" value="${ev ? escapeHtml(ev.groupName || '') : ''}" ${isAuto ? 'disabled' : ''}
+              placeholder="例如：早稻田神社動線、鹿兒島移動日"
+              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 disabled:opacity-60">
           </div>
           ${!isAuto ? `
             <button type="submit" class="w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">儲存行程</button>
@@ -6792,14 +6672,6 @@ oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="evTim
           reader.readAsDataURL(file);
         }
 
-    function handleRouteMapFile(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      compressImageFileToDataUrl(file, function(dataUrl) {
-        document.getElementById('rmImageData').value = dataUrl;
-        syncRouteMapPreviewFromInput();
-      });
-    }
 
     function handleTransitBookingFile(event) {
       const file = event.target.files && event.target.files[0];
