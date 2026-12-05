@@ -1898,7 +1898,7 @@ function openFlightModal(flightId = null) {
       return minTemp;
     }
 
-        function getClothingRuleForTemp(tempVal) {
+    function getClothingRuleForTemp(tempVal) {
       if (tempVal === null || tempVal === undefined || tempVal === '' || isNaN(Number(tempVal))) {
         return {
           tierLabel: '尚未指定氣溫',
@@ -2052,7 +2052,7 @@ function openFlightModal(flightId = null) {
 
       saveState();
       renderMainContent(true);
-      showToast(added > 0 ? `已依實戰對策加入 ${added} 項裝備` : '清單已包含這些裝備項目');
+      showToast(added > 0 ? `已加入 ${added} 項裝備` : '清單已包含這些裝備項目');
     }
 
     function buildPersonalBaselinePrepChecklist(startDate) {
@@ -2138,17 +2138,30 @@ function openFlightModal(flightId = null) {
     }
 
     // 統一決定某個行前項目「目前是否為展開狀態」
+    // 未手動切換時：沒打勾（且非全數打包完）就展開，已打勾就收合
     function isPrepItemExpanded(item) {
-      // 如果使用者有手動點過展開/收合，就完全聽手動設定
       if (typeof item.expanded === 'boolean') {
         return item.expanded;
       }
-      // 還沒手動點過時：大項本身已打勾，或包內小項全數打包完，就自動收合；否則有小項且未完成就展開
       if (item.done) return false;
       const hasSub = Array.isArray(item.subItems) && item.subItems.length > 0;
-      if (!hasSub) return false;
-      const allSubPacked = item.subItems.every(s => s.done);
-      return !allSubPacked;
+      if (hasSub) {
+        return !item.subItems.every(s => s.done);
+      }
+      return true;
+    }
+
+    function togglePrepItem(prepId) {
+      const trip = getActiveTrip();
+      const item = (trip.prepChecklist || []).find(p => p.id === prepId);
+      if (!item) return;
+      item.done = !item.done;
+      delete item.expanded;
+      if (Array.isArray(item.subItems) && item.subItems.length > 0) {
+        item.subItems.forEach(s => { s.done = item.done; });
+      }
+      saveState();
+      if (typeof renderMainContent === 'function') renderMainContent(true);
     }
 
     function togglePrepExpand(itemId) {
@@ -2157,7 +2170,6 @@ function openFlightModal(flightId = null) {
       const item = list.find(i => i.id === itemId);
       if (!item) return;
 
-      // 取得「當下畫面實際是展開還是收合」，再精準反向切換
       const currentlyExpanded = isPrepItemExpanded(item);
       item.expanded = !currentlyExpanded;
 
@@ -2198,7 +2210,7 @@ function openFlightModal(flightId = null) {
           <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#EAE6DF]">
             <div class="flex items-center gap-1.5 min-w-0 flex-1">
               <i class="fa-solid fa-temperature-half text-[#8C7A6B] text-xs shrink-0"></i>
-              <h2 class="text-sm font-semibold text-[#3A3734] truncate">實戰穿搭＆日幣現金試算</h2>
+              <h2 class="text-sm font-semibold text-[#3A3734] truncate">行前建議</h2>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <span class="text-[10px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${clothingRule.badgeCls}">
@@ -2250,7 +2262,7 @@ function openFlightModal(flightId = null) {
                 <span class="text-xs font-bold text-[#3A3734] tabular-nums">建議 ¥${recommendedJpy.toLocaleString()}</span>
               </div>
               <div class="text-[11px] text-[#7D766D] leading-relaxed">
-                每日基準 ¥15,000 × ${tripDaysCount} 天（¥${baseJpy.toLocaleString()}）＋ 行程偵測 <strong class="text-[#3A3734]">${shrineStats.count} 間神社/寺</strong>（× ¥5,000 = ¥${shrineJpy.toLocaleString()}）
+                ¥15,000 × ${tripDaysCount} 天（¥${baseJpy.toLocaleString()}＋偵測 <strong class="text-[#3A3734]">${shrineStats.count} 間神社/寺</strong>（× ¥5,000 = ¥${shrineJpy.toLocaleString()}）
               </div>
               ${shrineStats.names.length > 0 ? `
                 <div class="text-[10px] text-[#5E7867] truncate">
@@ -2335,14 +2347,9 @@ function openFlightModal(flightId = null) {
             ${sortedChecklist.length === 0 ? `
               <p class="text-xs text-[#7D766D] py-2">尚無行前清單項目，可從上方季節模板一鍵套用。</p>
             ` : sortedChecklist.map(item => {
-              // 在 renderPrepPackingSection 的 sortedChecklist.map(item => { ... }) 內：
               const hasSub = Array.isArray(item.subItems) && item.subItems.length > 0;
               const subDoneCount = hasSub ? item.subItems.filter(s => s.done).length : 0;
-              const allSubPacked = hasSub && subDoneCount === item.subItems.length;
-
-              // 有小項時：全部打包預設收合，否則預設展開；若使用者有手動切換過 item.expanded 則尊重手動狀態
-              const defaultExpanded = hasSub ? !allSubPacked : false;
-              const isExpanded = typeof item.expanded === 'boolean' ? item.expanded : defaultExpanded;
+              const isExpanded = isPrepItemExpanded(item);
 
               const sortedSubs = hasSub
                 ? [
@@ -2939,13 +2946,13 @@ function openFlightModal(flightId = null) {
             class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
               sub === 'shop' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'
             }">
-            購物${unboughtTrip > 0 ? ` (${unboughtTrip})` : ''}
+            購物指南${unboughtTrip > 0 ? ` (${unboughtTrip})` : ''}
           </button>
           <button type="button" onclick="setIntripSubView('candidate')"
             class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
               sub === 'candidate' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'
             }">
-            候選${candCount > 0 ? ` (${candCount})` : ''}
+            候選行程${candCount > 0 ? ` (${candCount})` : ''}
           </button>
         </section>
 
