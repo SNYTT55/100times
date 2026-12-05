@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
@@ -16,7 +17,7 @@
       .app-shell input,
       .app-shell select,
       .app-shell textarea {
-        font-size: 16px !important;
+        font-size: 12px !important;
       }
     }
 
@@ -57,7 +58,7 @@
     .app-shell .flex > * {
       min-width: 0;
     }
-
+    
     .whitespace-pre-line {
       white-space: pre-line;
     }
@@ -196,6 +197,45 @@
     // =========================================================================
     // 24 小時制時間輸入正規化與驗證 (HH:MM)
     // =========================================================================
+    function buildDefaultState() {
+      const defaultTrip = createEmptyTripShell('trip_default', '尚未匯入旅程');
+      const state = {
+        activeViewMode: 'overview',
+        overviewTab: 'all',
+        activeTripId: defaultTrip.id,
+        activePerspective: 'prep',
+        prepSubView: 'packing',
+        intripSubView: 'daily',
+        cloudSettings: {
+          webhookUrl: '',
+          lastSyncedAt: ''
+        },
+        packingTemplates: [
+          {
+            id: 'tpl_base_wardrobe',
+            name: '班底基礎裝備（全季通用）',
+            seasonTag: '常駐班底',
+            items: [...BASE_WARDROBE_PACKING]
+          },
+          {
+            id: 'tpl_winter_5deg',
+            name: '5度以下／冬季過敏防寒版',
+            seasonTag: '5度以下・冬',
+            items: [...COLD_WINTER_PACKING]
+          }
+        ],
+        masterShoppingVault: [],
+        candidateVault: [],
+        trips: [defaultTrip]
+      };
+
+      if (typeof syncAllBookingsToDays === 'function') {
+        state.trips.forEach(trip => syncAllBookingsToDays(trip));
+      }
+      return state;
+    }
+
+
     function normalize24hTimeInput(raw, allowEmpty = true) {
       if (raw === null || raw === undefined) return allowEmpty ? '' : null;
       let str = String(raw).trim()
@@ -349,6 +389,7 @@
         advisorMinTemp: '',
         prepChecklist: [],
         postTripSummary: '',
+        pendingBookings: [],
         reservations: [],
         hotels: [],
         flights: [],
@@ -373,43 +414,6 @@
       }
     }
 
-    function buildDefaultState() {
-      const defaultTrip = createEmptyTripShell('trip_default', '尚未匯入旅程');
-      const state = {
-        activeViewMode: 'overview',
-        overviewTab: 'all',
-        activeTripId: defaultTrip.id,
-        activePerspective: 'prep',
-        prepSubView: 'packing',
-        intripSubView: 'daily',
-        cloudSettings: {
-          webhookUrl: '',
-          lastSyncedAt: ''
-        },
-        packingTemplates: [
-          {
-            id: 'tpl_base_wardrobe',
-            name: '班底基礎裝備（全季通用）',
-            seasonTag: '常駐班底',
-            items: [...BASE_WARDROBE_PACKING]
-          },
-          {
-            id: 'tpl_winter_5deg',
-            name: '5度以下／冬季過敏防寒版',
-            seasonTag: '5度以下・冬',
-            items: [...COLD_WINTER_PACKING]
-          }
-        ],
-        masterShoppingVault: [],
-        candidateVault: [],
-        trips: [defaultTrip]
-      };
-
-      if (typeof syncAllBookingsToDays === 'function') {
-        state.trips.forEach(trip => syncAllBookingsToDays(trip));
-      }
-      return state;
-    }
 
     // =========================================================================
     // 2. State Persistence & Normalization
@@ -507,6 +511,7 @@
       }));
       if (typeof trip.postTripSummary !== 'string') trip.postTripSummary = '';
       if (!Array.isArray(trip.reservations)) trip.reservations = [];
+      if (!Array.isArray(trip.pendingBookings)) trip.pendingBookings = [];
       if (!Array.isArray(trip.hotels)) trip.hotels = [];
       if (!Array.isArray(trip.flights)) trip.flights = [];
       if (!Array.isArray(trip.routeMaps)) trip.routeMaps = [];
@@ -532,11 +537,14 @@
           if (typeof ev.hours !== 'string') ev.hours = '';
           if (typeof ev.address !== 'string') ev.address = '';
           if (typeof ev.groupName !== 'string') ev.groupName = '';
+          if (typeof ev.webUrl !== 'string') ev.webUrl = '';
         });
       });
 
       return trip;
     }
+
+    
 
     function loadState() {
       try {
@@ -701,6 +709,75 @@
       return { hotel: null, label: '今晚住宿', isRoomChange: false };
     }
 
+    function getTripDateBounds(trip, currentValue = '') {
+  const start = (trip?.startDate || '').trim();
+  const end = (trip?.endDate || '').trim();
+  if (!start || !end || end < start) return { min: '', max: '' };
+  if (currentValue && (currentValue < start || currentValue > end)) {
+    return { min: '', max: '' };
+  }
+  return { min: start, max: end };
+}
+
+function getTripDateBoundsAttr(trip, currentValue = '') {
+  const { min, max } = getTripDateBounds(trip, currentValue);
+  if (!min || !max) return '';
+  return `min="${escapeHtml(min)}" max="${escapeHtml(max)}"`;
+}
+
+function bindStartEndDateConstraints(startId, endId, trip = null) {
+  const startEl = document.getElementById(startId);
+  const endEl = document.getElementById(endId);
+  if (!startEl || !endEl) return;
+
+  const tripStart = (trip?.startDate || '').trim();
+  const tripEnd = (trip?.endDate || '').trim();
+  const hasTripRange = Boolean(tripStart && tripEnd && tripEnd >= tripStart);
+
+  const syncBounds = (adjustOutOfRangeEnd = false) => {
+    const startVal = (startEl.value || '').trim();
+
+    if (hasTripRange) {
+      startEl.min = tripStart;
+      startEl.max = tripEnd;
+    } else {
+      startEl.removeAttribute('min');
+      startEl.removeAttribute('max');
+    }
+
+    const effectiveEndMin = startVal || (hasTripRange ? tripStart : '');
+    if (effectiveEndMin) {
+      endEl.min = effectiveEndMin;
+    } else {
+      endEl.removeAttribute('min');
+    }
+
+    if (hasTripRange) {
+      if (effectiveEndMin && effectiveEndMin > tripEnd) {
+        endEl.max = effectiveEndMin;
+      } else {
+        endEl.max = tripEnd;
+      }
+    } else {
+      endEl.removeAttribute('max');
+    }
+
+    if (adjustOutOfRangeEnd && endEl.value) {
+      if (endEl.min && endEl.value < endEl.min) {
+        endEl.value = endEl.min;
+      }
+      if (endEl.max && endEl.value > endEl.max) {
+        endEl.value = endEl.max;
+      }
+    }
+  };
+
+  syncBounds(true);
+  startEl.addEventListener('change', () => syncBounds(true));
+  startEl.addEventListener('input', () => syncBounds(true));
+  endEl.addEventListener('change', () => syncBounds(false));
+}
+
     // =========================================================================
     // 4. Booking-to-Timeline Synchronization Engine（保留既有巢狀購物清單）
     // =========================================================================
@@ -754,6 +831,7 @@
           hours: res.hours || '',
           address: res.address || '',
           mapUrl: res.mapUrl || '',
+          webUrl: res.webUrl || '',
           note: res.note || '',
           autoReservationId: res.id,
           reservationCode: res.bookingCode || '',
@@ -784,6 +862,7 @@
               hours: '',
               address: ht.address || '',
               mapUrl: ht.mapUrl || '',
+              webUrl: ht.webUrl || '',
               note: ht.note || '',
               autoHotelId: ht.id,
               reservationCode: ht.bookingCode || '',
@@ -805,6 +884,7 @@
               hours: '',
               address: ht.address || '',
               mapUrl: ht.mapUrl || '',
+              webUrl: ht.webUrl || '',
               note: ht.note ? `退房｜${ht.note}` : '確認隨身物品後退房',
               autoHotelId: ht.id,
               reservationCode: ht.bookingCode || '',
@@ -892,7 +972,7 @@
               </div>
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">日期 *</label>
-                <input type="date" id="flDate" required value="${escapeHtml(fl.date || '')}"
+                <input type="date" id="flDate" required ${getTripDateBoundsAttr(trip, fl.date)} value="${escapeHtml(fl.date || '')}"
                   class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
               </div>
             </div>
@@ -990,7 +1070,7 @@
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">日期 *</label>
-                  <input type="date" id="rtOutDate" value="${escapeHtml(defaultStart)}"
+                  <input type="date" id="rtOutDate" ${getTripDateBoundsAttr(trip, defaultStart)} value="${escapeHtml(defaultStart)}"
                     class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
                 </div>
                 <div class="min-w-0">
@@ -1055,7 +1135,7 @@
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">日期 *</label>
-                  <input type="date" id="rtBackDate" value="${escapeHtml(defaultEnd)}"
+                  <input type="date" id="rtBackDate" ${getTripDateBoundsAttr(trip, defaultEnd)} value="${escapeHtml(defaultEnd)}"
                     class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
                 </div>
                 <div class="min-w-0">
@@ -1122,7 +1202,7 @@
               </div>
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">日期</label>
-                <input type="date" id="sgFlDate" value="${escapeHtml(defaultStart)}"
+                <input type="date" id="sgFlDate" ${getTripDateBoundsAttr(trip, defaultStart)} value="${escapeHtml(defaultStart)}"
                   class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
               </div>
             </div>
@@ -1186,7 +1266,10 @@
           </button>
         </form>
       `);
+
+      bindStartEndDateConstraints('rtOutDate', 'rtBackDate', trip);
     }
+
 
     function saveFlight(e, flightId) {
       e.preventDefault();
@@ -1414,7 +1497,8 @@
           type: 'transport',
           hours: '',
           address: depStop,
-          mapUrl: '',
+          mapUrl: tb.mapUrl || '',
+          webUrl: tb.webUrl || '',
           note: noteParts.join('｜'),
           autoTransitId: tb.id,
           reservationCode: tb.bookingCode || '',
@@ -1798,7 +1882,7 @@
         lastBoughtInfo: ''
       });
       saveState();
-      renderApp();
+      renderMainContent(true);
       showToast(`已新增購物靈感「${name}」`);
     }
 
@@ -2428,7 +2512,7 @@
                 <input type="checkbox" id="newPrepIsPouch" class="w-3.5 h-3.5 accent-[#5E7867] rounded">
                 <span>建立為「固定收納包大項」（可展開切出內部小項）</span>
               </label>
-              <span>打勾自動沉底</span>
+              <span>打勾沉底</span>
             </div>
           </form>
 
@@ -2645,9 +2729,18 @@
     }
 
     function renderPrepBookingsSection(trip) {
+      const pendingBookings = trip.pendingBookings || [];
       const reservations = trip.reservations || [];
       const hotels = trip.hotels || [];
       const flights = trip.flights || [];
+      const todayStr = getLocalTodayStr();
+
+      const pendingCatBadge = {
+        food: { label: '餐廳訂位', cls: 'bg-[#F3ECE4] text-[#8C654B]' },
+        spot: { label: '行程門票', cls: 'bg-[#EFECE6] text-[#8C7A6B]' },
+        transit: { label: '車次／交通', cls: 'bg-[#E9EFEA] text-[#5E7867]' },
+        hotel: { label: '住宿飯店', cls: 'bg-[#EFECE6] text-[#6B5A4B]' }
+      };
 
       const resBadge = {
         spot: { label: '行程門票', cls: 'bg-[#EFECE6] text-[#8C7A6B]', icon: 'fa-check-square' },
@@ -2655,7 +2748,100 @@
         transport: { label: '交通票券', cls: 'bg-[#EFECE6] text-[#6B5A4B]', icon: 'fa-train-subway' }
       };
 
+      const sortedPending = [...pendingBookings].sort((a, b) => {
+        const keyA = `${a.openDate || '9999-12-31'} ${a.openTime || '23:59'}`;
+        const keyB = `${b.openDate || '9999-12-31'} ${b.openTime || '23:59'}`;
+        return keyA.localeCompare(keyB);
+      });
+
       return `
+        <section class="bg-[#FDF8EE] border border-[#E6D4AA] rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-5 h-5 rounded-md bg-[#B57C2E] text-white flex items-center justify-center text-[10px] shrink-0">
+                <i class="fa-regular fa-clock"></i>
+              </span>
+              <h2 class="text-sm font-semibold text-[#3A3734] truncate">待完成預約</h2>
+              ${sortedPending.length > 0 ? `
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[#F3E2B8] text-[#8A5A18] tabular-nums shrink-0">
+                  ${sortedPending.length}
+                </span>
+              ` : ''}
+            </div>
+            <button type="button" onclick="openPendingBookingModal()"
+              class="muji-btn bg-[#B57C2E] text-white px-2.5 py-1 text-xs font-medium shrink-0">
+              <i class="fa-solid fa-plus text-[10px] mr-1"></i>新增待預約
+            </button>
+          </div>
+
+          ${sortedPending.length === 0 ? `
+            <p class="text-[11px] text-[#7D663E]">還沒到開放預約時間的餐廳、車票或門票可先記在這裡，搶到後一鍵轉入正式預訂。</p>
+          ` : `
+            <div class="space-y-2">
+              ${sortedPending.map(pb => {
+                const cat = pendingCatBadge[pb.category] || pendingCatBadge.food;
+                const isOpenNow = Boolean(pb.openDate && pb.openDate <= todayStr);
+                return `
+                  <div class="bg-white border ${isOpenNow ? 'border-[#B57C2E]' : 'border-[#EFE3C2]'} rounded-xl p-3 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="text-[10px] font-medium px-2 py-0.5 rounded-md ${cat.cls}">${cat.label}</span>
+                          ${pb.openDate ? `
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md tabular-nums ${
+                              isOpenNow ? 'bg-[#FDF4F4] text-[#9C4646] border border-[#E8C5C5]' : 'bg-[#F3E2B8] text-[#8A5A18]'
+                            }">
+                              ${isOpenNow ? '已開放／今起可搶：' : '開放時間：'}${formatShortDate(pb.openDate)} (${getWeekdayStr(pb.openDate)})${pb.openTime ? ` ${escapeHtml(pb.openTime)}` : ''}
+                            </span>
+                          ` : `
+                            <span class="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#EFECE6] text-[#7D766D]">尚未填開放日</span>
+                          `}
+                        </div>
+                        <h3 class="text-sm font-semibold text-[#3A3734] mt-1">${escapeHtml(pb.name)}</h3>
+                      </div>
+
+                      <div class="flex items-center gap-1 shrink-0">
+                        ${pb.webUrl ? `
+                          <a href="${escapeHtml(pb.webUrl)}" target="_blank" rel="noopener noreferrer" title="開啟預約網頁" aria-label="開啟預約網頁"
+                            class="text-[#8C7A6B] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-globe"></i></a>
+                        ` : ''}
+                        ${pb.mapUrl ? `
+                          <a href="${escapeHtml(pb.mapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
+                            class="text-[#5E7867] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-location-arrow"></i></a>
+                        ` : ''}
+                        <button type="button" onclick="openPendingBookingModal('${pb.id}')" title="編輯"
+                          class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
+                        <button type="button" onclick="deletePendingBooking('${pb.id}')" title="刪除"
+                          class="text-[#7D766D] hover:text-[#9C4646] p-1 text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
+                      </div>
+                    </div>
+
+                    ${(pb.targetDate || pb.targetTime) ? `
+                      <div class="text-[11px] text-[#7D766D] tabular-nums">
+                        預計行程時間：${pb.targetDate ? `${formatShortDate(pb.targetDate)} (${getWeekdayStr(pb.targetDate)})` : ''} ${escapeHtml(pb.targetTime || '')}
+                      </div>
+                    ` : ''}
+                    ${pb.note ? `<div class="text-xs text-[#7D766D] whitespace-pre-line">${escapeHtml(pb.note)}</div>` : ''}
+
+                    <div class="pt-1.5 border-t border-[#EAE6DF] flex items-center justify-between gap-2">
+                      ${pb.webUrl ? `
+                        <a href="${escapeHtml(pb.webUrl)}" target="_blank" rel="noopener noreferrer"
+                          class="text-[11px] font-medium text-[#8C7A6B] hover:underline inline-flex items-center gap-1">
+                          <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>前往預約網頁
+                        </a>
+                      ` : '<span></span>'}
+                      <button type="button" onclick="openConvertPendingModal('${pb.id}')"
+                        class="bg-[#5E7867] text-white px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
+                        <i class="fa-solid fa-check mr-1 text-[10px]"></i>已完成預約・轉正式預訂
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </section>
+
         <section class="space-y-2.5">
           <div class="flex items-center justify-between px-0.5">
             <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5">
@@ -2693,6 +2879,10 @@
                         <span class="truncate font-semibold text-[#3A3734]">#${escapeHtml(res.bookingCode)}</span>
                         <i class="fa-regular fa-copy text-[10px] text-[#8C7A6B] shrink-0"></i>
                       </button>
+                    ` : ''}
+                    ${res.webUrl ? `
+                      <a href="${escapeHtml(res.webUrl)}" target="_blank" rel="noopener noreferrer" title="開啟相關網頁" aria-label="開啟相關網頁"
+                        class="text-[#8C7A6B] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-globe"></i></a>
                     ` : ''}
                     ${res.mapUrl ? `
                       <a href="${escapeHtml(res.mapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
@@ -2741,6 +2931,10 @@
                       <span class="truncate font-semibold text-[#3A3734]">#${escapeHtml(ht.bookingCode)}</span>
                       <i class="fa-regular fa-copy text-[10px] text-[#5E7867] shrink-0"></i>
                     </button>
+                  ` : ''}
+                  ${ht.webUrl ? `
+                    <a href="${escapeHtml(ht.webUrl)}" target="_blank" rel="noopener noreferrer" title="開啟官網／訂房網頁" aria-label="開啟官網／訂房網頁"
+                      class="text-[#8C7A6B] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-globe"></i></a>
                   ` : ''}
                   ${ht.mapUrl ? `
                     <a href="${escapeHtml(ht.mapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
@@ -2879,6 +3073,10 @@
                         <span class="truncate font-semibold text-[#3A3734]">#${escapeHtml(tb.bookingCode)}</span>
                         <i class="fa-regular fa-copy text-[10px] text-[#5E7867] shrink-0"></i>
                       </button>
+                    ` : ''}
+                    ${tb.webUrl ? `
+                      <a href="${escapeHtml(tb.webUrl)}" target="_blank" rel="noopener noreferrer" title="開啟訂票／時刻表網頁" aria-label="開啟訂票／時刻表網頁"
+                        class="text-[#8C7A6B] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-globe"></i></a>
                     ` : ''}
                     ${tb.mapUrl ? `
                       <a href="${escapeHtml(tb.mapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
@@ -3069,6 +3267,8 @@
         </section>
       `;
     }
+
+    
 
     function toggleQuickShopNote(noteId) {
       const trip = getActiveTrip();
@@ -3326,6 +3526,12 @@
                     <i class="fa-regular fa-copy mr-1 text-[#8C7A6B] text-[10px]"></i>${escapeHtml(ev.reservationCode)}
                   </button>
                 ` : ''}
+                ${ev.webUrl ? `
+                  <a href="${escapeHtml(ev.webUrl)}" target="_blank" rel="noopener noreferrer" title="開啟相關網頁" aria-label="開啟相關網頁"
+                    class="text-[#8C7A6B] hover:text-[#3A3734] p-1 text-xs inline-flex items-center justify-center">
+                    <i class="fa-solid fa-globe" aria-hidden="true"></i>
+                  </a>
+                ` : ''}
                 ${ev.mapUrl ? `
                   <a href="${escapeHtml(ev.mapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
                     class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs inline-flex items-center justify-center">
@@ -3537,6 +3743,7 @@
         location: ev.address || '',
         hours: ev.hours || '',
         mapUrl: ev.mapUrl || '',
+        webUrl: ev.webUrl || '',
         note: ev.note || `自 ${formatShortDate(day.date)} 退回候選`
       });
 
@@ -4329,17 +4536,26 @@
       lines.forEach((line, idx) => {
         if (/^https?:\/\//i.test(line) && parsedEvents.length > 0) {
           const prev = parsedEvents[parsedEvents.length - 1];
-          if (!prev.mapUrl) prev.mapUrl = line;
+          if (/maps\.google|goo\.gl\/maps|maps\.app\.goo\.gl|google\.com\/maps/i.test(line)) {
+            if (!prev.mapUrl) prev.mapUrl = line;
+          } else {
+            if (!prev.webUrl) prev.webUrl = line;
+          }
           return;
         }
 
         let clean = line.replace(/^[*•\-・]\s*/, '').trim();
-        const urlMatch = clean.match(/(https?:\/\/\S+)/i);
+        const urls = clean.match(/(https?:\/\/\S+)/gi) || [];
         let mapUrl = '';
-        if (urlMatch) {
-          mapUrl = urlMatch[1];
-          clean = clean.replace(mapUrl, '').trim();
-        }
+        let webUrl = '';
+        urls.forEach(u => {
+          if (/maps\.google|goo\.gl\/maps|maps\.app\.goo\.gl|google\.com\/maps/i.test(u)) {
+            if (!mapUrl) mapUrl = u;
+          } else {
+            if (!webUrl) webUrl = u;
+          }
+          clean = clean.replace(u, '').trim();
+        });
 
         const timeMatch = clean.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
         let time = '';
@@ -4369,6 +4585,7 @@
           hours,
           address: '',
           mapUrl,
+          webUrl,
           note: '',
           shopExpanded: false,
           shoppingItems: []
@@ -4894,6 +5111,10 @@
                   <h3 class="text-sm font-semibold text-[#3A3734] mt-1">${escapeHtml(c.name)}</h3>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
+                  ${c.webUrl ? `
+                    <a href="${escapeHtml(c.webUrl)}" target="_blank" rel="noopener noreferrer" title="開啟相關網頁"
+                      class="text-[#8C7A6B] hover:text-[#3A3734] p-1 text-xs"><i class="fa-solid fa-globe"></i></a>
+                  ` : ''}
                   ${c.mapUrl ? `
                     <a href="${escapeHtml(c.mapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖"
                       class="text-[#5E7867] hover:text-[#3A3734] p-1 text-xs"><i class="fa-solid fa-location-arrow"></i></a>
@@ -4935,99 +5156,149 @@
     // =========================================================================
     function renderPosttripPerspective(container) {
       const trip = getActiveTrip();
-      const unboughtTrip = (trip.shoppingList || []).filter(i => !i.bought);
-      const allShopItems = trip.shoppingList || [];
+      const boughtCount = (trip.shoppingList || []).filter(i => i.bought).length;
+      const totalShopCount = (trip.shoppingList || []).length;
+      const unboughtItems = (trip.shoppingList || []).filter(i => !i.bought);
+      const totalEvents = (trip.days || []).reduce((acc, d) => acc + (d.events || []).length, 0);
 
       container.innerHTML = `
         <section class="muji-card p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5">
-              <i class="fa-regular fa-note-sticky text-[#8C7A6B] text-xs"></i>
-              <span>旅程總結與心得</span>
-            </h2>
-            <span class="text-[11px] text-[#5E7867]">自動儲存</span>
-          </div>
-          <textarea id="postTripSummaryInput" rows="4" oninput="updatePostTripSummary(this.value)"
-            placeholder="寫下這趟旅程的整體感想、天氣穿搭心得、下次想再訪的理由..."
-            class="w-full bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl p-3 text-xs leading-relaxed">${escapeHtml(trip.postTripSummary || '')}</textarea>
-        </section>
-
-        <section class="muji-card p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5">
-              <i class="fa-solid fa-temperature-half text-[#8C7A6B] text-xs"></i>
-              <span>每日實際體感回顧</span>
-            </h2>
-            <span class="text-[11px] text-[#7D766D]">點擊編輯調整</span>
-          </div>
-          <div class="space-y-2">
-            ${trip.days.map((d, idx) => `
-              <div class="muji-card-subtle p-2.5 bg-white flex items-start justify-between gap-2 text-xs">
-                <div class="min-w-0 flex-1">
-                  <div class="font-semibold text-[#3A3734]">
-                    Day ${idx + 1} · ${formatShortDate(d.date)} (${getWeekdayStr(d.date)})
-                    ${d.temp ? `<span class="text-[11px] font-normal text-[#7D766D] ml-1">${escapeHtml(d.temp)}</span>` : ''}
-                  </div>
-                  <div class="text-[11px] text-[#7D766D] mt-0.5">
-                    ${d.actualFeel ? `體感：${escapeHtml(d.actualFeel)}` : '尚未記錄體感'}
-                    ${d.layeringNote ? ` · 穿搭：${escapeHtml(d.layeringNote)}` : ''}
-                  </div>
-                </div>
-                <button type="button" onclick="openDayWeatherModal(${idx})"
-                  class="text-[11px] text-[#8C7A6B] hover:underline shrink-0 cursor-pointer">編輯</button>
-              </div>
-            `).join('')}
-          </div>
-        </section>
-
-        <section class="muji-card p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5">
-              <i class="fa-solid fa-bag-shopping text-[#5E7867] text-xs"></i>
-              <span>購物清單與未買回流</span>
-            </h2>
-            <span class="text-[11px] text-[#7D766D]">未買 ${unboughtTrip.length} 項</span>
-          </div>
-
-          ${unboughtTrip.length > 0 ? `
-            <div class="bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl p-2.5 flex items-center justify-between gap-2">
-              <div class="text-xs text-[#3A3734]">
-                還有 <strong>${unboughtTrip.length}</strong> 項沒買到，可一鍵轉入「購物靈感」留待下次。
-              </div>
-              <button type="button" onclick="moveUnboughtToNextBuyVault()"
-                class="bg-[#5E7867] text-white px-2.5 py-1.5 rounded-lg text-[11px] font-medium shrink-0 cursor-pointer">
-                轉入購物靈感
+          <div class="flex items-center justify-between pb-2 border-b border-[#EAE6DF]">
+            <h2 class="text-sm font-semibold text-[#3A3734]">旅途完成總結</h2>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="openImportPastSummaryModal()"
+                class="bg-[#EFECE6] text-[#8C7A6B] hover:bg-[#E4DFD6] px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
+                引用過往總結
               </button>
+            </div>
+          </div>
+
+          <textarea id="postTripSummaryInput" rows="6" placeholder="記錄這趟回來後認為要修改的地方、真實氣溫體感、衣服厚薄經驗、下次調整方向..."
+            class="w-full bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl p-3 text-xs leading-relaxed text-[#3A3734]">${escapeHtml(trip.postTripSummary || '')}</textarea>
+
+          <button type="button" onclick="savePostTripSummary()"
+            class="w-full muji-btn bg-[#5E7867] text-white py-2.5 text-xs font-semibold">
+            儲存旅途完成總結
+          </button>
+        </section>
+
+        <section class="muji-card p-3.5 space-y-2.5">
+          <h3 class="text-xs font-semibold text-[#3A3734]">本趟回顧快照</h3>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="muji-card-subtle p-2.5">
+              <div class="text-[10px] text-[#7D766D]">行程節點數</div>
+              <div class="text-sm font-semibold text-[#3A3734] mt-0.5 tabular-nums">${totalEvents} 筆</div>
+            </div>
+            <div class="muji-card-subtle p-2.5">
+              <div class="text-[10px] text-[#7D766D]">本趟購物完成度</div>
+              <div class="text-sm font-semibold text-[#5E7867] mt-0.5 tabular-nums">${boughtCount} / ${totalShopCount} 項</div>
+            </div>
+          </div>
+
+          ${(trip.candidateEvents || []).length > 0 ? `
+            <div class="pt-1 space-y-1.5">
+              <div class="text-[11px] font-medium text-[#7D766D]">本趟未消化的候選行程（可留存供未來旅程引用）：</div>
+              ${trip.candidateEvents.map(c => {
+                const inVault = (appState.candidateVault || []).some(v => v.name.trim() === (c.name || '').trim());
+                return `
+                  <div class="flex items-center justify-between bg-[#F7F6F2] px-3 py-1.5 rounded-lg border border-[#EAE6DF] text-xs">
+                    <span class="text-[#3A3734] truncate">${escapeHtml(c.name)}</span>
+                    ${inVault ? `
+                      <span class="text-[11px] text-[#5E7867] shrink-0 ml-2">已存跨旅途庫</span>
+                    ` : `
+                      <button type="button" onclick="saveCandidateToVault('${c.id}')"
+                        class="text-[11px] text-[#8C7A6B] hover:underline shrink-0 ml-2 cursor-pointer">
+                        存至跨旅途候選庫
+                      </button>
+                    `}
+                  </div>
+                `;
+              }).join('')}
             </div>
           ` : ''}
 
-          <div class="space-y-1.5">
-            ${allShopItems.length === 0 ? `
-              <p class="text-xs text-[#7D766D]">本趟尚無購物紀錄。</p>
-            ` : allShopItems.map(item => `
-              <div class="flex items-center justify-between text-xs py-1 border-b border-[#EAE6DF] last:border-none">
-                <span class="${item.bought ? 'text-[#5E7867]' : 'text-[#8C654B] font-medium'}">
-                  <i class="fa-solid ${item.bought ? 'fa-check' : 'fa-clock'} mr-1.5 text-[10px]"></i>
-                  ${escapeHtml(item.name)}
-                </span>
-                <span class="text-[11px] text-[#7D766D]">${item.bought ? '已買' : '未買'}</span>
-              </div>
-            `).join('')}
-          </div>
-        </section>
-
-        <section class="muji-card p-3.5 space-y-2">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold text-[#3A3734]">整趟行程純文字匯出</h2>
-            <button type="button" onclick="copyFullTripSummary()"
-              class="muji-btn bg-[#8C7A6B] text-white px-3 py-1 text-xs font-medium">
-              <i class="fa-regular fa-copy mr-1"></i>複製全文
-            </button>
-          </div>
-          <pre id="tripTextExportPreview" class="bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl p-3 text-[11px] text-[#7D766D] whitespace-pre-wrap max-h-48 overflow-y-auto leading-relaxed">${escapeHtml(buildTripPlainText(trip))}</pre>
+          ${unboughtItems.length > 0 ? `
+            <div class="pt-1 space-y-1.5">
+              <div class="text-[11px] font-medium text-[#7D766D]">本趟未買項目（已可留在「購物靈感」）：</div>
+              ${unboughtItems.map(u => `
+                <div class="flex items-center justify-between bg-[#F7F6F2] px-3 py-1.5 rounded-lg border border-[#EAE6DF] text-xs">
+                  <span class="text-[#3A3734] truncate">${escapeHtml(u.name)}</span>
+                  <button type="button" onclick="keepItemInNextBuy('${escapeHtml(u.name)}', '${escapeHtml(u.location || '')}', '${escapeHtml(u.note || '')}')"
+                    class="text-[11px] text-[#5E7867] hover:underline shrink-0 ml-2 cursor-pointer">
+                    存至購物靈感
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
         </section>
       `;
     }
+
+    function keepItemInNextBuy(name, loc, note) {
+      if (!name) return;
+      const exists = (appState.masterShoppingVault || []).some(m => m.name.trim() === name.trim());
+      if (!exists) {
+        appState.masterShoppingVault.unshift({
+          id: 'ms_' + Date.now(),
+          name: name.trim(),
+          defaultLocation: loc,
+          note,
+          lastBoughtInfo: ''
+        });
+      }
+      saveState();
+      showToast(`已留存「${name}」於「購物靈感」`);
+    }
+
+function openImportPastSummaryModal() {
+      const current = getActiveTrip();
+      const candidates = appState.trips.filter(t => t.id !== current.id && (t.postTripSummary || '').trim() !== '');
+      const list = candidates.length > 0 ? candidates : appState.trips.filter(t => (t.postTripSummary || '').trim() !== '');
+
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-semibold text-[#3A3734]">引用過往旅途完成總結</h3>
+          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="space-y-2.5 text-xs">
+          ${list.length === 0 ? `
+            <div class="muji-card p-5 text-center text-[#7D766D]">目前沒有可引用的旅途完成總結。</div>
+          ` : list.map(src => `
+            <div class="muji-card p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-semibold text-[#8C7A6B]">${escapeHtml(src.name)}</span>
+                <button type="button" onclick="applyPastSummary('${src.id}')"
+                  class="bg-[#5E7867] text-white px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
+                  加入行前清單
+                </button>
+              </div>
+              <p class="text-[11px] text-[#3A3734] whitespace-pre-line bg-[#F7F6F2] p-2.5 rounded-lg">${escapeHtml(src.postTripSummary)}</p>
+            </div>
+          `).join('')}
+        </div>
+      `);
+    }
+
+    function applyPastSummary(sourceTripId) {
+      const src = appState.trips.find(t => t.id === sourceTripId);
+      const curr = getActiveTrip();
+      if (!src || !src.postTripSummary) return;
+
+      curr.prepChecklist.unshift({
+        id: 'pr_ref_' + Date.now(),
+        text: `【參考 ${src.name}】${src.postTripSummary.trim()}`,
+        done: false,
+        expanded: false,
+        subItems: []
+      });
+
+      saveState();
+      closeModal();
+      renderMainContent(true);
+      showToast(`已引用「${src.name}」的旅途完成總結`);
+    }
+
 
     // =========================================================================
     // 11. Modal & CRUD Actions
@@ -5090,6 +5361,8 @@
           </button>
         </form>
       `);
+
+      bindStartEndDateConstraints('newTripStart', 'newTripEnd', null);
     }
 
     function createNewTrip(e) {
@@ -5205,6 +5478,8 @@
           </div>
         </form>
       `);
+
+      bindStartEndDateConstraints('editTripStart', 'editTripEnd', null);
     }
 
     function saveEditedTrip(e, tripId) {
@@ -5244,7 +5519,7 @@
 
       normalizeTrip(trip);
       syncAllBookingsToDays(trip);
-      if (selectedDayIndex >= trip.days.length) selectedDayIndex = 0;
+      selectedDayIndex = Math.max(0, Math.min(selectedDayIndex, trip.days.length - 1));
 
       saveState();
       closeModal();
@@ -5320,6 +5595,13 @@
       closeModal();
       renderMainContent(true);
       showToast('已更新當日氣溫與體感');
+    }
+
+    function savePostTripSummary() {
+      const trip = getActiveTrip();
+      trip.postTripSummary = document.getElementById('postTripSummaryInput').value;
+      saveState();
+      showToast('已儲存旅途完成總結');
     }
 
     function openBatchForecastModal() {
@@ -5441,10 +5723,17 @@
             <input type="text" id="evAddress" value="${ev ? escapeHtml(ev.address || '') : ''}" placeholder="例如：福岡縣太宰府市宰府4-7-1"
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
           </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">Google Maps 連結</label>
-            <input type="url" id="evMap" value="${ev ? escapeHtml(ev.mapUrl || '') : ''}" placeholder="https://maps.google.com/..."
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">Google Maps 連結</label>
+              <input type="url" id="evMap" value="${ev ? escapeHtml(ev.mapUrl || '') : ''}" placeholder="https://maps.google.com/..."
+                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+            </div>
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">相關網頁（官網／文章／訂位網）</label>
+              <input type="url" id="evWebUrl" value="${ev ? escapeHtml(ev.webUrl || '') : ''}" placeholder="https://..."
+                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+            </div>
           </div>
           <div>
             <div class="flex items-center justify-between mb-1">
@@ -5481,6 +5770,7 @@
         hours: document.getElementById('evHours').value.trim(),
         address: document.getElementById('evAddress').value.trim(),
         mapUrl: document.getElementById('evMap').value.trim(),
+        webUrl: (document.getElementById('evWebUrl')?.value || '').trim(),
         note: document.getElementById('evNote').value.trim()
       };
       if (!payload.title) return;
@@ -5529,110 +5819,398 @@
 
     function openReservationModal(resId = null) {
       const trip = getActiveTrip();
-      const res = resId ? (trip.reservations || []).find(r => r.id === resId) : null;
-      const defaultDate = res?.date || trip.startDate || '';
+          const res = resId ? (trip.reservations || []).find(r => r.id === resId) : null;
+          const defaultDate = res?.date || trip.startDate || '';
 
-      openModal(`
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-semibold text-[#3A3734]">${res ? '編輯預訂行程' : '新增預訂行程'}</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <form onsubmit="saveReservation(event, '${resId || ''}')" class="space-y-3 text-xs">
-          <div class="grid grid-cols-3 gap-2">
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">類別</label>
-              <select id="resCat" class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
-                <option value="food" ${res?.category === 'food' ? 'selected' : ''}>餐廳訂位</option>
-                <option value="spot" ${res?.category === 'spot' ? 'selected' : ''}>行程門票</option>
-                <option value="transport" ${res?.category === 'transport' ? 'selected' : ''}>交通票券</option>
-              </select>
+          openModal(`
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-semibold text-[#3A3734]">${res ? '編輯預訂行程' : '新增預訂行程'}</h3>
+              <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">日期 *</label>
-              <input type="date" id="resDate" required value="${escapeHtml(defaultDate)}"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2 py-2">
-            </div>
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">時間 *</label>
-              <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
-                oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="resTime" required value="${escapeHtml(res?.time || '18:30')}"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2 py-2 font-medium">
-            </div>
-          </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">餐廳／票券名稱 *</label>
-            <input type="text" id="resName" required value="${res ? escapeHtml(res.name) : ''}" placeholder="例如：天神ホルモン / 展望台門票"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
-          </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">預約編號／憑證號</label>
-            <input type="text" id="resCode" value="${res ? escapeHtml(res.bookingCode || '') : ''}" placeholder="例如：RES-90812"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
-          </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">營業時間</label>
-            <input type="text" id="resHours" value="${res ? escapeHtml(res.hours || '') : ''}" placeholder="例如：11:00 – 22:00"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
-          </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">地址</label>
-            <input type="text" id="resAddress" value="${res ? escapeHtml(res.address || '') : ''}" placeholder="例如：福岡縣福岡市中央區天神..."
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
-          </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">Google Maps 連結</label>
-            <input type="url" id="resMap" value="${res ? escapeHtml(res.mapUrl || '') : ''}" placeholder="https://maps.google.com/..."
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
-          </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">備註</label>
-            <input type="text" id="resNote" value="${res ? escapeHtml(res.note || '') : ''}" placeholder="人數、特殊需求或取票方式..."
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
-          </div>
-          <button type="submit" class="w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">
-            儲存並同步至當日行程
-          </button>
-        </form>
-      `);
-    }
+            <form data-res-id="${escapeHtml(resId || '')}" onsubmit="saveReservation(event)" class="space-y-3 text-xs">
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block font-medium text-[#7D766D] mb-1">類別</label>
+                  <select id="resCat" class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+                    <option value="food" ${res?.category === 'food' ? 'selected' : ''}>餐廳訂位</option>
+                    <option value="spot" ${res?.category === 'spot' ? 'selected' : ''}>行程門票</option>
+                    <option value="transport" ${res?.category === 'transport' ? 'selected' : ''}>交通票券</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-medium text-[#7D766D] mb-1">日期 *</label>
+                  <input type="date" id="resDate" required ${getTripDateBoundsAttr(trip, defaultDate)} value="${escapeHtml(defaultDate)}"
+                    class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2 py-2">
+                </div>
+                <div>
+                  <label class="block font-medium text-[#7D766D] mb-1">時間 *</label>
+                  <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
+                    oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="resTime" required value="${escapeHtml(res?.time || '18:30')}"
+                    class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2 py-2 font-medium">
+                </div>
+              </div>
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">餐廳／票券名稱 *</label>
+                <input type="text" id="resName" required value="${res ? escapeHtml(res.name) : ''}" placeholder="例如：天神ホルモン / 展望台門票"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+              </div>
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">預約編號／憑證號</label>
+                <input type="text" id="resCode" value="${res ? escapeHtml(res.bookingCode || '') : ''}" placeholder="例如：RES-90812"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+              </div>
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">營業時間</label>
+                <input type="text" id="resHours" value="${res ? escapeHtml(res.hours || '') : ''}" placeholder="例如：11:00 – 22:00"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+              </div>
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">地址</label>
+                <input type="text" id="resAddress" value="${res ? escapeHtml(res.address || '') : ''}" placeholder="例如：福岡縣福岡市中央區天神..."
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="block font-medium text-[#7D766D] mb-1">Google Maps 連結</label>
+                  <input type="url" id="resMap" value="${res ? escapeHtml(res.mapUrl || '') : ''}" placeholder="https://maps.google.com/..."
+                    class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+                </div>
+                <div>
+                  <label class="block font-medium text-[#7D766D] mb-1">相關網頁（訂位網／官網）</label>
+                  <input type="url" id="resWebUrl" value="${res ? escapeHtml(res.webUrl || '') : ''}" placeholder="https://..."
+                    class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+                </div>
+              </div>
+              <div>
+                <label class="block font-medium text-[#7D766D] mb-1">備註</label>
+                <input type="text" id="resNote" value="${res ? escapeHtml(res.note || '') : ''}" placeholder="人數、特殊需求或取票方式..."
+                  class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+              </div>
+              <button type="submit" class="w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">
+                儲存並同步至當日行程
+              </button>
+            </form>
+          `);
+        }
 
-    function saveReservation(e, resId) {
+    // 在 openReservationModal 裡，將原本的 <form onsubmit="saveReservation(event, '...')"> 改為：
+    // <form data-res-id="${escapeHtml(resId || '')}" onsubmit="saveReservation(event)" class="space-y-3 text-xs">
+
+    function saveReservation(e) {
       e.preventDefault();
+      const resId = e.currentTarget?.dataset?.resId || '';
       const trip = getActiveTrip();
-      trip.reservations = trip.reservations || [];
-      const normalizedTime = normalize24hTimeInput(document.getElementById('resTime').value, false);
-      if (!normalizedTime) {
+      if (!trip) return;
+      if (!Array.isArray(trip.reservations)) trip.reservations = [];
+
+      const existing = resId ? trip.reservations.find(r => r.id === resId) : null;
+      const name = (document.getElementById('resName')?.value || '').trim();
+      const category = document.getElementById('resCat')?.value || 'food';
+      const date = document.getElementById('resDate')?.value || '';
+      const rawTime = (document.getElementById('resTime')?.value || '').trim();
+      const time = normalize24hTimeInput(rawTime, false);
+      if (!time) {
         showToast('請輸入正確的 24 小時制時間（例如 18:30）');
         return;
       }
 
-      const payload = {
-        id: resId || ('res_' + Date.now()),
-        category: document.getElementById('resCat').value,
-        date: document.getElementById('resDate').value,
-        time: normalizedTime,
-        name: document.getElementById('resName').value.trim(),
-        bookingCode: document.getElementById('resCode').value.trim(),
-        hours: document.getElementById('resHours').value.trim(),
-        address: document.getElementById('resAddress').value.trim(),
-        mapUrl: document.getElementById('resMap').value.trim(),
-        note: document.getElementById('resNote').value.trim()
-      };
-      if (!payload.name || !payload.date) return;
+      const bookingCode = (document.getElementById('resCode')?.value || '').trim();
+      const hours = (document.getElementById('resHours')?.value || '').trim();
+      const address = (document.getElementById('resAddress')?.value || '').trim();
+      const mapUrl = (document.getElementById('resMap')?.value || '').trim();
+      const webUrl = (document.getElementById('resWebUrl')?.value || '').trim();
+      const note = (document.getElementById('resNote')?.value || '').trim();
 
-      if (resId) {
-        const idx = trip.reservations.findIndex(r => r.id === resId);
-        if (idx !== -1) trip.reservations[idx] = payload;
+      if (!name) return;
+
+      const record = {
+        ...(existing || {}),
+        id: existing?.id || ('res_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+        name,
+        category,
+        date,
+        time,
+        bookingCode,
+        hours,
+        address,
+        mapUrl,
+        webUrl,
+        note
+      };
+
+      if (existing) {
+        trip.reservations = trip.reservations.map(r => r.id === resId ? record : r);
       } else {
-        trip.reservations.push(payload);
+        trip.reservations.push(record);
       }
 
       syncAllBookingsToDays(trip);
       saveState();
       closeModal();
       renderMainContent(true);
-      const matchedDay = (trip.days || []).some(d => d.date === payload.date);
-      showToast(matchedDay ? '已儲存預訂並同步至當日行程' : '已儲存預訂（日期不在本趟天數內，未同步至時間軸）');
+      showToast('已儲存預訂並同步至當日行程');
+    }
+
+
+    function openPendingBookingModal(pendingId = null) {
+      const trip = getActiveTrip();
+      trip.pendingBookings = trip.pendingBookings || [];
+      const pb = pendingId ? trip.pendingBookings.find(p => p.id === pendingId) : null;
+      const defaultTargetDate = pb?.targetDate || trip.startDate || '';
+
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-semibold text-[#3A3734]">${pb ? '編輯待完成預約' : '新增待完成預約'}</h3>
+          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form data-pending-id="${escapeHtml(pendingId || '')}" onsubmit="savePendingBooking(event)" class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">預約類別</label>
+              <select id="pbCat" class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+                <option value="food" ${pb?.category === 'food' ? 'selected' : ''}>餐廳訂位</option>
+                <option value="spot" ${pb?.category === 'spot' ? 'selected' : ''}>行程門票</option>
+                <option value="hotel" ${pb?.category === 'hotel' ? 'selected' : ''}>住宿飯店</option>
+                <option value="transit" ${pb?.category === 'transit' ? 'selected' : ''}>車次巴士</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">項目名稱 *</label>
+              <input type="text" id="pbName" required value="${pb ? escapeHtml(pb.name) : ''}" placeholder="例如：由布院之森 / 敘敘苑"
+                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+            </div>
+          </div>
+
+          <div class="bg-[#FDF8EE] border border-[#E6D4AA] rounded-xl p-2.5 space-y-2">
+            <div class="text-[11px] font-semibold text-[#8A5A18]">開放預約（開搶）時間</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-[#7D766D] mb-1">開放日期</label>
+                <input type="date" id="pbOpenDate" value="${escapeHtml(pb?.openDate || '')}"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-lg px-2 py-1.5">
+              </div>
+              <div>
+                <label class="block text-[11px] text-[#7D766D] mb-1">開放時間（24H）</label>
+                <input type="text" inputmode="numeric" maxlength="5" placeholder="例如 09:00"
+                  oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="pbOpenTime" value="${escapeHtml(pb?.openTime || '')}"
+                  class="w-full bg-white border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">預計搭乘／用餐日</label>
+              <input type="date" id="pbTargetDate" value="${escapeHtml(defaultTargetDate)}"
+                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2 py-2">
+            </div>
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">預計時段</label>
+              <input type="text" id="pbTargetTime" value="${escapeHtml(pb?.targetTime || '')}" placeholder="例如 18:30 或 早上班次"
+                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">預約網頁連結</label>
+              <input type="url" id="pbWebUrl" value="${pb ? escapeHtml(pb.webUrl || '') : ''}" placeholder="https://..."
+                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+            </div>
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">Google Maps 連結</label>
+              <input type="url" id="pbMapUrl" value="${pb ? escapeHtml(pb.mapUrl || '') : ''}" placeholder="https://maps.google.com/..."
+                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-medium text-[#7D766D] mb-1">備註（人數、帳號、搶票提醒）</label>
+            <input type="text" id="pbNote" value="${pb ? escapeHtml(pb.note || '') : ''}" placeholder="例如：日本時間 10:00 開放前一個月訂位、2位"
+              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+          </div>
+
+          <button type="submit" class="w-full muji-btn bg-[#B57C2E] text-white py-2.5 font-semibold text-xs">
+            儲存待完成預約
+          </button>
+        </form>
+      `);
+    }
+
+    function savePendingBooking(e) {
+      e.preventDefault();
+      const pendingId = e.currentTarget?.dataset?.pendingId || '';
+      const trip = getActiveTrip();
+      trip.pendingBookings = trip.pendingBookings || [];
+
+      const rawOpenTime = document.getElementById('pbOpenTime').value.trim();
+      const normalizedOpenTime = normalize24hTimeInput(rawOpenTime, true);
+      if (rawOpenTime && !normalizedOpenTime) {
+        showToast('請輸入正確的 24 小時制開放時間（例如 09:00），或留空');
+        return;
+      }
+
+      const payload = {
+        id: pendingId || ('pb_' + Date.now()),
+        category: document.getElementById('pbCat').value,
+        name: document.getElementById('pbName').value.trim(),
+        openDate: document.getElementById('pbOpenDate').value,
+        openTime: normalizedOpenTime || '',
+        targetDate: document.getElementById('pbTargetDate').value,
+        targetTime: document.getElementById('pbTargetTime').value.trim(),
+        webUrl: document.getElementById('pbWebUrl').value.trim(),
+        mapUrl: document.getElementById('pbMapUrl').value.trim(),
+        note: document.getElementById('pbNote').value.trim()
+      };
+      if (!payload.name) return;
+
+      if (pendingId) {
+        const idx = trip.pendingBookings.findIndex(p => p.id === pendingId);
+        if (idx !== -1) trip.pendingBookings[idx] = payload;
+      } else {
+        trip.pendingBookings.unshift(payload);
+      }
+
+      saveState();
+      closeModal();
+      renderMainContent(true);
+      showToast('已儲存待完成預約');
+    }
+
+    function deletePendingBooking(pendingId) {
+      const trip = getActiveTrip();
+      trip.pendingBookings = (trip.pendingBookings || []).filter(p => p.id !== pendingId);
+      saveState();
+      renderMainContent(true);
+      showToast('已刪除待完成預約');
+    }
+
+    function openConvertPendingModal(pendingId) {
+      const trip = getActiveTrip();
+      const pb = (trip.pendingBookings || []).find(p => p.id === pendingId);
+      if (!pb) return;
+
+      const parsedTime = normalize24hTimeInput(pb.targetTime, true) || '12:00';
+      const defaultDate = pb.targetDate || trip.startDate || '';
+
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">完成預約並轉入正式預訂</h3>
+          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form onsubmit="confirmConvertPendingBooking(event, '${pb.id}')" class="space-y-3 text-xs">
+          <div class="bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl p-2.5">
+            <div class="font-semibold text-[#3A3734]">${escapeHtml(pb.name)}</div>
+            <div class="text-[11px] text-[#7D766D] mt-0.5">確認後將自動移出「待完成預約」，並同步至當日行程時間軸。</div>
+          </div>
+
+          <div>
+            <label class="block font-medium text-[#7D766D] mb-1">轉入正式預訂區塊</label>
+            <select id="convTargetType" class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+              <option value="reservation" ${pb.category === 'food' || pb.category === 'spot' ? 'selected' : ''}>行程預訂（餐廳／門票）</option>
+              <option value="transit" ${pb.category === 'transit' ? 'selected' : ''}>車次與巴士預約</option>
+              <option value="hotel" ${pb.category === 'hotel' ? 'selected' : ''}>住宿飯店</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">日期（入住／搭乘／用餐日）*</label>
+              <input type="date" id="convDate" required value="${escapeHtml(defaultDate)}"
+                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
+            </div>
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">時間（24H）*</label>
+              <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
+                oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" id="convTime" required value="${escapeHtml(parsedTime)}"
+                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-medium text-[#7D766D] mb-1">預約／訂位編號（選填）</label>
+            <input type="text" id="convCode" placeholder="例如：RES-90812"
+              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+          </div>
+
+          <button type="submit" class="w-full muji-btn bg-[#5E7867] text-white py-2.5 font-semibold text-xs">
+            確認轉入並同步行程
+          </button>
+        </form>
+      `);
+    }
+
+    function confirmConvertPendingBooking(e, pendingId) {
+      e.preventDefault();
+      const trip = getActiveTrip();
+      const pb = (trip.pendingBookings || []).find(p => p.id === pendingId);
+      if (!pb) return;
+
+      const targetType = document.getElementById('convTargetType').value;
+      const dateVal = document.getElementById('convDate').value;
+      const timeVal = normalize24hTimeInput(document.getElementById('convTime').value, false);
+      const codeVal = document.getElementById('convCode').value.trim();
+
+      if (!dateVal || !timeVal) {
+        showToast('請輸入正確的日期與 24 小時制時間');
+        return;
+      }
+
+      const now = Date.now();
+      if (targetType === 'transit') {
+        trip.transitBookings = trip.transitBookings || [];
+        trip.transitBookings.push({
+          id: 'tb_' + now,
+          name: pb.name,
+          date: dateVal,
+          depTime: timeVal,
+          arrTime: '',
+          depStation: '',
+          arrStation: '',
+          seatInfo: '',
+          bookingCode: codeVal,
+          webUrl: pb.webUrl || '',
+          imageUrl: '',
+          note: pb.note || ''
+        });
+      } else if (targetType === 'hotel') {
+        trip.hotels = trip.hotels || [];
+        trip.hotels.push({
+          id: 'ht_' + now,
+          name: pb.name,
+          checkInDate: dateVal,
+          checkInTime: timeVal,
+          checkOutDate: addDaysToDateStr(dateVal, 1) || dateVal,
+          checkOutTime: '11:00',
+          bookingCode: codeVal,
+          address: '',
+          mapUrl: pb.mapUrl || '',
+          webUrl: pb.webUrl || '',
+          note: pb.note || ''
+        });
+      } else {
+        trip.reservations = trip.reservations || [];
+        trip.reservations.push({
+          id: 'res_' + now,
+          category: pb.category === 'spot' ? 'spot' : 'food',
+          date: dateVal,
+          time: timeVal,
+          name: pb.name,
+          bookingCode: codeVal,
+          hours: '',
+          address: '',
+          mapUrl: pb.mapUrl || '',
+          webUrl: pb.webUrl || '',
+          note: pb.note || ''
+        });
+      }
+
+      trip.pendingBookings = (trip.pendingBookings || []).filter(p => p.id !== pendingId);
+      syncAllBookingsToDays(trip);
+      saveState();
+      closeModal();
+      renderMainContent(true);
+      showToast(`已將「${pb.name}」轉入正式預訂並同步行程`);
     }
 
     function deleteReservation(resId) {
@@ -5645,7 +6223,7 @@
     }
 
     function openHotelModal(hotelId = null) {
-      const trip = getActiveTrip();
+     const trip = getActiveTrip();
       const ht = hotelId ? trip.hotels.find(h => h.id === hotelId) : null;
       const defaultIn = ht?.checkInDate || trip.startDate || '';
       const defaultOut = ht?.checkOutDate || trip.endDate || '';
@@ -5655,7 +6233,7 @@
           <h3 class="text-sm font-semibold text-[#3A3734]">${ht ? '編輯住宿飯店' : '新增住宿飯店'}</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="saveHotel(event, '${hotelId || ''}')" class="space-y-3 text-xs">
+        <form data-hotel-id="${escapeHtml(hotelId || '')}" onsubmit="saveHotel(event)" class="space-y-3 text-xs">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">飯店名稱 *</label>
             <input type="text" id="htName" required value="${ht ? escapeHtml(ht.name) : ''}" placeholder="例如：JR九州飯店 Blossom 博多中央"
@@ -5664,7 +6242,7 @@
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block font-medium text-[#7D766D] mb-1">入住日期 *</label>
-              <input type="date" id="htIn" required value="${escapeHtml(defaultIn)}"
+              <input type="date" id="htIn" required ${getTripDateBoundsAttr(trip, defaultIn)} value="${escapeHtml(defaultIn)}"
                 class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
             </div>
             <div>
@@ -5677,7 +6255,7 @@
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block font-medium text-[#7D766D] mb-1">退房日期 *</label>
-              <input type="date" id="htOut" required value="${escapeHtml(defaultOut)}"
+              <input type="date" id="htOut" required ${getTripDateBoundsAttr(trip, defaultOut)} value="${escapeHtml(defaultOut)}"
                 class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
             </div>
             <div>
@@ -5697,10 +6275,17 @@
             <input type="text" id="htAddress" value="${ht ? escapeHtml(ht.address || '') : ''}" placeholder="例如：福岡縣福岡市博多區博多站前2-2-11"
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
           </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">Google Maps 連結</label>
-            <input type="url" id="htMap" value="${ht ? escapeHtml(ht.mapUrl || '') : ''}" placeholder="https://maps.google.com/..."
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">Google Maps 連結</label>
+              <input type="url" id="htMap" value="${ht ? escapeHtml(ht.mapUrl || '') : ''}" placeholder="https://maps.google.com/..."
+                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+            </div>
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">官網／訂房網頁</label>
+              <input type="url" id="htWebUrl" value="${ht ? escapeHtml(ht.webUrl || '') : ''}" placeholder="https://..."
+                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+            </div>
           </div>
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">備註</label>
@@ -5712,10 +6297,13 @@
           </button>
         </form>
       `);
+
+      bindStartEndDateConstraints('htIn', 'htOut', trip);
     }
 
-    function saveHotel(e, hotelId) {
+    function saveHotel(e) {
       e.preventDefault();
+      const hotelId = e.currentTarget?.dataset?.hotelId || '';
       const trip = getActiveTrip();
       const checkInDate = document.getElementById('htIn').value;
       const checkOutDate = document.getElementById('htOut').value;
@@ -5733,7 +6321,6 @@
         return;
       }
 
-      const existing = hotelId ? trip.hotels.find(h => h.id === hotelId) : null;
       const payload = {
         id: hotelId || ('ht_' + Date.now()),
         name: document.getElementById('htName').value.trim(),
@@ -5744,7 +6331,8 @@
         bookingCode: document.getElementById('htCode').value.trim(),
         address: document.getElementById('htAddress').value.trim(),
         mapUrl: document.getElementById('htMap').value.trim(),
-        note: (document.getElementById('htNote')?.value || '').trim() || (existing?.note || '')
+        webUrl: (document.getElementById('htWebUrl')?.value || '').trim(),
+        note: (document.getElementById('htNote')?.value || '').trim()
       };
       if (!payload.name) return;
 
@@ -5791,7 +6379,7 @@
           <h3 class="text-sm font-semibold text-[#3A3734]">${tb ? '編輯車次與巴士預約' : '新增車次與巴士預約'}</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="saveTransitBooking(event, '${transitId || ''}')" class="space-y-3 text-xs max-h-[75vh] overflow-y-auto pr-0.5">
+        <form data-transit-id="${escapeHtml(transitId || '')}" onsubmit="saveTransitBooking(event)" class="space-y-3 text-xs max-h-[75vh] overflow-y-auto pr-0.5">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">票券／路線名稱 *</label>
             <input type="text" id="tbName" required value="${tb ? escapeHtml(tb.name) : ''}" placeholder="例如：九州新幹線 / 高速巴士 / 由布院之森"
@@ -5800,7 +6388,7 @@
           <div class="grid grid-cols-3 gap-2">
             <div>
               <label class="block font-medium text-[#7D766D] mb-1">搭乘日期 *</label>
-              <input type="date" id="tbDate" required value="${escapeHtml(defaultDate)}"
+              <input type="date" id="tbDate" required ${getTripDateBoundsAttr(trip, defaultDate)} value="${escapeHtml(defaultDate)}"
                 class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2 py-2">
             </div>
             <div>
@@ -5855,6 +6443,11 @@
             </div>
           </div>
           <div>
+            <label class="block font-medium text-[#7D766D] mb-1">相關網頁（訂票網／時刻表）</label>
+            <input type="url" id="tbWebUrl" value="${tb ? escapeHtml(tb.webUrl || '') : ''}" placeholder="https://..."
+              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+          </div>
+          <div>
             <label class="block font-medium text-[#7D766D] mb-1">備註</label>
             <input type="text" id="tbNote" value="${tb ? escapeHtml(tb.note || '') : ''}" placeholder="取票機位置、月台或乘車提醒..."
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
@@ -5865,6 +6458,7 @@
         </form>
       `);
     }
+    
 
     function handleTransitImageFileChange(e) {
       const file = e.target.files && e.target.files[0];
@@ -5893,8 +6487,9 @@
       if (boxEl) boxEl.classList.add('hidden');
     }
 
-    function saveTransitBooking(e, transitId) {
-      e.preventDefault();
+    function saveTransitBooking(e) {
+    e.preventDefault();
+      const transitId = e.currentTarget?.dataset?.transitId || '';
       const trip = getActiveTrip();
       trip.transitBookings = trip.transitBookings || [];
 
@@ -5920,6 +6515,7 @@
         arrStation: document.getElementById('tbArrStation').value.trim(),
         seatInfo: document.getElementById('tbSeat').value.trim(),
         bookingCode: document.getElementById('tbCode').value.trim(),
+        webUrl: (document.getElementById('tbWebUrl')?.value || '').trim(),
         imageUrl: document.getElementById('tbImageData')?.value || '',
         note: document.getElementById('tbNote').value.trim()
       };
@@ -6132,33 +6728,46 @@
       renderMainContent(true);
     }
 
-    function openShopModal() {
+    function openShopModal(shopId = null) {
       const trip = getActiveTrip();
+      const isNextBuy = shopViewMode === 'nextbuy';
+      const existing = shopId
+        ? (isNextBuy
+            ? (appState.masterShoppingVault || []).find(m => m.id === shopId)
+            : (trip.shoppingList || []).find(s => s.id === shopId))
+        : null;
+
       const todayStr = getLocalTodayStr();
       const matchedDay = (trip.days || []).find(d => d.date === todayStr);
-      const defaultDueDate = matchedDay ? matchedDay.date : (trip.startDate || '');
+      const defaultDueDate = existing?.dueDate || (matchedDay ? matchedDay.date : (trip.startDate || ''));
 
       const dayOptions = (trip.days || []).map((d, idx) =>
         `<option value="${escapeHtml(d.date)}" ${d.date === defaultDueDate ? 'selected' : ''}>Day ${idx + 1} · ${formatShortDate(d.date)} (${getWeekdayStr(d.date)})</option>`
       ).join('');
 
+      const defaultName = existing?.name || '';
+      const defaultLoc = existing ? (existing.location === '不限地點' ? '' : (existing.location || existing.defaultLocation || '')) : '';
+      const defaultNote = existing?.note || '';
+
       openModal(`
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-semibold text-[#3A3734]">${shopViewMode === 'nextbuy' ? '新增至「購物靈感」總庫' : '新增本趟購物項目'}</h3>
+          <h3 class="text-sm font-semibold text-[#3A3734]">
+            ${existing ? (isNextBuy ? '編輯「購物靈感」項目' : '編輯本趟購物項目') : (isNextBuy ? '新增至「購物靈感」總庫' : '新增本趟購物項目')}
+          </h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="saveShopItem(event)" class="space-y-3 text-xs">
+        <form data-shop-id="${escapeHtml(shopId || '')}" data-shop-mode="${escapeHtml(shopViewMode)}" onsubmit="saveShopItem(event)" class="space-y-3 text-xs">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">商品名稱 *</label>
-            <input type="text" id="shName" required placeholder="例如：合利他命 EX Plus / 無印良品收納袋"
+            <input type="text" id="shName" required value="${escapeHtml(defaultName)}" placeholder="例如：合利他命 EX Plus / 無印良品收納袋"
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
           </div>
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">預設購買地點</label>
-            <input type="text" id="shLoc" placeholder="例如：藥妝店 / 博多 AMU"
+            <input type="text" id="shLoc" value="${escapeHtml(defaultLoc)}" placeholder="例如：藥妝店 / 博多 AMU"
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
           </div>
-          ${shopViewMode !== 'nextbuy' ? `
+          ${!isNextBuy ? `
             <div>
               <label class="block font-medium text-[#7D766D] mb-1">預計購買日（選填，可排入當天行程）</label>
               <select id="shDueDate" class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium text-[#3A3734]">
@@ -6169,10 +6778,10 @@
           ` : ''}
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">備註</label>
-            <input type="text" id="shNote" placeholder="規格、數量或幫誰買..."
+            <input type="text" id="shNote" value="${escapeHtml(defaultNote)}" placeholder="規格、數量或幫誰買..."
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
           </div>
-          ${shopViewMode !== 'nextbuy' ? `
+          ${!isNextBuy && !existing ? `
             <label class="flex items-center gap-2 bg-[#EFECE6] p-2.5 rounded-xl cursor-pointer">
               <input type="checkbox" id="shSaveVault" class="w-4 h-4 accent-[#8C7A6B]">
               <span class="font-medium text-[#3A3734]">同時存入「購物靈感」常駐總庫</span>
@@ -6185,6 +6794,9 @@
 
     function saveShopItem(e) {
       e.preventDefault();
+      const form = e.currentTarget;
+      const shopId = form?.dataset?.shopId || '';
+      const mode = form?.dataset?.shopMode || shopViewMode;
       const trip = getActiveTrip();
       const name = document.getElementById('shName').value.trim();
       const loc = document.getElementById('shLoc').value.trim();
@@ -6192,42 +6804,70 @@
       const note = document.getElementById('shNote').value.trim();
       if (!name) return;
 
-      if (shopViewMode === 'nextbuy') {
-        appState.masterShoppingVault.unshift({
-          id: 'ms_' + Date.now(),
-          name,
-          defaultLocation: loc,
-          note,
-          lastBoughtInfo: ''
-        });
-      } else {
-        const saveVault = document.getElementById('shSaveVault')?.checked || false;
-        let masterId = '';
-        if (saveVault) {
-          masterId = 'ms_' + Date.now();
+      if (mode === 'nextbuy') {
+        if (!Array.isArray(appState.masterShoppingVault)) appState.masterShoppingVault = [];
+        if (shopId) {
+          const idx = appState.masterShoppingVault.findIndex(m => m.id === shopId);
+          if (idx !== -1) {
+            appState.masterShoppingVault[idx] = {
+              ...appState.masterShoppingVault[idx],
+              name,
+              defaultLocation: loc,
+              note
+            };
+          }
+        } else {
           appState.masterShoppingVault.unshift({
-            id: masterId,
+            id: 'ms_' + Date.now(),
             name,
             defaultLocation: loc,
             note,
             lastBoughtInfo: ''
           });
         }
-        trip.shoppingList.unshift({
-          id: 'sh_' + Date.now(),
-          masterId,
-          name,
-          location: loc || '不限地點',
-          dueDate,
-          note,
-          bought: false
-        });
+      } else {
+        if (!Array.isArray(trip.shoppingList)) trip.shoppingList = [];
+        if (shopId) {
+          const idx = trip.shoppingList.findIndex(s => s.id === shopId);
+          if (idx !== -1) {
+            trip.shoppingList[idx] = {
+              ...trip.shoppingList[idx],
+              name,
+              location: loc || '不限地點',
+              dueDate,
+              note
+            };
+          }
+        } else {
+          const saveVault = document.getElementById('shSaveVault')?.checked || false;
+          let masterId = '';
+          if (saveVault) {
+            masterId = 'ms_' + Date.now();
+            if (!Array.isArray(appState.masterShoppingVault)) appState.masterShoppingVault = [];
+            appState.masterShoppingVault.unshift({
+              id: masterId,
+              name,
+              defaultLocation: loc,
+              note,
+              lastBoughtInfo: ''
+            });
+          }
+          trip.shoppingList.unshift({
+            id: 'sh_' + Date.now(),
+            masterId,
+            name,
+            location: loc || '不限地點',
+            dueDate,
+            note,
+            bought: false
+          });
+        }
       }
 
       saveState();
       closeModal();
       renderMainContent(true);
-      showToast('已新增購物項目');
+      showToast(shopId ? '已更新購物項目' : '已新增購物項目');
     }
 
     function toggleShopItem(itemId) {
@@ -6356,47 +6996,66 @@
       renderMainContent(true);
     }
 
-    function openCandidateModal(targetPool) {
+    function openCandidateModal(targetPool, candId = null) {
+      const trip = getActiveTrip();
+      const pool = targetPool || candidateViewMode || 'trip';
+      const existing = candId
+        ? (pool === 'vault'
+            ? (appState.candidateVault || []).find(c => c.id === candId)
+            : (trip.candidateEvents || []).find(c => c.id === candId))
+        : null;
+
+      const catVal = existing?.category || '美食';
+
       openModal(`
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-semibold text-[#3A3734]">${targetPool === 'vault' ? '新增至跨旅途候選庫' : '新增本趟候選行程'}</h3>
+          <h3 class="text-sm font-semibold text-[#3A3734]">
+            ${existing ? (pool === 'vault' ? '編輯跨旅途候選行程' : '編輯本趟候選行程') : (pool === 'vault' ? '新增至跨旅途候選庫' : '新增本趟候選行程')}
+          </h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="saveCandidate(event, '${targetPool}')" class="space-y-3 text-xs">
+        <form data-target-pool="${escapeHtml(pool)}" data-cand-id="${escapeHtml(candId || '')}" onsubmit="saveCandidate(event)" class="space-y-3 text-xs">
           <div class="grid grid-cols-3 gap-2">
             <div>
               <label class="block font-medium text-[#7D766D] mb-1">分類</label>
               <select id="cdCat" class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
-                <option value="美食">美食</option>
-                <option value="購物">購物</option>
-                <option value="行程">行程</option>
-                <option value="備用">備用</option>
+                <option value="美食" ${catVal === '美食' ? 'selected' : ''}>美食</option>
+                <option value="購物" ${catVal === '購物' ? 'selected' : ''}>購物</option>
+                <option value="行程" ${catVal === '行程' ? 'selected' : ''}>行程</option>
+                <option value="備用" ${catVal === '備用' ? 'selected' : ''}>備用</option>
               </select>
             </div>
             <div class="col-span-2">
               <label class="block font-medium text-[#7D766D] mb-1">店名／景點名稱 *</label>
-              <input type="text" id="cdName" required placeholder="例如：某間人氣拉麵店"
+              <input type="text" id="cdName" required value="${existing ? escapeHtml(existing.name) : ''}" placeholder="例如：某間人氣拉麵店"
                 class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
             </div>
           </div>
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">區域／地點</label>
-            <input type="text" id="cdLoc" placeholder="例如：博多站周邊 / 天神"
+            <input type="text" id="cdLoc" value="${existing ? escapeHtml(existing.location || '') : ''}" placeholder="例如：博多站周邊 / 天神"
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
           </div>
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">營業時間</label>
-            <input type="text" id="cdHours" placeholder="例如：11:00 – 21:00"
+            <input type="text" id="cdHours" value="${existing ? escapeHtml(existing.hours || '') : ''}" placeholder="例如：11:00 – 21:00"
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
           </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">Google Maps 連結</label>
-            <input type="url" id="cdMap" placeholder="https://maps.google.com/..."
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">Google Maps 連結</label>
+              <input type="url" id="cdMap" value="${existing ? escapeHtml(existing.mapUrl || '') : ''}" placeholder="https://maps.google.com/..."
+                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+            </div>
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">相關網頁（食記／官網）</label>
+              <input type="url" id="cdWebUrl" value="${existing ? escapeHtml(existing.webUrl || '') : ''}" placeholder="https://..."
+                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+            </div>
           </div>
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">備註</label>
-            <input type="text" id="cdNote" placeholder="推薦菜色、雨天備案或排隊提醒..."
+            <input type="text" id="cdNote" value="${existing ? escapeHtml(existing.note || '') : ''}" placeholder="推薦菜色、雨天備案或排隊提醒..."
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
           </div>
           <button type="submit" class="w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">儲存候選</button>
@@ -6404,29 +7063,46 @@
       `);
     }
 
-    function saveCandidate(e, targetPool) {
+    function saveCandidate(e) {
       e.preventDefault();
+      const form = e.currentTarget;
+      const targetPool = form?.dataset?.targetPool || candidateViewMode || 'trip';
+      const candId = form?.dataset?.candId || '';
       const trip = getActiveTrip();
-      const item = {
-        id: 'cd_' + Date.now(),
+
+      const payload = {
         category: document.getElementById('cdCat').value,
         name: document.getElementById('cdName').value.trim(),
         location: document.getElementById('cdLoc').value.trim(),
         hours: document.getElementById('cdHours').value.trim(),
         mapUrl: document.getElementById('cdMap').value.trim(),
+        webUrl: (document.getElementById('cdWebUrl')?.value || '').trim(),
         note: document.getElementById('cdNote').value.trim()
       };
-      if (!item.name) return;
+      if (!payload.name) return;
 
       if (targetPool === 'vault') {
-        appState.candidateVault.unshift(item);
+        if (!Array.isArray(appState.candidateVault)) appState.candidateVault = [];
+        if (candId) {
+          const idx = appState.candidateVault.findIndex(c => c.id === candId);
+          if (idx !== -1) appState.candidateVault[idx] = { ...appState.candidateVault[idx], ...payload };
+        } else {
+          appState.candidateVault.unshift({ id: 'cv_' + Date.now(), ...payload });
+        }
       } else {
-        trip.candidateEvents.unshift(item);
+        if (!Array.isArray(trip.candidateEvents)) trip.candidateEvents = [];
+        if (candId) {
+          const idx = trip.candidateEvents.findIndex(c => c.id === candId);
+          if (idx !== -1) trip.candidateEvents[idx] = { ...trip.candidateEvents[idx], ...payload };
+        } else {
+          trip.candidateEvents.unshift({ id: 'cd_' + Date.now(), ...payload });
+        }
       }
+
       saveState();
       closeModal();
       renderMainContent(true);
-      showToast('已加入候選行程');
+      showToast(candId ? '已更新候選行程' : '已加入候選行程');
     }
 
     function deleteCandidate(pool, candId) {
@@ -6524,10 +7200,12 @@
         id: 'ev_tr_' + Date.now(),
         time: time || '',
         title: cand.name,
+        groupName: cand.groupName || '',
         type: typeMap[cand.category] || 'spot',
         hours: cand.hours || '',
         address: cand.location || '',
         mapUrl: cand.mapUrl || '',
+        webUrl: cand.webUrl || '',
         note: cand.note || '',
         shopExpanded: false,
         shoppingItems: []
@@ -6548,13 +7226,6 @@
       showToast(`已將「${cand.name}」排入 Day ${dayIdx + 1}`);
     }
 
-    function updatePostTripSummary(val) {
-      const trip = getActiveTrip();
-      trip.postTripSummary = val;
-      saveState();
-      const pre = document.getElementById('tripTextExportPreview');
-      if (pre) pre.textContent = buildTripPlainText(trip);
-    }
 
     function buildTripPlainText(trip) {
       const lines = [
@@ -6727,7 +7398,7 @@
         appState.cloudSettings.lastSyncedAt = new Date().toLocaleString('zh-TW', { hour12: false });
         saveState();
         closeModal();
-        showToast('已送出雲端同步請求');
+        showToast('已送出雲端同步請求（no-cors 模式無法確認回應狀態）');
       } catch (err) {
         showToast('雲端推送失敗，請檢查網址或網路');
       }
