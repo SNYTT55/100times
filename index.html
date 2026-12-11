@@ -6644,7 +6644,7 @@
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block font-medium text-[#7D766D] mb-1">預報氣溫</label>
-              <input type="text" id="dwTemp" value="${escapeHtml(day.temp || '')}" placeholder="例如：11°C - 18°C"
+              <input type="text" id="dwTemp" value="${escapeHtml(day.temp || '')}" placeholder="11°C - 18°C"
                 class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
             </div>
             <div>
@@ -6654,13 +6654,13 @@
             </div>
           </div>
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">實際體感</label>
-            <input type="text" id="dwFeel" value="${escapeHtml(day.actualFeel || '')}" placeholder="例如：下午偏熱了、晚上有點涼（換刷毛）"
+            <label class="block font-medium text-[#7D766D] mb-1">穿搭筆記</label>
+            <input type="text" id="dwLayer" value="${escapeHtml(day.layeringNote || '')}" placeholder="一件短袖+沒刷毛外套+白牛仔褲"
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
           </div>
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">穿搭增減筆記</label>
-            <input type="text" id="dwLayer" value="${escapeHtml(day.layeringNote || '')}" placeholder="例如：一件短袖+沒刷毛外套+白牛仔褲"
+            <label class="block font-medium text-[#7D766D] mb-1">實際體感</label>
+            <input type="text" id="dwFeel" value="${escapeHtml(day.actualFeel || '')}" placeholder="下午偏熱了、晚上有點涼（換刷毛）"
               class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
           </div>
           <button type="submit" class="w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">
