@@ -3329,17 +3329,24 @@
               <div class="muji-card p-3.5 space-y-2">
                 <div class="flex items-center justify-between gap-1.5">
                   <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-                    <span class="text-[10px] font-medium bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md">住宿 #${idx + 1}</span>
-                    ${roomBadgeText ? `
-                      <button type="button" ${!locked ? `onclick="openQuickHotelRoomModal('${ht.id}')"` : ''}
-                        class="inline-flex items-center gap-1 text-[11px] font-bold bg-[#E9EFEA] text-[#5E7867] border border-[#5E7867]/30 px-2 py-0.5 rounded-md ${!locked ? 'cursor-pointer hover:bg-[#DCE6DF]' : ''}">
-                        <i class="fa-solid fa-door-open text-[10px]"></i>
-                        <span>${escapeHtml(roomBadgeText)}</span>
-                      </button>
-                    ` : (!locked ? `
+                    <span class="inline-flex items-center text-[10px] font-medium bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md">飯店 #${idx + 1}</span>
+                    ${roomBadgeText ? (
+                      !locked ? `
+                        <button type="button" onclick="openQuickHotelRoomModal('${ht.id}')" title="點擊修改房號"
+                          class="inline-flex items-center gap-1 text-[10px] font-bold bg-[#E9EFEA] hover:bg-[#DCE6DF] text-[#5E7867] border border-[#5E7867]/30 px-2 py-0.5 rounded-md cursor-pointer transition-colors">
+                          <i class="fa-solid fa-key text-[9px]"></i>
+                          <span>${escapeHtml(roomBadgeText)}</span>
+                        </button>
+                      ` : `
+                        <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-[#E9EFEA] text-[#5E7867] border border-[#5E7867]/30 px-2 py-0.5 rounded-md">
+                          <i class="fa-solid fa-key text-[9px]"></i>
+                          <span>${escapeHtml(roomBadgeText)}</span>
+                        </span>
+                      `
+                    ) : (!locked ? `
                       <button type="button" onclick="openQuickHotelRoomModal('${ht.id}')"
-                        class="inline-flex items-center gap-1 text-[10px] font-medium bg-[#F7F6F2] hover:bg-[#EFECE6] text-[#7D766D] border border-[#EAE6DF] px-2 py-0.5 rounded-md cursor-pointer">
-                        <i class="fa-solid fa-door-closed text-[9px]"></i>
+                        class="inline-flex items-center gap-1 text-[10px] font-medium bg-[#F7F6F2] hover:bg-[#EFECE6] text-[#7D766D] border border-[#EAE6DF] px-2 py-0.5 rounded-md cursor-pointer transition-colors">
+                        <i class="fa-solid fa-key text-[9px] opacity-70"></i>
                         <span>登記房號</span>
                       </button>
                     ` : '')}
@@ -3918,8 +3925,9 @@
               ${hotelInfo.hotel ? `
                 <span class="font-semibold text-[#3A3734] truncate">${escapeHtml(hotelInfo.hotel.name)}</span>
                 ${activeRoomText ? `
-                  <span class="text-[10px] font-bold bg-[#E9EFEA] text-[#5E7867] px-1.5 py-0.5 rounded shrink-0">
-                    🚪 ${escapeHtml(activeRoomText)}
+                  <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-[#E9EFEA] text-[#5E7867] px-1.5 py-0.5 rounded shrink-0">
+                    <i class="fa-solid fa-key text-[9px]"></i>
+                    <span>${escapeHtml(activeRoomText)}</span>
                   </span>
                 ` : ''}
               ` : `
@@ -4093,7 +4101,7 @@
               ${ev.autoHotelId && !locked ? `
                 <button type="button" onclick="openQuickHotelRoomModal('${ev.autoHotelId}')"
                   class="text-[11px] text-[#5E7867] hover:underline font-semibold inline-flex items-center gap-1 cursor-pointer">
-                  🚪 ${ev.hotelRoomNumber ? '修改房號' : '填房號'}
+                  <i class="fa-solid fa-key"></i> ${ev.hotelRoomNumber ? '修改房號' : '填房號'}
                 </button>
               ` : ''}
               <button type="button" onclick="openCopyItemToOtherTripModal('event', ${dayIdx}, '${ev.id}')"
@@ -6498,9 +6506,9 @@
                 class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
             </div>
             <div>
-              <label class="block font-medium text-[#5E7867] mb-1">🚪 房號（可現場再填）</label>
+              <label class="block font-medium text-[#7D766D] mb-1"><i class="fa-solid fa-key mr-1"></i>房號（可現場再填）</label>
               <input type="text" id="htRoomNumber" value="${ht ? escapeHtml(ht.roomNumber || '') : ''}" placeholder="例如：1205"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-semibold">
+                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
             </div>
           </div>
           <div>
