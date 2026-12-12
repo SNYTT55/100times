@@ -6455,7 +6455,7 @@
               <option value="">未指定退稅公司</option>
               ${companies.map(c => `
                 <option value="${escapeAttr(c.id)}" ${initCompanyId === c.id ? 'selected' : ''}>
-                  ${escapeHtml(c.name)}${c.method ? `（${escapeHtml(c.note)}）` : ''}
+                  ${escapeHtml(c.name)}${c.note ? `（${escapeHtml(c.note)}）` : ''}
                 </option>
               `).join('')}
             </select>
@@ -6613,8 +6613,6 @@
     }
 
     function recalcTotalFromParts() {
-      const rateRaw = document.getElementById('trRateGroup')?.dataset.rate;
-      if (rateRaw === 'mixed') return;
       const net = Number(document.getElementById('trNetInput')?.value) || 0;
       const tax = Number(document.getElementById('trTaxInput')?.value) || 0;
       const totalEl = document.getElementById('trTotalInput');
@@ -6783,6 +6781,8 @@
       copy.name = `${trip.name}（複製）`;
       copy.isLocked = false;
       copy.postTripSummary = '';
+      copy.postTripSummary = '';
+      copy.taxRefunds = [];
       copy.taxSettlements = {};
 
       if (Array.isArray(copy.shoppingList)) {
