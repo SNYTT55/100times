@@ -151,8 +151,8 @@
             class="muji-btn bg-[#8C7A6B] text-white px-2.5 py-1.5 text-xs font-medium flex items-center gap-1">
             <i class="fa-solid fa-plus text-[10px]"></i> 新旅程
           </button>
-          <button type="button" id="headerQuickShopBtn" onclick="openQuickTripShopModal()" title="旅途中快速記待買／補貨" aria-label="旅途中快速記待買／補貨"
-            class="hidden muji-btn bg-white border border-[#EAE6DF] text-[#5E7867] hover:text-[#3A3734] px-2.5 py-1.5 text-xs flex items-center gap-1">
+          <button type="button" onclick="openTaxRefundModal('${day.date}')"
+            class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-lg border border-[#EAE6DF] bg-white hover:border-[#5E7867] text-[#5E7867] text-[11px] font-medium leading-none cursor-pointer transition-colors">
             <i class="fa-solid fa-basket-shopping"></i>
           </button>
           <button type="button" onclick="openSyncModal()" title="備份與雲端設定" aria-label="備份與雲端設定"
@@ -4161,11 +4161,6 @@
                 <button type="button" onclick="openDraftPasteModal(${selectedDayIndex})"
                   class="inline-flex items-center justify-center h-7 px-2.5 rounded-lg border border-[#EAE6DF] bg-white hover:border-[#8C7A6B] text-[#3A3734] text-[11px] font-medium leading-none cursor-pointer transition-colors">
                   貼上草稿
-                </button>
-                <button type="button" onclick="openTaxRefundModal('${day.date}')"
-                  class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-lg border border-[#EAE6DF] bg-white hover:border-[#5E7867] text-[#5E7867] text-[11px] font-medium leading-none cursor-pointer transition-colors">
-                  <i class="fa-solid fa-receipt text-[9px]"></i>
-                  <span>記退稅</span>
                 </button>
                 <button type="button" onclick="openEventModal(${selectedDayIndex})"
                   class="inline-flex items-center justify-center gap-1 h-7 px-3 rounded-lg bg-[#8C7A6B] hover:bg-[#7A695B] text-white text-[11px] font-medium leading-none cursor-pointer transition-colors">
