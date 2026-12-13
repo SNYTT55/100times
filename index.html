@@ -11,10 +11,41 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <style>
+    :root {
+      --muji-bg: #F7F6F2;
+      --muji-card: #FFFFFF;
+      --muji-subtle: #EFECE6;
+      --muji-border: #EAE6DF;
+      --muji-text: #3A3734;
+      --muji-muted: #7D766D;
+      --muji-accent: #8C7A6B;
+      --muji-sage: #5E7867;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      background-color: #E6E2DA;
+      color: var(--muji-text);
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+    }
+
     @media (max-width: 639px) {
-      .app-shell input,
-      .app-shell select,
-      .app-shell textarea {
+      .app-shell {
+        width: 100%;
+        height: 100dvh;
+      }
+
+      /* 同時涵蓋主畫面與 body 底下的動態彈窗表單 */
+      input,
+      select,
+      textarea {
         font-size: 12px !important;
       }
     }
@@ -32,16 +63,10 @@
       }
     }
 
-    @media (max-width: 639px) {
-      .app-shell {
-        width: 100%;
-        height: 100dvh;
-      }
-    }
-
-    .app-shell input[type="date"],
-    .app-shell input[type="time"],
-    .app-shell input[type="datetime-local"] {
+    /* 1. 只針對日期與時間輸入框修正 iOS 偏上與防爆框（不動到頂部導覽列按鈕） */
+    input[type="date"],
+    input[type="time"],
+    input[type="datetime-local"] {
       display: block;
       width: 100%;
       max-width: 100%;
@@ -49,6 +74,52 @@
       box-sizing: border-box;
       -webkit-appearance: none;
       appearance: none;
+      line-height: normal !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      vertical-align: middle;
+    }
+
+    input[type="date"]::-webkit-date-and-time-value,
+    input[type="time"]::-webkit-date-and-time-value,
+    input[type="datetime-local"]::-webkit-date-and-time-value {
+      display: flex;
+      align-items: center;
+      text-align: left;
+      min-height: 100%;
+    }
+
+    /* 2. 下拉選單：不強制 width: 100%（避免在 flex 頂部列把「回到總覽」按鈕擠扁），且排除沒有固定高度的頂部選單 */
+    select.h-8,
+    select.h-9,
+    select.h-10,
+    #taxRefundModal select {
+      -webkit-appearance: none;
+      appearance: none;
+      line-height: normal !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      vertical-align: middle;
+    }
+
+    select.h-8:not([data-b-rate]),
+    select.h-9:not([data-b-rate]),
+    select.h-10:not([data-b-rate]),
+    #taxRefundModal select:not([data-b-rate]) {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%238C7A6B'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.5rem center;
+      background-size: 0.9rem 0.9rem;
+      padding-right: 1.75rem !important;
+    }
+
+    /* 補上無印風大地色系右側下拉小箭頭（排除一次多筆退稅的窄版稅率選單） */
+    select:not([data-b-rate]) {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%238C7A6B'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.5rem center;
+      background-size: 0.9rem 0.9rem;
+      padding-right: 1.75rem !important;
     }
 
     .app-shell .grid > *,
@@ -58,29 +129,6 @@
 
     .whitespace-pre-line {
       white-space: pre-line;
-    }
-
-    :root {
-      --muji-bg: #F7F6F2;
-      --muji-card: #FFFFFF;
-      --muji-subtle: #EFECE6;
-      --muji-border: #EAE6DF;
-      --muji-text: #3A3734;
-      --muji-muted: #7D766D;
-      --muji-accent: #8C7A6B;
-      --muji-sage: #5E7867;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
-      background-color: #E6E2DA;
-      color: var(--muji-text);
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-      -webkit-font-smoothing: antialiased;
     }
 
     .muji-canvas {
@@ -2630,9 +2678,6 @@
           badgeCls: 'bg-[#EFECE6] text-[#7D766D]',
           advice: '輸入預計最低溫，或至「氣溫預設」填入氣溫，系統將自動套用個人耐寒穿搭法則。',
           suggestedItems: [
-            '有口袋的褲子（方便放小物、票券與零錢）',
-            '百搭神褲（廢褲，整趟高重複穿搭）',
-            '鞋子 × 2 雙（應對雨天弄濕或替換）',
             '雨傘 & 防潑水包包'
           ]
         };
@@ -2647,9 +2692,6 @@
             '帽子',
             '墨鏡',
             '防曬外套',
-            '有口袋的褲子',
-            '百搭神褲（廢褲）',
-            '鞋子 × 2 雙 & 雨傘 & 防潑水包包'
           ]
         };
       }
@@ -2660,9 +2702,6 @@
           advice: '帶一件薄外套即可，室內冷氣或微涼時穿脫方便。',
           suggestedItems: [
             '薄外套',
-            '有口袋的褲子',
-            '百搭神褲（廢褲）',
-            '鞋子 × 2 雙 & 雨傘 & 防潑水包包'
           ]
         };
       }
@@ -2673,9 +2712,6 @@
           advice: '輕便防風外套即可。',
           suggestedItems: [
             '輕便防風外套',
-            '有口袋的褲子',
-            '百搭神褲（廢褲）',
-            '鞋子 × 2 雙 & 雨傘 & 防潑水包包'
           ]
         };
       }
@@ -2686,9 +2722,6 @@
           advice: '外套或上衣需有「刷毛」內裡。',
           suggestedItems: [
             '刷毛內裡外套或上衣',
-            '有口袋的褲子',
-            '百搭神褲（廢褲）',
-            '鞋子 × 2 雙 & 雨傘 & 防潑水包包'
           ]
         };
       }
@@ -2699,9 +2732,6 @@
           advice: '薄款衣物但至少要有刷毛。',
           suggestedItems: [
             '薄款但至少要有刷毛的衣物',
-            '有口袋的褲子',
-            '百搭神褲（廢褲）',
-            '鞋子 × 2 雙 & 雨傘 & 防潑水包包'
           ]
         };
       }
@@ -2713,8 +2743,6 @@
           '長袖上衣',
           '擋風保暖外套',
           '擋風保暖長褲',
-          '百搭神褲（廢褲）',
-          '鞋子 × 2 雙 & 雨傘 & 防潑水包包'
         ]
       };
     }
@@ -2788,7 +2816,7 @@
       if (dMinus3) {
         items.push({
           id: `pr_base_${now}_1`,
-          text: `【${formatShortDate(dMinus3)} 網購死線】出發前 3 天決定日本網購並下單寄至飯店`,
+          text: `【${formatShortDate(dMinus3)} 網購DDL】決定日本網購並下單寄至飯店`,
           done: false,
           expanded: false,
           subItems: []
@@ -2797,7 +2825,7 @@
       if (dMinus1) {
         items.push({
           id: `pr_base_${now}_2`,
-          text: `【${formatShortDate(dMinus1)} 切卡權益】出發前 1 天將信用卡切換為「旅行／海外回饋方案」`,
+          text: `【${formatShortDate(dMinus1)} 切信用卡】將信用卡切換為「旅行／海外回饋方案」`,
           done: false,
           expanded: false,
           subItems: []
@@ -2805,11 +2833,8 @@
       }
 
       const fixedBaseline = [
-        '網卡 / eSIM（實測整趟約 10GB 即可，免買吃到飽）',
+        '網卡 / eSIM（一天至少要1G，免買吃到飽）',
         '可放卡片的手機支架（兼顧交通卡／房卡收納）',
-        '有口袋的褲子（放小物、票券、零錢）',
-        '百搭神褲（廢褲，整趟高重複穿搭）',
-        '鞋子 × 2 雙（應對雨天弄濕或替換）',
         '雨傘 & 防潑水包包（雨天防護）',
       ];
 
@@ -2990,7 +3015,7 @@
                 <span class="text-xs font-bold text-[#3A3734] tabular-nums">建議 ¥${recommendedJpy.toLocaleString()}</span>
               </div>
               <div class="text-[11px] text-[#7D766D] leading-relaxed">
-                ¥15,000 × ${tripDaysCount} 天（¥${baseJpy.toLocaleString()}）＋偵測 <strong class="text-[#3A3734]">${shrineStats.count} 間神社/寺</strong>（× ¥5,000 = ¥${shrineJpy.toLocaleString()}）
+                ¥15,000×${tripDaysCount} （¥${baseJpy.toLocaleString()}＋偵測 <strong class="text-[#3A3734]">${shrineStats.count} 間神社</strong>（× ¥5,000 = ¥${shrineJpy.toLocaleString()}）
               </div>
               ${shrineStats.names.length > 0 ? `
                 <div class="text-[10px] text-[#5E7867] truncate">
@@ -5587,12 +5612,35 @@
       const boughtCount = (trip.shoppingList || []).filter(i => i.bought).length;
 
       const taxList = ensureTripTaxRefunds(trip);
-      const checkedTaxList = taxList.filter(r => r.completed);
       const uncheckedTaxList = taxList.filter(r => !r.completed);
       const totalTaxSum = taxList.reduce((sum, r) => sum + (Number(r.taxAmount) || 0), 0);
-      const checkedTaxSum = checkedTaxList.reduce((sum, r) => sum + (Number(r.taxAmount) || 0), 0);
       const uncheckedTaxSum = uncheckedTaxList.reduce((sum, r) => sum + (Number(r.taxAmount) || 0), 0);
-      const totalSpendSum = taxList.reduce((sum, r) => sum + (Number(r.totalAmount) || 0), 0);
+
+      // 依目前存在的退稅明細分組，加總各組已填寫的「實際退稅」與對應「預估應退」
+      const settlements = ensureTripTaxSettlements(trip);
+      const activeGroupSums = new Map();
+      taxList.forEach(item => {
+        const gKey = getTaxItemGroupKey(trip, item);
+        activeGroupSums.set(gKey, (activeGroupSums.get(gKey) || 0) + (Number(item.taxAmount) || 0));
+      });
+
+      let totalActualReceived = 0;
+      let settledEstimatedTax = 0;
+      let hasAnyActualReceived = false;
+
+      activeGroupSums.forEach((estSum, gKey) => {
+        const rawVal = settlements[gKey];
+        if (rawVal !== undefined && rawVal !== '' && !Number.isNaN(Number(rawVal))) {
+          totalActualReceived += Number(rawVal);
+          settledEstimatedTax += estSum;
+          hasAnyActualReceived = true;
+        }
+      });
+
+      const totalFeeAmount = hasAnyActualReceived ? (settledEstimatedTax - totalActualReceived) : 0;
+      const totalFeePct = (hasAnyActualReceived && settledEstimatedTax > 0)
+        ? Math.round((totalFeeAmount / settledEstimatedTax) * 100)
+        : null;
 
       container.innerHTML = `
         ${locked ? `
@@ -5622,7 +5670,7 @@
             class="w-full bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl p-3 text-xs leading-relaxed text-[#3A3734] disabled:opacity-75">${escapeHtml(trip.postTripSummary || '')}</textarea>
         </section>
 
-        <!-- 退稅紀錄：上方標題精簡，「退稅公司」放在展開明細內最下方靠右 -->
+        <!-- 退稅紀錄：三格焦點指標（預估應退 / 實際退稅 / 等待處理） -->
         <section class="muji-card p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <button type="button" onclick="togglePostTripTaxExpand()"
@@ -5631,15 +5679,6 @@
               <h2 class="text-sm font-semibold text-[#3A3734] truncate">
                 共${taxList.length}筆退稅資料 (${uncheckedTaxList.length}筆待完成)
               </h2>
-              ${taxList.length > 0 ? `
-                <span class="inline-flex items-center h-5 px-2 rounded-md border text-[11px] font-bold tabular-nums leading-none shrink-0 ${
-                  uncheckedTaxSum > 0
-                    ? 'bg-[#E9EFEA] border-[#5E7867]/30 text-[#5E7867]'
-                    : 'bg-[#EFECE6] border-[#EAE6DF] text-[#7D766D]'
-                }">
-                  ${uncheckedTaxSum > 0 ? `待退金額 ¥${uncheckedTaxSum.toLocaleString()}` : `已完成 ¥${checkedTaxSum.toLocaleString()}`}
-                </span>
-              ` : ''}
             </button>
 
             ${!locked ? `
@@ -5651,12 +5690,42 @@
             ` : ''}
           </div>
 
-          <div class="flex items-center justify-between gap-2 text-[11px] text-[#7D766D] tabular-nums px-0.5">
-            <span class="truncate">
-              消費 ¥${totalSpendSum.toLocaleString()} · 應退合計 ¥${totalTaxSum.toLocaleString()} · 已勾選 ¥${checkedTaxSum.toLocaleString()}
+          <!-- 三格數據小方塊 -->
+          <div class="grid grid-cols-3 gap-1.5 text-center tabular-nums">
+            <div class="bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
+              <div class="text-[10px] text-[#7D766D]">預估應退</div>
+              <div class="text-xs font-semibold text-[#3A3734] mt-0.5">¥${totalTaxSum.toLocaleString()}</div>
+            </div>
+
+            <div class="bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
+              <div class="text-[10px] text-[#7D766D]">實際退稅</div>
+              <div class="text-xs font-bold text-[#5E7867] mt-0.5">
+                ${hasAnyActualReceived ? `¥${totalActualReceived.toLocaleString()}` : '未填'}
+              </div>
+            </div>
+
+            <div class="${uncheckedTaxSum > 0
+              ? 'bg-[#FDF4F4] border-[#F3D5D5]'
+              : 'bg-[#F7F6F2] border-[#EAE6DF]'
+            } border rounded-lg px-2 py-1.5">
+              <div class="text-[10px] ${uncheckedTaxSum > 0 ? 'text-[#9C4646]' : 'text-[#7D766D]'}">等待處理</div>
+              <div class="text-xs font-bold mt-0.5 ${uncheckedTaxSum > 0 ? 'text-[#9C4646]' : 'text-[#7D766D]'}">
+                ¥${uncheckedTaxSum.toLocaleString()}
+              </div>
+            </div>
+          </div>
+
+          <!-- 手續費估算與明細開關 -->
+          <div class="flex items-center justify-between gap-2 text-[11px] px-0.5">
+            <span class="text-[#7D766D] tabular-nums truncate">
+              ${hasAnyActualReceived && totalFeePct !== null
+                ? `手續費損耗：約 <strong class="font-medium text-[#3A3734]">${totalFeePct}%</strong>（¥${totalFeeAmount.toLocaleString()}）`
+                : '勾選公司並填入實退後計算手續費'}
             </span>
-            <button type="button" onclick="togglePostTripTaxExpand()" class="text-[#8C7A6B] hover:underline cursor-pointer shrink-0">
-              ${postTripTaxExpanded ? '收合明細' : '展開明細'}
+            <button type="button" onclick="togglePostTripTaxExpand()"
+              class="inline-flex items-center gap-1 text-[#8C7A6B] hover:underline cursor-pointer shrink-0">
+              <span>${postTripTaxExpanded ? '收合明細' : '展開明細'}</span>
+              <i class="fa-solid ${postTripTaxExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px]"></i>
             </button>
           </div>
 
@@ -6073,7 +6142,7 @@
           const receivedNum = hasReceived ? Number(rawReceived) : 0;
           const feeNum = hasReceived ? (groupTaxSum - receivedNum) : 0;
           const feePct = (hasReceived && groupTaxSum > 0)
-            ? ((feeNum / groupTaxSum) * 100).toFixed(2)
+            ? String(Math.round((feeNum / groupTaxSum) * 100))
             : '';
 
           methodTaxSum += groupTaxSum;
@@ -6103,7 +6172,7 @@
 
         const methodFeeSum = methodHasAnyActual ? (methodTaxSum - methodActualSum) : 0;
         const methodFeePct = (methodHasAnyActual && methodTaxSum > 0)
-          ? ((methodFeeSum / methodTaxSum) * 100).toFixed(2)
+          ? String(Math.round((methodFeeSum / methodTaxSum) * 100))
           : '';
 
         return {
@@ -6129,10 +6198,8 @@
               退稅方式：${escapeHtml(mGroup.method)}
             </span>
             <div class="text-[11px] font-semibold text-[#3A3734] tabular-nums flex items-center gap-1.5 flex-wrap">
-              <span>預估金額：¥${mGroup.methodTaxSum.toLocaleString()}</span>
-              <span>·</span>
-              <span>實際退稅：${mGroup.methodHasAnyActual ? `¥${mGroup.methodActualSum.toLocaleString()}` : '未填'}</span>
-              <span>·</span>
+              <span>預估：¥${mGroup.methodTaxSum.toLocaleString()}</span>
+              <span>實退：${mGroup.methodHasAnyActual ? `¥${mGroup.methodActualSum.toLocaleString()}` : '未填'}</span>
               <span class="${mGroup.methodHasAnyActual && mGroup.methodFeeSum > 0 ? 'text-[#9C4646]' : 'text-[#5E7867]'}">
                 手續費：${mGroup.methodHasAnyActual ? `¥${mGroup.methodFeeSum.toLocaleString()}${mGroup.methodFeePct ? `（約 ${mGroup.methodFeePct}%）` : ''}` : '—'}
               </span>
