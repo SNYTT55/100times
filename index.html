@@ -11,174 +11,260 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <style>
-    :root {
-      --muji-bg: #F7F6F2;
-      --muji-card: #FFFFFF;
-      --muji-subtle: #EFECE6;
-      --muji-border: #EAE6DF;
-      --muji-text: #3A3734;
-      --muji-muted: #7D766D;
-      --muji-accent: #8C7A6B;
-      --muji-sage: #5E7867;
-    }
+      :root {
+        --muji-bg: #F7F6F2;
+        --muji-card: #FFFFFF;
+        --muji-subtle: #EFECE6;
+        --muji-border: #EAE6DF;
+        --muji-text: #3A3734;
+        --muji-muted: #7D766D;
+        --muji-accent: #8C7A6B;
+        --muji-sage: #5E7867;
+      }
 
-    * {
-      box-sizing: border-box;
-    }
+      * {
+        box-sizing: border-box;
+      }
 
-    body {
-      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
-      background-color: #E6E2DA;
-      color: var(--muji-text);
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-      -webkit-font-smoothing: antialiased;
-    }
+      body {
+        font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+        background-color: #E6E2DA;
+        color: var(--muji-text);
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-font-smoothing: antialiased;
+      }
 
-    @media (max-width: 639px) {
-      .app-shell {
+      @media (max-width: 639px) {
+        .app-shell {
+          width: 100%;
+          height: 100dvh;
+        }
+
+        /* 同時涵蓋主畫面與 body 底下的動態彈窗表單 */
+        input,
+        select,
+        textarea {
+          font-size: 12px !important;
+        }
+      }
+
+      @media (min-width: 640px) {
+        .app-shell {
+          max-width: 440px;
+          height: 92vh;
+          max-height: 880px;
+          margin: 4vh auto;
+          border: 1px solid var(--muji-border);
+          border-radius: 24px;
+          box-shadow: 0 16px 36px rgba(58, 55, 52, 0.08);
+          overflow: hidden;
+        }
+      }
+
+      /* 1. 只針對日期與時間輸入框修正 iOS 偏上與防爆框（不動到頂部導覽列按鈕） */
+      input[type="date"],
+      input[type="time"],
+      input[type="datetime-local"] {
+        display: block;
         width: 100%;
-        height: 100dvh;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        -webkit-appearance: none;
+        appearance: none;
+        line-height: normal !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        vertical-align: middle;
       }
 
-      /* 同時涵蓋主畫面與 body 底下的動態彈窗表單 */
-      input,
-      select,
-      textarea {
-        font-size: 12px !important;
+      input[type="date"]::-webkit-date-and-time-value,
+      input[type="time"]::-webkit-date-and-time-value,
+      input[type="datetime-local"]::-webkit-date-and-time-value {
+        display: flex;
+        align-items: center;
+        text-align: left;
+        min-height: 100%;
       }
-    }
 
-    @media (min-width: 640px) {
-      .app-shell {
-        max-width: 440px;
-        height: 92vh;
-        max-height: 880px;
-        margin: 4vh auto;
+      /* 2. 下拉選單：不強制 width: 100%（避免在 flex 頂部列把「回到總覽」按鈕擠扁），且排除沒有固定高度的頂部選單 */
+      select.h-8,
+      select.h-9,
+      select.h-10,
+      #taxRefundModal select {
+        -webkit-appearance: none;
+        appearance: none;
+        line-height: normal !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        vertical-align: middle;
+      }
+
+      /* 補上無印風大地色系右側下拉小箭頭（排除一次多筆退稅的窄版稅率選單） */
+      select:not([data-b-rate]) {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%238C7A6B'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.5rem center;
+        background-size: 0.9rem 0.9rem;
+        padding-right: 1.75rem !important;
+      }
+
+      .app-shell .grid > *,
+      .app-shell .flex > * {
+        min-width: 0;
+      }
+
+      .whitespace-pre-line {
+        white-space: pre-line;
+      }
+
+      .muji-canvas {
+        background-color: var(--muji-bg);
+      }
+
+      .muji-card {
+        background-color: var(--muji-card);
         border: 1px solid var(--muji-border);
-        border-radius: 24px;
-        box-shadow: 0 16px 36px rgba(58, 55, 52, 0.08);
-        overflow: hidden;
+        border-radius: 12px;
+        box-shadow: 0 1px 2px rgba(58, 55, 52, 0.03);
       }
-    }
 
-    /* 1. 只針對日期與時間輸入框修正 iOS 偏上與防爆框（不動到頂部導覽列按鈕） */
-    input[type="date"],
-    input[type="time"],
-    input[type="datetime-local"] {
-      display: block;
-      width: 100%;
-      max-width: 100%;
-      min-width: 0;
-      box-sizing: border-box;
-      -webkit-appearance: none;
-      appearance: none;
-      line-height: normal !important;
-      padding-top: 0 !important;
-      padding-bottom: 0 !important;
-      vertical-align: middle;
-    }
+      .muji-card-subtle {
+        background-color: var(--muji-subtle);
+        border: 1px solid var(--muji-border);
+        border-radius: 10px;
+      }
 
-    input[type="date"]::-webkit-date-and-time-value,
-    input[type="time"]::-webkit-date-and-time-value,
-    input[type="datetime-local"]::-webkit-date-and-time-value {
-      display: flex;
-      align-items: center;
-      text-align: left;
-      min-height: 100%;
-    }
+      .muji-btn {
+        border-radius: 10px;
+        transition: opacity 0.15s ease, transform 0.1s ease, background-color 0.15s ease;
+        cursor: pointer;
+      }
 
-    /* 2. 下拉選單：不強制 width: 100%（避免在 flex 頂部列把「回到總覽」按鈕擠扁），且排除沒有固定高度的頂部選單 */
-    select.h-8,
-    select.h-9,
-    select.h-10,
-    #taxRefundModal select {
-      -webkit-appearance: none;
-      appearance: none;
-      line-height: normal !important;
-      padding-top: 0 !important;
-      padding-bottom: 0 !important;
-      vertical-align: middle;
-    }
+      .muji-btn:active {
+        opacity: 0.88;
+        transform: scale(0.98);
+      }
 
-    select.h-8:not([data-b-rate]),
-    select.h-9:not([data-b-rate]),
-    select.h-10:not([data-b-rate]),
-    #taxRefundModal select:not([data-b-rate]) {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%238C7A6B'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 0.5rem center;
-      background-size: 0.9rem 0.9rem;
-      padding-right: 1.75rem !important;
-    }
+      .ticket-divider {
+        border-top: 1px dashed var(--muji-border);
+      }
 
-    /* 補上無印風大地色系右側下拉小箭頭（排除一次多筆退稅的窄版稅率選單） */
-    select:not([data-b-rate]) {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%238C7A6B'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 0.5rem center;
-      background-size: 0.9rem 0.9rem;
-      padding-right: 1.75rem !important;
-    }
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
 
-    .app-shell .grid > *,
-    .app-shell .flex > * {
-      min-width: 0;
-    }
+      .drag-over-card {
+        border-top: 2px solid var(--muji-sage) !important;
+      }
 
-    .whitespace-pre-line {
-      white-space: pre-line;
-    }
+      /* =========================================================================
+        UI/UX 統一設計規範 (Design Tokens & Unified Components)
+        ========================================================================= */
 
-    .muji-canvas {
-      background-color: var(--muji-bg);
-    }
+      /* 1. 統一所有表單控制項高度、字級與 Focus 狀態（排除行內緊湊型 h-8 / w-16 輸入框） */
+      .app-shell input[type="text"]:not(.h-8),
+      .app-shell input[type="url"]:not(.h-8),
+      .app-shell input[type="number"]:not(.h-8):not(.w-16),
+      .app-shell input[type="date"]:not(.h-8),
+      .app-shell input[type="time"]:not(.h-8),
+      .app-shell select:not(.h-8),
+      #modalBox input[type="text"],
+      #modalBox input[type="url"],
+      #modalBox input[type="number"],
+      #modalBox input[type="date"],
+      #modalBox select,
+      #taxRefundModal input[type="text"],
+      #taxRefundModal input[type="number"],
+      #taxRefundModal select {
+        height: 2.25rem; /* 統一 36px (h-9) */
+        border-radius: 0.75rem; /* 統一 rounded-xl */
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
 
-    .muji-card {
-      background-color: var(--muji-card);
-      border: 1px solid var(--muji-border);
-      border-radius: 12px;
-      box-shadow: 0 1px 2px rgba(58, 55, 52, 0.03);
-    }
+      #modalBox input:focus,
+      #modalBox select:focus,
+      #modalBox textarea:focus,
+      #taxRefundModal input:focus,
+      #taxRefundModal select:focus {
+        outline: none;
+        border-color: var(--muji-accent);
+        box-shadow: 0 0 0 2px rgba(140, 122, 107, 0.14);
+      }
 
-    .muji-card-subtle {
-      background-color: var(--muji-subtle);
-      border: 1px solid var(--muji-border);
-      border-radius: 10px;
-    }
+      /* 2. 排除退稅批次明細內嵌的緊湊型 28px (h-7) 欄位 */
+      #trBatchRows input,
+      #trBatchRows select {
+        height: 1.75rem !important;
+        border-radius: 0.5rem !important;
+      }
 
-    .muji-btn {
-      border-radius: 10px;
-      transition: opacity 0.15s ease, transform 0.1s ease, background-color 0.15s ease;
-      cursor: pointer;
-    }
+      /* 3. 統一三級按鈕規範 */
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.375rem;
+        height: 2.25rem;
+        padding: 0 0.875rem;
+        border-radius: 0.75rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        transition: opacity 0.15s ease, transform 0.1s ease;
+        cursor: pointer;
+      }
 
-    .muji-btn:active {
-      opacity: 0.88;
-      transform: scale(0.98);
-    }
+      .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem;
+        height: 1.75rem;
+        padding: 0 0.625rem;
+        border-radius: 0.5rem;
+        font-size: 11px;
+        font-weight: 500;
+        line-height: 1;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+        cursor: pointer;
+      }
 
-    .ticket-divider {
-      border-top: 1px dashed var(--muji-border);
-    }
+      .btn-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 0.5rem;
+        transition: background-color 0.15s ease, color 0.15s ease;
+        cursor: pointer;
+      }
 
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
+      .btn-icon:hover {
+        background-color: var(--muji-subtle);
+      }
 
-    .drag-over-card {
-      border-top: 2px solid var(--muji-sage) !important;
-    }
-  </style>
+      /* 4. 彈窗進場平滑過渡 */
+      #modalOverlay:not(.hidden),
+      #taxRefundModal:not(.hidden) {
+        animation: modalFadeIn 0.16s ease-out;
+      }
+
+      @keyframes modalFadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+    </style>
 </head>
 <body>
   <div id="app" class="app-shell muji-canvas flex flex-col relative mx-auto">
-    <!-- Top Header: Home / Trip Switcher, New Trip, Quick NextBuy & Backup -->
+    <!-- Top Header: Home / Trip Switcher, New Trip, Quick TaxRefund & Backup -->
     <header class="px-4 pt-3.5 pb-2.5 bg-[#F7F6F2]/95 backdrop-blur-sm border-b border-[#EAE6DF] z-20 shrink-0">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 flex-1 min-w-0">
@@ -199,9 +285,9 @@
             class="muji-btn bg-[#8C7A6B] text-white px-2.5 py-1.5 text-xs font-medium flex items-center gap-1">
             <i class="fa-solid fa-plus text-[10px]"></i> 新旅程
           </button>
-          <button type="button" onclick="openTaxRefundModal('${day.date}')"
+          <button type="button" id="headerQuickTaxBtn" onclick="openTaxRefundModal()" title="記錄退稅消費" aria-label="記錄退稅消費"
             class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-lg border border-[#EAE6DF] bg-white hover:border-[#5E7867] text-[#5E7867] text-[11px] font-medium leading-none cursor-pointer transition-colors">
-            <i class="fa-solid fa-basket-shopping"></i>
+            <i class="fa-solid fa-receipt"></i>
           </button>
           <button type="button" onclick="openSyncModal()" title="備份與雲端設定" aria-label="備份與雲端設定"
             class="muji-btn bg-white border border-[#EAE6DF] text-[#7D766D] hover:text-[#3A3734] px-2.5 py-1.5 text-xs flex items-center">
@@ -358,7 +444,8 @@
       btn.disabled = false;
       btn.classList.remove('opacity-60', 'cursor-not-allowed');
     }
-// =========================================================================
+
+    // =========================================================================
     // 統一分類視覺定義表（單一資料來源：Emoji、標籤文字、膠囊配色、FA 圖示）
     // =========================================================================
     const CATEGORY_META = {
@@ -413,9 +500,8 @@
       }
     };
 
-    // 自動從 CATEGORY_META 收集所有 Emoji（加上額外可能手動輸入的 📸）來建立清除前綴正則
     const _ALL_CATEGORY_EMOJIS = Array.from(
-      new Set([...Object.values(CATEGORY_META).map(m => m.emoji), '📸'])
+      new Set([...Object.values(CATEGORY_META).map(m => m.emoji), '📸', '🎟️'])
     ).map(e => e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     const _LEADING_ICON_REGEX = new RegExp(`^(\\s*(?:${_ALL_CATEGORY_EMOJIS.join('|')})\\s*)+`, 'u');
 
@@ -448,12 +534,8 @@
       return `<i class="fa-solid ${iconClass} ${colorCls} text-[12px] leading-none shrink-0" aria-hidden="true"></i>`;
     }
 
-
-
     function stripLeadingVisualIcons(title) {
-      return String(title || '')
-        .replace(/^(\s*(?:✈️|🍽️|🛍️|🚃|🏨|📍|📸|🎟️|📌)\s*)+/u, '')
-        .trim();
+      return String(title || '').replace(_LEADING_ICON_REGEX, '').trim();
     }
 
     function renderEventTitleWithCategoryIcon(title, categoryOrType, singleLine = false) {
@@ -498,7 +580,7 @@
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">🚪 登記房號：${escapeHtml(ht.name)}</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="saveQuickHotelRoom(event, '${ht.id}')" class="space-y-3 text-xs">
+        <form onsubmit="saveQuickHotelRoom(event, '${escapeAttr(ht.id)}')" class="space-y-3 text-xs">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">房號（輸入後將同步顯示於飯店卡與入住／退房行程）</label>
             <input type="text" id="quickHotelRoomInput" value="${escapeHtml(ht.roomNumber || '')}" placeholder="例如：1205 或 8F-802" autofocus
@@ -506,7 +588,7 @@
           </div>
           <div class="flex gap-2">
             ${ht.roomNumber ? `
-              <button type="button" onclick="clearQuickHotelRoom('${ht.id}')"
+              <button type="button" onclick="clearQuickHotelRoom('${escapeAttr(ht.id)}')"
                 class="muji-btn bg-white border border-[#EAE6DF] text-[#7D766D] px-3 py-2 text-xs font-medium">
                 清除房號
               </button>
@@ -579,7 +661,7 @@
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">複製到其他旅程的候選行程</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="confirmCopyItemToOtherTrip(event, '${sourceKind}', ${dayIdx}, '${itemId}')" class="space-y-3 text-xs">
+        <form onsubmit="confirmCopyItemToOtherTrip(event, '${escapeAttr(sourceKind)}', ${dayIdx}, '${escapeAttr(itemId)}')" class="space-y-3 text-xs">
           <div class="bg-white border border-[#EAE6DF] rounded-xl p-2.5 text-[#3A3734]">
             <div class="text-[10px] text-[#7D766D] mb-0.5">將以下行程</div>
             <div class="font-semibold truncate">${escapeHtml(sourceTitle)}</div>
@@ -888,6 +970,9 @@
         advisorMinTemp: '',
         prepChecklist: [],
         postTripSummary: '',
+        taxRefunds: [],
+        taxCompanies: [],
+        taxSettlements: {},
         pendingBookings: [],
         reservations: [],
         hotels: [],
@@ -1026,6 +1111,9 @@
       if (!Array.isArray(trip.days)) trip.days = [];
       if (!Array.isArray(trip.prepChecklist)) trip.prepChecklist = [];
       if (!Array.isArray(trip.quickShopNotes)) trip.quickShopNotes = [];
+      if (!Array.isArray(trip.taxRefunds)) trip.taxRefunds = [];
+      if (!Array.isArray(trip.taxCompanies)) trip.taxCompanies = [];
+      if (!trip.taxSettlements || typeof trip.taxSettlements !== 'object') trip.taxSettlements = {};
       if (trip.advisorMinTemp === undefined || trip.advisorMinTemp === null) {
         trip.advisorMinTemp = '';
       }
@@ -1117,7 +1205,6 @@
       return fallback;
     }
 
-    // 1. 安全的 HTML 屬性轉義（避免 ID 含單引號/雙引號導致內聯 onsubmit/onclick 斷裂）
     function escapeAttr(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -1127,10 +1214,13 @@
         .replace(/>/g, '&gt;');
     }
 
-    // 2. 表單防連點鎖定（避免手機連點兩下建立重複項目）
+    function sanitizeUrl(rawUrl) {
+      const trimmed = String(rawUrl || '').trim();
+      if (!trimmed) return '';
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      return '';
+    }
 
-
-    // 3. 含容量保護的 saveState（防止 base64 車票截圖撐爆 5MB localStorage 導致整個狀態寫入失敗）
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
@@ -1340,7 +1430,7 @@
       endEl.addEventListener('change', () => syncBounds(false));
     }
 
-    // =========================================================================
+// =========================================================================
     // 4. Booking-to-Timeline Synchronization Engine
     // =========================================================================
     function collectExistingAutoEventShopMap(trip, filterFn) {
@@ -1527,7 +1617,7 @@
             <h3 class="text-sm font-semibold text-[#3A3734]">編輯航班</h3>
             <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
           </div>
-          <form onsubmit="saveFlight(event, '${flightId}')" class="space-y-3 text-xs">
+          <form onsubmit="saveFlight(event, '${escapeAttr(flightId)}')" class="space-y-3 text-xs">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">航段方向</label>
@@ -2092,18 +2182,18 @@
       ).join('');
       selector.innerHTML = overviewOption + tripOptions;
 
-      const quickShopBtn = document.getElementById('headerQuickShopBtn');
+      const quickTaxBtn = document.getElementById('headerQuickTaxBtn');
       const lockBtn = document.getElementById('tripLockToggleBtn');
 
       if (isOverview) {
-        if (quickShopBtn) quickShopBtn.classList.add('hidden');
+        if (quickTaxBtn) quickTaxBtn.classList.add('hidden');
         if (lockBtn) lockBtn.classList.add('hidden');
         document.getElementById('tripDateRangeBadge').textContent =
           `共 ${appState.trips.length} 趟旅程`;
       } else {
-        if (quickShopBtn) {
-          if (locked) quickShopBtn.classList.add('hidden');
-          else quickShopBtn.classList.remove('hidden');
+        if (quickTaxBtn) {
+          if (locked) quickTaxBtn.classList.add('hidden');
+          else quickTaxBtn.classList.remove('hidden');
         }
         if (lockBtn) {
           lockBtn.classList.remove('hidden');
@@ -2336,7 +2426,7 @@
             return `
               <div class="muji-card p-3.5 space-y-2.5 hover:border-[#8C7A6B]/70 transition-colors">
                 <div class="flex items-start justify-between gap-2">
-                  <button type="button" onclick="enterTrip('${t.id}', '${statusCfg.defaultP}')"
+                  <button type="button" onclick="enterTrip('${escapeAttr(t.id)}', '${statusCfg.defaultP}')"
                     class="text-left min-w-0 flex-1 cursor-pointer">
                     <div class="flex items-center gap-1.5 flex-wrap">
                       <span class="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-md ${statusCfg.cls}" title="${t.isLocked ? '此旅程已鎖定唯讀' : statusCfg.label}">
@@ -2349,7 +2439,7 @@
                   </button>
                   <div class="flex items-center gap-1.5 shrink-0 pt-0.5">
                     ${!t.isLocked ? `
-                      <button type="button" onclick="openEditTripModal('${t.id}')" title="編輯旅程名稱與日期" aria-label="編輯旅程"
+                      <button type="button" onclick="openEditTripModal('${escapeAttr(t.id)}')" title="編輯旅程名稱與日期" aria-label="編輯旅程"
                         class="w-7 h-7 hover:border-[#8C7A6B] text-[#7D766D] hover:text-[#3A3734] flex items-center justify-center text-xs cursor-pointer">
                         <i class="fa-solid fa-pen"></i>
                       </button>
@@ -2366,15 +2456,15 @@
                 <div class="pt-2.5 border-t border-[#EAE6DF] flex items-center justify-between gap-2 text-[11px]">
                   <span class="text-[#7D766D] shrink-0">購物 ${shopBought}/${shopTotal} 項</span>
                   <div class="inline-grid grid-cols-3 p-0.5 rounded-xl bg-[#EFECE6] border border-[#EAE6DF] shrink-0">
-                    <button type="button" onclick="enterTrip('${t.id}', 'prep')"
+                    <button type="button" onclick="enterTrip('${escapeAttr(t.id)}', 'prep')"
                       class="px-3 py-1 rounded-[9px] text-[#7D766D] hover:bg-white hover:text-[#3A3734] hover:shadow-xs transition-all duration-150 font-medium cursor-pointer">
                       行前準備
                     </button>
-                    <button type="button" onclick="enterTrip('${t.id}', 'intrip')"
+                    <button type="button" onclick="enterTrip('${escapeAttr(t.id)}', 'intrip')"
                       class="px-3 py-1 rounded-[9px] text-[#7D766D] hover:bg-white hover:text-[#3A3734] hover:shadow-xs transition-all duration-150 font-medium cursor-pointer">
                       旅途中
                     </button>
-                    <button type="button" onclick="enterTrip('${t.id}', 'posttrip')"
+                    <button type="button" onclick="enterTrip('${escapeAttr(t.id)}', 'posttrip')"
                       class="px-3 py-1 rounded-[9px] text-[#7D766D] hover:bg-white hover:text-[#3A3734] hover:shadow-xs transition-all duration-150 font-medium cursor-pointer">
                       旅途完成
                     </button>
@@ -2427,11 +2517,11 @@
                   ${m.note ? `<p class="text-xs text-[#7D766D] mt-1">${escapeHtml(m.note)}</p>` : ''}
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                  <button type="button" onclick="openEditVaultItemModal('${m.id}')" title="編輯"
+                  <button type="button" onclick="openEditVaultItemModal('${escapeAttr(m.id)}')" title="編輯"
                     class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs cursor-pointer">
                     <i class="fa-solid fa-pen"></i>
                   </button>
-                  <button type="button" onclick="deleteVaultShopItem('${m.id}')" title="刪除"
+                  <button type="button" onclick="deleteVaultShopItem('${escapeAttr(m.id)}')" title="刪除"
                     class="text-[#7D766D] hover:text-[#9C4646] p-1 text-xs cursor-pointer">
                     <i class="fa-solid fa-trash-can"></i>
                   </button>
@@ -2440,7 +2530,7 @@
 
               ${appState.trips.length > 0 ? `
                 <div class="pt-1.5 border-t border-[#EAE6DF] flex justify-end">
-                  <button type="button" onclick="openAssignIdeaToTripModal('${m.id}')"
+                  <button type="button" onclick="openAssignIdeaToTripModal('${escapeAttr(m.id)}')"
                     class="bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
                     帶入指定旅程
                   </button>
@@ -2485,7 +2575,7 @@
 
       const days = Array.isArray(trip.days) ? trip.days : [];
       const rawEnd = trip.endDate || days[days.length - 1]?.date || '';
-      const endStr = typeof toDateInputValue === 'function' ? toDateInputValue(rawEnd) : rawEnd;
+      const endStr = String(rawEnd).trim().slice(0, 10);
       if (!endStr) return false;
 
       const todayStr = getLocalTodayStr();
@@ -2506,7 +2596,7 @@
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">帶入旅程：「${escapeHtml(m.name)}」</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="confirmAssignIdeaToTrip(event, '${m.id}')" class="space-y-3 text-xs">
+        <form onsubmit="confirmAssignIdeaToTrip(event, '${escapeAttr(m.id)}')" class="space-y-3 text-xs">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">選擇目標旅程</label>
             <select id="assignIdeaTripSelect" class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-semibold text-[#3A3734]">
@@ -2559,7 +2649,7 @@
           <h3 class="text-sm font-semibold text-[#3A3734]">編輯購物靈感</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="saveEditedVaultItem(event, '${m.id}')" class="space-y-3 text-xs">
+        <form onsubmit="saveEditedVaultItem(event, '${escapeAttr(m.id)}')" class="space-y-3 text-xs">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">商品名稱 *</label>
             <input type="text" id="editVaultName" required value="${escapeHtml(m.name)}"
@@ -2637,7 +2727,8 @@
 
       saveState();
       closeModal();
-      renderApp();
+      renderBottomNav();
+      renderMainContent(true);
       showToast(
         syncedTripCount > 0
           ? `已更新購物靈感並同步 ${syncedTripCount} 趟旅程`
@@ -2854,7 +2945,7 @@
     // =========================================================================
     // 6. Perspective 1: 行前準備
     // =========================================================================
-    function renderPrepPerspective(container) {
+   function renderPrepPerspective(container) {
       const trip = getActiveTrip();
       const sub = appState.prepSubView || 'packing';
 
@@ -2928,6 +3019,7 @@
         renderApp();
       }
     }
+
 
     function renderPrepPackingSection(trip) {
       const locked = isTripLocked(trip);
@@ -3015,11 +3107,11 @@
                 <span class="text-xs font-bold text-[#3A3734] tabular-nums">建議 ¥${recommendedJpy.toLocaleString()}</span>
               </div>
               <div class="text-[11px] text-[#7D766D] leading-relaxed">
-                ¥15,000×${tripDaysCount} （¥${baseJpy.toLocaleString()}＋偵測 <strong class="text-[#3A3734]">${shrineStats.count} 間神社</strong>（× ¥5,000 = ¥${shrineJpy.toLocaleString()}）
+                ¥15,000 × ${tripDaysCount} 天（¥${baseJpy.toLocaleString()}）＋偵測 <strong class="text-[#3A3734]">${shrineStats.count} 間神社/寺</strong>（× ¥5,000 = ¥${shrineJpy.toLocaleString()}）
               </div>
               ${shrineStats.names.length > 0 ? `
                 <div class="text-[10px] text-[#5E7867] truncate">
-                  偵測行程：${escapeHtml(shrineStats.names.join('、'))}
+                  偵測景點：${escapeHtml(shrineStats.names.join('、'))}
                 </div>
               ` : `
                 <div class="text-[10px] text-[#7D766D]">
@@ -3054,11 +3146,11 @@
                     <div class="text-xs font-semibold text-[#3A3734] mt-1 truncate">${escapeHtml(tpl.name)}</div>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" onclick="applyPackingTemplateToTrip('${tpl.id}')"
+                    <button type="button" onclick="applyPackingTemplateToTrip('${escapeAttr(tpl.id)}')"
                       class="bg-[#5E7867] text-white px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
                       套用
                     </button>
-                    <button type="button" onclick="openPackingTemplateModal('${tpl.id}')"
+                    <button type="button" onclick="openPackingTemplateModal('${escapeAttr(tpl.id)}')"
                       class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs cursor-pointer">
                       <i class="fa-solid fa-pen"></i>
                     </button>
@@ -3121,7 +3213,7 @@
                 } p-2.5 space-y-2">
                   <div class="flex items-start sm:items-center justify-between gap-2">
                     <label class="flex items-start sm:items-center gap-2.5 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'} text-xs">
-                      <input type="checkbox" ${item.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="togglePrepItem('${item.id}')"`}
+                      <input type="checkbox" ${item.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="togglePrepItem('${escapeAttr(item.id)}')"`}
                         class="w-4 h-4 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
                       <span class="break-words ${item.done ? 'line-through text-[#7D766D]' : 'text-[#3A3734] font-semibold'}">
                         ${escapeHtml(item.text)}
@@ -3136,13 +3228,13 @@
                     </label>
 
                     <div class="flex items-center gap-1 shrink-0">
-                      <button type="button" onclick="togglePrepExpand('${item.id}')"
+                      <button type="button" onclick="togglePrepExpand('${escapeAttr(item.id)}')"
                         class="text-[11px] px-2 py-0.5 rounded-md border border-[#EAE6DF] bg-white text-[#7D766D] hover:text-[#3A3734] cursor-pointer flex items-center gap-1">
                         <i class="fa-solid ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px] text-[#8C7A6B]"></i>
                         <span>${isExpanded ? '收合' : '展開'}</span>
                       </button>
                       ${!locked ? `
-                        <button type="button" onclick="deletePrepItem('${item.id}')" title="刪除"
+                        <button type="button" onclick="deletePrepItem('${escapeAttr(item.id)}')" title="刪除"
                           class="text-[#7D766D] hover:text-[#9C4646] text-xs p-1 cursor-pointer">
                           <i class="fa-solid fa-xmark"></i>
                         </button>
@@ -3154,7 +3246,7 @@
                     <div class="ml-4 pl-2.5 border-l-2 border-[#EAE6DF] space-y-1.5 pt-0.5">
                       ${!locked ? `
                         <div class="flex items-center justify-between text-[10px] text-[#7D766D]">
-                          <button type="button" onclick="openAddPrepSubItemModal('${item.id}')"
+                          <button type="button" onclick="openAddPrepSubItemModal('${escapeAttr(item.id)}')"
                             class="text-[#5E7867] font-semibold hover:underline cursor-pointer">
                             ＋ 加小項
                           </button>
@@ -3162,16 +3254,16 @@
                       ` : ''}
 
                       ${sortedSubs.length === 0 ? `
-                        <div class="text-[11px] text-[#7D766D] py-1">此收納包尚未填入固定小項。</div>
+                        <div class="text-[11px] text-[#7D766D] py-1">此收納包尚未填入固定小項${!locked ? '，點右上方「＋ 加小項」' : ''}。</div>
                       ` : sortedSubs.map(sub => `
                         <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-[#EAE6DF]">
                           <label class="flex items-center gap-2 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'} text-xs">
-                            <input type="checkbox" ${sub.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="togglePrepSubItem('${item.id}', '${sub.id}')"`}
+                            <input type="checkbox" ${sub.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="togglePrepSubItem('${escapeAttr(item.id)}', '${escapeAttr(sub.id)}')"`}
                               class="w-3.5 h-3.5 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
                             <span class="break-words ${sub.done ? 'line-through text-[#7D766D]' : 'text-[#3A3734]'}">${escapeHtml(sub.text)}</span>
                           </label>
                           ${!locked ? `
-                            <button type="button" onclick="deletePrepSubItem('${item.id}', '${sub.id}')"
+                            <button type="button" onclick="deletePrepSubItem('${escapeAttr(item.id)}', '${escapeAttr(sub.id)}')"
                               class="text-[#7D766D] hover:text-[#9C4646] text-[10px] p-0.5 cursor-pointer shrink-0">
                               <i class="fa-solid fa-xmark"></i>
                             </button>
@@ -3227,6 +3319,7 @@
       showToast(added > 0 ? `已套用「${tpl.name}」新增 ${added} 項` : '本趟清單已包含該模板項目');
     }
 
+    
     function formatTemplateItemForTextarea(entry) {
       if (entry && typeof entry === 'object') {
         const subs = Array.isArray(entry.subItems) ? entry.subItems.filter(Boolean) : [];
@@ -3252,6 +3345,7 @@
       return clean;
     }
 
+
     function openPackingTemplateModal(tplId = null) {
       const tpl = tplId ? (appState.packingTemplates || []).find(t => t.id === tplId) : null;
       const defaultItemsText = tpl && Array.isArray(tpl.items)
@@ -3263,7 +3357,7 @@
           <h3 class="text-sm font-semibold text-[#3A3734]">${tpl ? '編輯季節 Packing List 模板' : '新增季節 Packing List 模板'}</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="savePackingTemplate(event, '${tplId || ''}')" class="space-y-3 text-xs">
+        <form onsubmit="savePackingTemplate(event, '${escapeAttr(tplId || '')}')" class="space-y-3 text-xs">
           <div class="grid grid-cols-3 gap-2">
             <div class="col-span-2">
               <label class="block font-medium text-[#7D766D] mb-1">模板名稱 *</label>
@@ -3287,7 +3381,7 @@
         </form>
       `);
     }
-
+    
     function savePackingTemplate(e, tplId) {
       e.preventDefault();
       const name = document.getElementById('tplNameInput').value.trim();
@@ -3369,6 +3463,8 @@
               ${sortedPending.map(pb => {
                 const cat = pendingCatBadge[pb.category] || pendingCatBadge.food;
                 const isOpenNow = Boolean(pb.openDate && pb.openDate <= todayStr);
+                const safeWebUrl = sanitizeUrl(pb.webUrl);
+                const safeMapUrl = sanitizeUrl(pb.mapUrl);
                 return `
                   <div class="bg-white border ${isOpenNow ? 'border-[#B57C2E]' : 'border-[#EFE3C2]'} rounded-xl p-3 space-y-2">
                     <div class="flex items-start justify-between gap-2">
@@ -3386,18 +3482,18 @@
                       </div>
 
                       <div class="flex items-center gap-0.5 shrink-0">
-                        ${pb.webUrl ? `
-                          <a href="${escapeHtml(pb.webUrl)}" target="_blank" rel="noopener noreferrer" title="開啟預約網頁" aria-label="開啟預約網頁"
+                        ${safeWebUrl ? `
+                          <a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer" title="開啟預約網頁" aria-label="開啟預約網頁"
                             class="text-[#8C7A6B] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-globe"></i></a>
                         ` : ''}
-                        ${pb.mapUrl ? `
-                          <a href="${escapeHtml(pb.mapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
+                        ${safeMapUrl ? `
+                          <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
                             class="text-[#5E7867] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-location-arrow"></i></a>
                         ` : ''}
                         ${!locked ? `
-                          <button type="button" onclick="openPendingBookingModal('${pb.id}')" title="編輯"
+                          <button type="button" onclick="openPendingBookingModal('${escapeAttr(pb.id)}')" title="編輯"
                             class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                          <button type="button" onclick="deletePendingBooking('${pb.id}')" title="刪除"
+                          <button type="button" onclick="deletePendingBooking('${escapeAttr(pb.id)}')" title="刪除"
                             class="text-[#7D766D] hover:text-[#9C4646] p-1 text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
                         ` : ''}
                       </div>
@@ -3413,14 +3509,14 @@
                     ${pb.note ? `<div class="text-xs text-[#7D766D] whitespace-pre-line">${escapeHtml(pb.note)}</div>` : ''}
 
                     <div class="pt-1.5 border-t border-[#EAE6DF] flex items-center justify-between gap-2">
-                      ${pb.webUrl ? `
-                        <a href="${escapeHtml(pb.webUrl)}" target="_blank" rel="noopener noreferrer"
+                      ${safeWebUrl ? `
+                        <a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer"
                           class="text-[11px] font-medium text-[#8C7A6B] hover:underline inline-flex items-center gap-1">
                           <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>前往預約網頁
                         </a>
                       ` : '<span></span>'}
                       ${!locked ? `
-                        <button type="button" onclick="openConvertPendingModal('${pb.id}')"
+                        <button type="button" onclick="openConvertPendingModal('${escapeAttr(pb.id)}')"
                           class="bg-[#5E7867] text-white px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
                           <i class="fa-solid fa-check mr-1 text-[10px]"></i>已完成預約・轉正式預訂
                         </button>
@@ -3449,6 +3545,8 @@
           ${reservations.length === 0 ? `
             <div class="muji-card p-5 text-center text-xs text-[#7D766D]">尚無預訂行程，新增後自動同步至每日行程。</div>
           ` : [...reservations].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)).map(res => {
+            const safeWebUrl = sanitizeUrl(res.webUrl);
+            const safeMapUrl = sanitizeUrl(res.mapUrl);
             return `
               <div class="muji-card p-3.5 space-y-2">
                 <div class="flex items-center justify-between gap-1.5">
@@ -3458,24 +3556,24 @@
 
                   <div class="flex items-center gap-0.5 shrink-0">
                     ${res.bookingCode ? `
-                      <button type="button" onclick="copyText('${escapeHtml(res.bookingCode)}', '已複製預約編號')" title="點擊複製預約編號"
+                      <button type="button" data-copy-val="${escapeHtml(res.bookingCode)}" onclick="copyText(this.dataset.copyVal, '已複製預約編號')" title="點擊複製預約編號"
                         class="bg-[#F7F6F2] hover:bg-[#EFECE6] border border-[#EAE6DF] px-2 py-0.5 rounded-lg text-[11px] text-[#7D766D] flex items-center gap-1 cursor-pointer max-w-[125px] mr-0.5">
                         <span class="truncate font-semibold text-[#3A3734]">#${escapeHtml(res.bookingCode)}</span>
                         <i class="fa-regular fa-copy text-[10px] text-[#8C7A6B] shrink-0"></i>
                       </button>
                     ` : ''}
-                    ${res.webUrl ? `
-                      <a href="${escapeHtml(res.webUrl)}" target="_blank" rel="noopener noreferrer" title="開啟相關網頁" aria-label="開啟相關網頁"
+                    ${safeWebUrl ? `
+                      <a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer" title="開啟相關網頁" aria-label="開啟相關網頁"
                         class="text-[#8C7A6B] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-globe"></i></a>
                     ` : ''}
-                    ${res.mapUrl ? `
-                      <a href="${escapeHtml(res.mapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
+                    ${safeMapUrl ? `
+                      <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
                         class="text-[#5E7867] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa fa-location-arrow"></i></a>
                     ` : ''}
                     ${!locked ? `
-                      <button type="button" onclick="openReservationModal('${res.id}')" title="編輯"
+                      <button type="button" onclick="openReservationModal('${escapeAttr(res.id)}')" title="編輯"
                         class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                      <button type="button" onclick="deleteReservation('${res.id}')" title="刪除"
+                      <button type="button" onclick="deleteReservation('${escapeAttr(res.id)}')" title="刪除"
                         class="text-[#7D766D] hover:text-[#9C4646] p-1 text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
                     ` : ''}
                   </div>
@@ -3509,6 +3607,8 @@
           ` : hotels.map((ht, idx) => {
             const roomVal = (ht.roomNumber || '').trim();
             const roomBadgeText = roomVal ? `${roomVal}${/房$/.test(roomVal) ? '' : '房'}` : '';
+            const safeWebUrl = sanitizeUrl(ht.webUrl);
+            const safeMapUrl = sanitizeUrl(ht.mapUrl);
             return `
               <div class="muji-card p-3.5 space-y-2">
                 <div class="flex items-center justify-between gap-1.5">
@@ -3516,7 +3616,7 @@
                     <span class="inline-flex items-center text-[10px] font-medium bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md">飯店 #${idx + 1}</span>
                     ${roomBadgeText ? (
                       !locked ? `
-                        <button type="button" onclick="openQuickHotelRoomModal('${ht.id}')" title="點擊修改房號"
+                        <button type="button" onclick="openQuickHotelRoomModal('${escapeAttr(ht.id)}')" title="點擊修改房號"
                           class="inline-flex items-center gap-1 text-[10px] font-bold bg-[#E9EFEA] hover:bg-[#DCE6DF] text-[#5E7867] border border-[#5E7867]/30 px-2 py-0.5 rounded-md cursor-pointer transition-colors">
                           <i class="fa-solid fa-key text-[9px]"></i>
                           <span>${escapeHtml(roomBadgeText)}</span>
@@ -3528,7 +3628,7 @@
                         </span>
                       `
                     ) : (!locked ? `
-                      <button type="button" onclick="openQuickHotelRoomModal('${ht.id}')"
+                      <button type="button" onclick="openQuickHotelRoomModal('${escapeAttr(ht.id)}')"
                         class="inline-flex items-center gap-1 text-[10px] font-medium bg-[#F7F6F2] hover:bg-[#EFECE6] text-[#7D766D] border border-[#EAE6DF] px-2 py-0.5 rounded-md cursor-pointer transition-colors">
                         <i class="fa-solid fa-key text-[9px] opacity-70"></i>
                         <span>登記房號</span>
@@ -3538,24 +3638,24 @@
 
                   <div class="flex items-center gap-0.5 shrink-0">
                     ${ht.bookingCode ? `
-                      <button type="button" onclick="copyText('${escapeHtml(ht.bookingCode)}', '已複製訂房編號')" title="點擊複製訂房編號"
+                      <button type="button" data-copy-val="${escapeHtml(ht.bookingCode)}" onclick="copyText(this.dataset.copyVal, '已複製訂房編號')" title="點擊複製訂房編號"
                         class="bg-[#F7F6F2] hover:bg-[#EFECE6] border border-[#EAE6DF] px-2 py-0.5 rounded-lg text-[11px] text-[#7D766D] flex items-center gap-1 cursor-pointer max-w-[125px] mr-0.5">
                         <span class="truncate font-semibold text-[#3A3734]">#${escapeHtml(ht.bookingCode)}</span>
                         <i class="fa-regular fa-copy text-[10px] text-[#5E7867] shrink-0"></i>
                       </button>
                     ` : ''}
-                    ${ht.webUrl ? `
-                      <a href="${escapeHtml(ht.webUrl)}" target="_blank" rel="noopener noreferrer" title="開啟官網／訂房網頁" aria-label="開啟官網／訂房網頁"
+                    ${safeWebUrl ? `
+                      <a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer" title="開啟官網／訂房網頁" aria-label="開啟官網／訂房網頁"
                         class="text-[#8C7A6B] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-globe"></i></a>
                     ` : ''}
-                    ${ht.mapUrl ? `
-                      <a href="${escapeHtml(ht.mapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
+                    ${safeMapUrl ? `
+                      <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
                         class="text-[#5E7867] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa fa-location-arrow"></i></a>
                     ` : ''}
                     ${!locked ? `
-                      <button type="button" onclick="openHotelModal('${ht.id}')" title="編輯"
+                      <button type="button" onclick="openHotelModal('${escapeAttr(ht.id)}')" title="編輯"
                         class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                      <button type="button" onclick="deleteHotel('${ht.id}')" title="刪除"
+                      <button type="button" onclick="deleteHotel('${escapeAttr(ht.id)}')" title="刪除"
                         class="text-[#7D766D] hover:text-[#9C4646] p-1 text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
                     ` : ''}
                   </div>
@@ -3615,16 +3715,16 @@
 
                   <div class="flex items-center gap-0.5 shrink-0">
                     ${fl.bookingCode ? `
-                      <button type="button" onclick="copyText('${escapeHtml(fl.bookingCode)}', '已複製訂位代號')" title="點擊複製訂位代號 (PNR)"
+                      <button type="button" data-copy-val="${escapeHtml(fl.bookingCode)}" onclick="copyText(this.dataset.copyVal, '已複製訂位代號')" title="點擊複製訂位代號 (PNR)"
                         class="bg-[#F7F6F2] hover:bg-[#EFECE6] border border-[#EAE6DF] px-2 py-0.5 rounded-lg text-[11px] text-[#7D766D] flex items-center gap-1 cursor-pointer max-w-[125px] mr-0.5">
                         <span class="truncate font-semibold text-[#3A3734]">${escapeHtml(fl.bookingCode)}</span>
                         <i class="fa-regular fa-copy text-[10px] text-[#5E7867] shrink-0"></i>
                       </button>
                     ` : ''}
                     ${!locked ? `
-                      <button type="button" onclick="openFlightModal('${fl.id}')" title="編輯"
+                      <button type="button" onclick="openFlightModal('${escapeAttr(fl.id)}')" title="編輯"
                         class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                      <button type="button" onclick="deleteFlight('${fl.id}')" title="刪除"
+                      <button type="button" onclick="deleteFlight('${escapeAttr(fl.id)}')" title="刪除"
                         class="text-[#7D766D] hover:text-[#9C4646] p-1 text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
                     ` : ''}
                   </div>
@@ -3647,7 +3747,7 @@
 
                 <div class="ticket-divider pt-2 flex justify-between items-center text-[11px] text-[#7D766D]">
                   <span>${checkInTime ? `${checkInTime} 抵達機場報到` : '已同步至行程'}</span>
-                  <button type="button" onclick="copyText('${escapeHtml(copySummary)}', '已複製航班')"
+                  <button type="button" data-copy-val="${escapeHtml(copySummary)}" onclick="copyText(this.dataset.copyVal, '已複製航班')"
                     class="font-medium text-[#5E7867] hover:underline cursor-pointer">
                     <i class="fa-regular fa-copy mr-1"></i>複製
                   </button>
@@ -3676,6 +3776,8 @@
             const routeText = (tb.depStation || tb.arrStation)
               ? `${escapeHtml(tb.depStation || '出發站')} → ${escapeHtml(tb.arrStation || '抵達站')}`
               : '';
+            const safeWebUrl = sanitizeUrl(tb.webUrl);
+            const safeMapUrl = sanitizeUrl(tb.mapUrl);
             return `
               <div class="muji-card p-3.5 space-y-2">
                 <div class="flex items-center justify-between gap-1.5">
@@ -3685,24 +3787,24 @@
 
                   <div class="flex items-center gap-0.5 shrink-0">
                     ${tb.bookingCode ? `
-                      <button type="button" onclick="copyText('${escapeHtml(tb.bookingCode)}', '已複製預約／取票碼')" title="點擊複製預約／取票碼"
+                      <button type="button" data-copy-val="${escapeHtml(tb.bookingCode)}" onclick="copyText(this.dataset.copyVal, '已複製預約／取票碼')" title="點擊複製預約／取票碼"
                         class="bg-[#F7F6F2] hover:bg-[#EFECE6] border border-[#EAE6DF] px-2 py-0.5 rounded-lg text-[11px] text-[#7D766D] flex items-center gap-1 cursor-pointer max-w-[125px] mr-0.5">
                         <span class="truncate font-semibold text-[#3A3734]">#${escapeHtml(tb.bookingCode)}</span>
                         <i class="fa-regular fa-copy text-[10px] text-[#5E7867] shrink-0"></i>
                       </button>
                     ` : ''}
-                    ${tb.webUrl ? `
-                      <a href="${escapeHtml(tb.webUrl)}" target="_blank" rel="noopener noreferrer" title="開啟訂票／時刻表網頁" aria-label="開啟訂票／時刻表網頁"
+                    ${safeWebUrl ? `
+                      <a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer" title="開啟訂票／時刻表網頁" aria-label="開啟訂票／時刻表網頁"
                         class="text-[#8C7A6B] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-globe"></i></a>
                     ` : ''}
-                    ${tb.mapUrl ? `
-                      <a href="${escapeHtml(tb.mapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
+                    ${safeMapUrl ? `
+                      <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
                         class="text-[#5E7867] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa fa-location-arrow"></i></a>
                     ` : ''}
                     ${!locked ? `
-                      <button type="button" onclick="openTransitBookingModal('${tb.id}')" title="編輯"
+                      <button type="button" onclick="openTransitBookingModal('${escapeAttr(tb.id)}')" title="編輯"
                         class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                      <button type="button" onclick="deleteTransitBooking('${tb.id}')" title="刪除"
+                      <button type="button" onclick="deleteTransitBooking('${escapeAttr(tb.id)}')" title="刪除"
                         class="text-[#7D766D] hover:text-[#9C4646] p-1 text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
                     ` : ''}
                   </div>
@@ -3718,7 +3820,7 @@
                 ` : ''}
 
                 ${tb.imageUrl ? `
-                  <button type="button" onclick="openTransitImagePreviewById('${tb.id}')"
+                  <button type="button" onclick="openTransitImagePreviewById('${escapeAttr(tb.id)}')"
                     class="w-full block rounded-xl overflow-hidden border border-[#EAE6DF] bg-[#F7F6F2] cursor-pointer">
                     <img src="${escapeHtml(tb.imageUrl)}" alt="${escapeHtml(tb.name)}" class="w-full max-h-40 object-contain mx-auto">
                   </button>
@@ -3731,7 +3833,6 @@
         </section>
       `;
     }
-
 
     function openTransitImagePreviewById(transitId) {
       const trip = getActiveTrip();
@@ -3881,7 +3982,7 @@
               ${quickItems.map(item => `
                 <div class="flex items-center justify-between gap-2 bg-white/90 hover:bg-white transition-colors px-2.5 py-1.5 rounded-lg border border-[#EFE3C2]">
                   <label class="flex items-center gap-2 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'} text-xs">
-                    <input type="checkbox" ${locked ? 'disabled' : `onchange="toggleQuickShopNote('${item.id}')"`}
+                    <input type="checkbox" ${locked ? 'disabled' : `onchange="toggleQuickShopNote('${escapeAttr(item.id)}')"`}
                       class="w-3.5 h-3.5 accent-[#B57C2E] rounded shrink-0 disabled:opacity-60">
                     <span class="font-medium text-[#3A3734] truncate">${escapeHtml(item.name)}</span>
                   </label>
@@ -3902,10 +4003,9 @@
       if (!target) return;
       target.bought = !target.bought;
       saveState();
-      renderApp();
+      renderMainContent(true);
+      updateBadges();
     }
-
-
 
     function getSortableTimeValue(ev) {
       const raw = (ev?.startTime || ev?.time || '').trim();
@@ -3954,7 +4054,6 @@
       renderMainContent(true);
       showToast('已依時間重新排序');
     }
-
 
     function centerActiveDayTab(instant = false) {
       requestAnimationFrame(() => {
@@ -4022,7 +4121,7 @@
           <div class="muji-card p-6 text-center text-xs text-[#7D766D] space-y-2.5">
             <p>這趟旅程尚未設定出發與回程日期，因此還沒有每日行程天數。</p>
             ${!locked ? `
-              <button type="button" onclick="openEditTripModal('${trip.id}')"
+              <button type="button" onclick="openEditTripModal('${escapeAttr(trip.id)}')"
                 class="muji-btn bg-[#8C7A6B] text-white px-3.5 py-2 text-xs font-medium">
                 設定旅程日期
               </button>
@@ -4050,8 +4149,8 @@
       const eventsList = Array.isArray(day.events) ? day.events : [];
       const activeRoomVal = hotelInfo.hotel ? (hotelInfo.hotel.roomNumber || '').trim() : '';
       const activeRoomText = activeRoomVal ? `${activeRoomVal}${/房$/.test(activeRoomVal) ? '' : '房'}` : '';
+      const safeHotelMapUrl = hotelInfo.hotel ? sanitizeUrl(hotelInfo.hotel.mapUrl) : '';
 
-      // 住宿階段判斷：合併「今晚入住」與「換宿」為「入住」，其餘區分「續住」與「退房」
       const isCheckIn = Boolean(hotelInfo.hotel && (
         hotelInfo.hotel.checkInDate === day.date ||
         /入住|換宿/.test(hotelInfo.label || '')
@@ -4062,7 +4161,6 @@
       ));
       const isStaying = Boolean(hotelInfo.hotel && !isCheckIn && !isCheckOut);
       const stageLabel = isCheckIn ? '入住' : (isCheckOut ? '退房' : '續住');
-
 
       centerActiveDayTab(true);
       scrollToCurrentTimeEvent(day);
@@ -4115,7 +4213,6 @@
             <p class="text-[11px] text-[#7D766D]">尚未填寫氣溫或體感紀錄${!locked ? '，可點右上角「編輯」或至「行前準備」批量填預報' : ''}。</p>
           `}
 
-          <!-- 住宿資訊列：固定骨架、極簡統一 -->
           <div class="pt-2.5 border-t border-[#EAE6DF] flex items-center justify-between gap-2 text-xs">
             <div class="flex items-center gap-1.5 min-w-0 flex-1">
               <i class="fa-solid fa-bed text-[#8C7A6B] text-[11px] shrink-0"></i>
@@ -4123,7 +4220,6 @@
               <span class="text-[#DCD6CD] shrink-0">·</span>
 
               ${hotelInfo.hotel ? `
-                <!-- 續住時飯店名稱淡化，把視覺焦點讓給右側房號；入住/退房時飯店名稱加粗 -->
                 <span class="${isStaying ? 'text-[#7D766D] font-normal' : 'text-[#3A3734] font-semibold'} truncate">
                   ${escapeHtml(hotelInfo.hotel.name)}
                 </span>
@@ -4132,26 +4228,25 @@
               `}
             </div>
 
-            <!-- 右側固定功能區：房號 + 地圖（統一樣式與高度） -->
             <div class="flex items-center gap-1.5 shrink-0">
               ${hotelInfo.hotel ? `
                 ${activeRoomText ? `
-                  <button type="button" ${!locked ? `onclick="openQuickHotelRoomModal('${hotelInfo.hotel.id}')"` : ''}
+                  <button type="button" ${!locked ? `onclick="openQuickHotelRoomModal('${escapeAttr(hotelInfo.hotel.id)}')"` : ''}
                     title="${!locked ? '點擊修改房號' : ''}"
                     class="inline-flex items-center gap-1 text-[11px] font-bold bg-[#E9EFEA] text-[#5E7867] px-2 py-0.5 rounded-md ${!locked ? 'cursor-pointer hover:bg-[#DCE6DF]' : ''}">
                     <i class="fa-solid fa-key text-[9px]"></i>
                     <span>${escapeHtml(activeRoomText)}</span>
                   </button>
                 ` : (!locked && !isCheckOut ? `
-                  <button type="button" onclick="openQuickHotelRoomModal('${hotelInfo.hotel.id}')"
+                  <button type="button" onclick="openQuickHotelRoomModal('${escapeAttr(hotelInfo.hotel.id)}')"
                     class="inline-flex items-center gap-1 text-[11px] font-medium bg-[#FAF9F6] border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#7D766D] px-2 py-0.5 rounded-md cursor-pointer">
                     <i class="fa-solid fa-key text-[9px]"></i>
                     <span>填房號</span>
                   </button>
                 ` : '')}
 
-                ${hotelInfo.hotel.mapUrl ? `
-                  <a href="${escapeHtml(hotelInfo.hotel.mapUrl)}" target="_blank" rel="noopener noreferrer"
+                ${safeHotelMapUrl ? `
+                  <a href="${escapeHtml(safeHotelMapUrl)}" target="_blank" rel="noopener noreferrer"
                     class="inline-flex items-center gap-1 text-[11px] font-medium bg-[#FAF9F6] border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#3A3734] px-2 py-0.5 rounded-md">
                     <i class="fa fa-location-arrow text-[9px] text-[#8C7A6B]"></i>
                     <span>地圖</span>
@@ -4209,7 +4304,6 @@
       `;
     }
 
-
     function renderDailyEventCard(ev, dayIdx, idx, total) {
       const trip = getActiveTrip();
       const locked = isTripLocked(trip);
@@ -4225,21 +4319,22 @@
       const cleanTitle = hotelActionMatch ? hotelActionMatch[2].trim() : (ev.title || '');
       const roomNumRaw = (ev.hotelRoomNumber || '').trim();
       const formattedRoomNum = roomNumRaw ? `${roomNumRaw}${/房$/.test(roomNumRaw) ? '' : '房'}` : '';
+      const safeWebUrl = sanitizeUrl(ev.webUrl);
+      const safeMapUrl = sanitizeUrl(ev.mapUrl);
 
       const titleWrapClass = "text-left text-sm font-semibold leading-snug block w-full break-words whitespace-normal [&_*]:whitespace-normal [&_*]:overflow-visible [&_*]:text-clip";
 
       return `
         <div
-          id="dailyEventCard_${ev.id}"
+          id="dailyEventCard_${escapeHtml(ev.id)}"
           class="relative"
-          ${canDrag ? `draggable="true" ondragstart="onDragStartItem(event, ${dayIdx}, '${ev.id}')"` : ''}
+          ${canDrag ? `draggable="true" ondragstart="onDragStartItem(event, ${dayIdx}, '${escapeAttr(ev.id)}')"` : ''}
           ondragover="onDragOverItem(event)"
           ondragleave="onDragLeaveItem(event)"
-          ondrop="onDropOnItem(event, ${dayIdx}, '${ev.id}')"
+          ondrop="onDropOnItem(event, ${dayIdx}, '${escapeAttr(ev.id)}')"
         >
           <span class="w-2.5 h-2.5 rounded-full ${isAuto ? 'bg-[#B93838]' : 'bg-[#8C7A6B]'} ring-4 ring-[#F7F6F2] absolute -left-[21.5px] top-4"></span>
           <div class="muji-card ${isHotel ? 'bg-[#FCFBF9]' : ''} p-3.5 space-y-2">
-          <!-- 頂部列：所有標籤統一為 text-[11px] + px-2 py-0.5 + 細實線邊框，高度完全齊平 -->
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-center gap-1.5 flex-wrap">
                 ${ev.time ? `
@@ -4263,14 +4358,14 @@
                 ` : ''}
 
                 ${isHotel && formattedRoomNum ? `
-                  <button type="button" ${!locked ? `onclick="openQuickHotelRoomModal('${ev.autoHotelId}')"` : ''}
+                  <button type="button" ${!locked ? `onclick="openQuickHotelRoomModal('${escapeAttr(ev.autoHotelId)}')"` : ''}
                     title="${!locked ? '點擊修改房號' : ''}"
                     class="inline-flex items-center gap-1 text-[11px] font-bold bg-[#E9EFEA] text-[#5E7867] border border-[#5E7867]/30 px-2 py-0.5 rounded-md ${!locked ? 'cursor-pointer hover:bg-[#DCE6DF] transition-colors' : ''}">
                     <i class="fa-solid fa-key text-[9px]"></i>
                     <span>${escapeHtml(formattedRoomNum)}</span>
                   </button>
                 ` : (isHotel && !locked ? `
-                  <button type="button" onclick="openQuickHotelRoomModal('${ev.autoHotelId}')"
+                  <button type="button" onclick="openQuickHotelRoomModal('${escapeAttr(ev.autoHotelId)}')"
                     class="inline-flex items-center gap-1 text-[11px] font-medium bg-[#F7F6F2] hover:bg-[#EFECE6] text-[#7D766D] hover:text-[#3A3734] border border-[#EAE6DF] px-2 py-0.5 rounded-md cursor-pointer transition-colors">
                     <i class="fa-solid fa-key text-[9px] opacity-75"></i>
                     <span>填房號</span>
@@ -4286,32 +4381,32 @@
               </div>
 
               <div class="flex items-center gap-1 shrink-0">
-                ${canDrag && idx > 0 ? `<button type="button" onclick="nudgeEventOrder(${dayIdx}, '${ev.id}', -1)" title="上移" class="text-[#7D766D] hover:text-[#3A3734] px-1 py-0.5 text-[11px] cursor-pointer">↑</button>` : ''}
-                ${canDrag && idx < total - 1 ? `<button type="button" onclick="nudgeEventOrder(${dayIdx}, '${ev.id}', 1)" title="下移" class="text-[#7D766D] hover:text-[#3A3734] px-1 py-0.5 text-[11px] cursor-pointer">↓</button>` : ''}
+                ${canDrag && idx > 0 ? `<button type="button" onclick="nudgeEventOrder(${dayIdx}, '${escapeAttr(ev.id)}', -1)" title="上移" class="text-[#7D766D] hover:text-[#3A3734] px-1 py-0.5 text-[11px] cursor-pointer">↑</button>` : ''}
+                ${canDrag && idx < total - 1 ? `<button type="button" onclick="nudgeEventOrder(${dayIdx}, '${escapeAttr(ev.id)}', 1)" title="下移" class="text-[#7D766D] hover:text-[#3A3734] px-1 py-0.5 text-[11px] cursor-pointer">↓</button>` : ''}
                 ${ev.reservationCode ? `
-                  <button type="button" onclick="copyText('${escapeHtml(ev.reservationCode)}', '已複製預約編號')"
+                  <button type="button" data-copy-val="${escapeHtml(ev.reservationCode)}" onclick="copyText(this.dataset.copyVal, '已複製預約編號')"
                     class="inline-flex items-center bg-[#EFECE6] border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#3A3734] px-2 py-0.5 rounded-md text-[11px] font-medium cursor-pointer">
                     <i class="fa-regular fa-copy mr-1 text-[#8C7A6B] text-[10px]"></i>${escapeHtml(ev.reservationCode)}
                   </button>
                 ` : ''}
-                ${ev.webUrl ? `
-                  <a href="${escapeHtml(ev.webUrl)}" target="_blank" rel="noopener noreferrer" title="開啟相關網頁" aria-label="開啟相關網頁"
+                ${safeWebUrl ? `
+                  <a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer" title="開啟相關網頁" aria-label="開啟相關網頁"
                     class="text-[#8C7A6B] hover:text-[#3A3734] p-1 text-xs inline-flex items-center justify-center">
                     <i class="fa-solid fa-globe" aria-hidden="true"></i>
                   </a>
                 ` : ''}
-                ${ev.mapUrl ? `
-                  <a href="${escapeHtml(ev.mapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
+                ${safeMapUrl ? `
+                  <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
                     class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs inline-flex items-center justify-center">
                     <i class="fa fa-location-arrow" aria-hidden="true"></i>
                   </a>
                 ` : ''}
                 ${!isAuto && !locked ? `
-                  <button type="button" onclick="handleEventTitleClick(${dayIdx}, '${ev.id}')" title="編輯"
+                  <button type="button" onclick="handleEventTitleClick(${dayIdx}, '${escapeAttr(ev.id)}')" title="編輯"
                     class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs cursor-pointer">
                     <i class="fa-solid fa-pen"></i>
                   </button>
-                  <button type="button" onclick="deleteEvent(${dayIdx}, '${ev.id}')" title="刪除"
+                  <button type="button" onclick="deleteEvent(${dayIdx}, '${escapeAttr(ev.id)}')" title="刪除"
                     class="text-[#7D766D] hover:text-[#9C4646] p-1 text-xs cursor-pointer">
                     <i class="fa-solid fa-trash-can"></i>
                   </button>
@@ -4319,7 +4414,6 @@
               </div>
             </div>
 
-            <!-- 標題區 -->
             <div>
               ${isAuto ? `
                 <div onclick="showToast('由「預訂與票券」自動同步，請至預訂與票券修改')"
@@ -4332,7 +4426,7 @@
                   ${renderEventTitleWithCategoryIcon(cleanTitle, ev.type)}
                 </div>
               ` : `
-                <button type="button" onclick="handleEventTitleClick(${dayIdx}, '${ev.id}')"
+                <button type="button" onclick="handleEventTitleClick(${dayIdx}, '${escapeAttr(ev.id)}')"
                   title="編輯行程"
                   class="${titleWrapClass} text-[#3A3734] hover:underline cursor-pointer">
                   ${renderEventTitleWithCategoryIcon(cleanTitle, ev.type)}
@@ -4357,12 +4451,12 @@
             ${ev.note ? `<p class="text-xs text-[#7D766D] leading-relaxed whitespace-pre-line break-words">${escapeHtml(ev.note)}</p>` : ''}
 
             <div class="flex items-center justify-end gap-3 pt-0.5 flex-wrap">
-              <button type="button" onclick="openCopyItemToOtherTripModal('event', ${dayIdx}, '${ev.id}')"
+              <button type="button" onclick="openCopyItemToOtherTripModal('event', ${dayIdx}, '${escapeAttr(ev.id)}')"
                 class="text-[11px] text-[#7D766D] hover:text-[#5E7867] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors">
                 <i class="fa-regular fa-clone text-[10px]"></i>複製到其他旅程
               </button>
               ${!isAuto && !locked ? `
-                <button type="button" onclick="returnEventToCandidate(${dayIdx}, '${ev.id}')"
+                <button type="button" onclick="returnEventToCandidate(${dayIdx}, '${escapeAttr(ev.id)}')"
                   class="text-[11px] text-[#8C7A6B] hover:underline font-medium inline-flex items-center gap-1 cursor-pointer">
                   <i class="fa-solid fa-rotate-left text-[10px]"></i>退回候選
                 </button>
@@ -4371,7 +4465,7 @@
 
             <div class="pt-2 border-t border-[#EAE6DF]">
               <div class="flex items-center justify-between gap-2">
-                <button type="button" onclick="toggleEventShopExpand(${dayIdx}, '${ev.id}')"
+                <button type="button" onclick="toggleEventShopExpand(${dayIdx}, '${escapeAttr(ev.id)}')"
                   class="flex items-center gap-1.5 text-xs font-medium text-[#3A3734] hover:text-[#8C7A6B] cursor-pointer py-0.5">
                   <i class="fa-solid ${isExpanded ? 'fa-chevron-down' : 'fa-chevron-right'} text-[10px] text-[#8C7A6B]"></i>
                   <span>展開購物清單 (${nestedShop.length})</span>
@@ -4383,7 +4477,7 @@
                 </button>
 
                 ${!locked ? `
-                  <button type="button" onclick="openAddNestedShopModal(${dayIdx}, '${ev.id}')"
+                  <button type="button" onclick="openAddNestedShopModal(${dayIdx}, '${escapeAttr(ev.id)}')"
                     class="text-[11px] font-medium text-[#5E7867] hover:underline flex items-center gap-1 cursor-pointer">
                     <i class="fa-solid fa-plus text-[9px]"></i> 加買項
                   </button>
@@ -4397,7 +4491,7 @@
                   ` : nestedShop.map(item => `
                     <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-[#EAE6DF]">
                       <label class="flex items-start gap-2 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'} text-xs">
-                        <input type="checkbox" ${item.bought ? 'checked' : ''} ${locked ? 'disabled' : `onchange="toggleNestedShopItem(${dayIdx}, '${ev.id}', '${item.id}')"`}
+                        <input type="checkbox" ${item.bought ? 'checked' : ''} ${locked ? 'disabled' : `onchange="toggleNestedShopItem(${dayIdx}, '${escapeAttr(ev.id)}', '${escapeAttr(item.id)}')"`}
                           class="w-3.5 h-3.5 mt-0.5 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
                         <div class="min-w-0 flex-1">
                           <span class="${item.bought ? 'line-through text-[#7D766D]' : 'font-medium text-[#3A3734]'}">${escapeHtml(item.name)}</span>
@@ -4406,11 +4500,11 @@
                       </label>
                       ${!locked ? `
                         <div class="flex items-center gap-1 shrink-0">
-                          <button type="button" onclick="unassignNestedShopItem(${dayIdx}, '${ev.id}', '${item.id}')" title="移出此地點（保留在本趟待買清單）"
+                          <button type="button" onclick="unassignNestedShopItem(${dayIdx}, '${escapeAttr(ev.id)}', '${escapeAttr(item.id)}')" title="移出此地點（保留在本趟待買清單）"
                             class="text-[#7D766D] hover:text-[#8C7A6B] text-[11px] p-0.5 cursor-pointer">
                             <i class="fa-solid fa-rotate-left"></i>
                           </button>
-                          <button type="button" onclick="deleteNestedShopItem(${dayIdx}, '${ev.id}', '${item.id}')" title="從本趟清單整筆刪除"
+                          <button type="button" onclick="deleteNestedShopItem(${dayIdx}, '${escapeAttr(ev.id)}', '${escapeAttr(item.id)}')" title="從本趟清單整筆刪除"
                             class="text-[#7D766D] hover:text-[#9C4646] text-[11px] p-0.5 cursor-pointer">
                             <i class="fa-solid fa-xmark"></i>
                           </button>
@@ -4426,7 +4520,6 @@
       `;
     }
 
-    
     function isAutoSyncedEvent(ev) {
       return Boolean(ev && (ev.autoFlightId || ev.autoHotelId || ev.autoReservationId || ev.autoTransitId));
     }
@@ -4510,7 +4603,7 @@
       const [moved] = day.events.splice(fromIdx, 1);
       day.events.splice(toIdx, 0, moved);
       saveState();
-      renderMainContent();
+      renderMainContent(true);
     }
 
     function returnEventToCandidate(dayIdx, eventId) {
@@ -4542,6 +4635,15 @@
       });
 
       day.events = (day.events || []).filter(item => item.id !== eventId);
+
+      (trip.shoppingList || []).forEach(shopItem => {
+        if (shopItem.eventId === eventId) {
+          delete shopItem.eventId;
+          delete shopItem.dayIdx;
+          delete shopItem.eventTitle;
+        }
+      });
+
       saveState();
       renderMainContent(true);
       showToast(`已將「${stripLeadingVisualIcons(ev.title)}」退回候選行程`);
@@ -4567,7 +4669,7 @@
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">在「${escapeHtml(stripLeadingVisualIcons(ev.title))}」新增購物</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="saveNestedShopItem(event, ${dayIdx}, '${eventId}')" class="space-y-3 text-xs">
+        <form onsubmit="saveNestedShopItem(event, ${dayIdx}, '${escapeAttr(eventId)}')" class="space-y-3 text-xs">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">購買項目 *</label>
             <input type="text" id="nestedShopName" required placeholder="例如：洗髮乳"
@@ -4642,6 +4744,7 @@
       saveState();
       closeModal();
       renderMainContent(true);
+      updateBadges();
       showToast('已加入地點與本趟購物清單');
     }
 
@@ -4665,6 +4768,7 @@
 
       saveState();
       renderMainContent(true);
+      updateBadges();
     }
 
     function unassignNestedShopItem(dayIdx, eventId, itemId) {
@@ -4674,6 +4778,13 @@
       if (ev && Array.isArray(ev.shoppingItems)) {
         ev.shoppingItems = ev.shoppingItems.filter(i => i.id !== itemId);
       }
+      (trip.shoppingList || []).forEach(shopItem => {
+        if (shopItem.id === itemId) {
+          delete shopItem.eventId;
+          delete shopItem.dayIdx;
+          delete shopItem.eventTitle;
+        }
+      });
 
       saveState();
       renderMainContent(true);
@@ -4693,6 +4804,7 @@
 
       saveState();
       renderMainContent(true);
+      updateBadges();
       showToast('已從本趟清單移除（仍保留於購物靈感）');
     }
 
@@ -4775,7 +4887,7 @@
                         const groupHasAuto = blk.items.some(({ ev }) => isAutoSyncedEvent(ev));
                         const canDragGroup = !groupHasAuto && !locked;
                         return `
-                          <div ${canDragGroup ? `draggable="true" data-group-name="${escapeHtml(blk.groupName)}" ondragstart="onBoardDragStart(event, 'group', ${dayIdx}, this.dataset.groupName || '', '${firstEvId}')"` : ''}
+                          <div ${canDragGroup ? `draggable="true" data-group-name="${escapeHtml(blk.groupName)}" ondragstart="onBoardDragStart(event, 'group', ${dayIdx}, this.dataset.groupName || '', '${escapeAttr(firstEvId)}')"` : ''}
                             class="rounded-xl border border-[#5E7867]/35 bg-[#F4F7F5] p-2.5 space-y-1.5 ${canDragGroup ? 'cursor-grab active:cursor-grabbing' : ''}">
                             <div class="flex items-center justify-between gap-2">
                               <div class="flex items-center gap-1.5 min-w-0">
@@ -4807,7 +4919,7 @@
                                       <div class="min-w-0 flex-1 font-medium ${isEvAuto ? 'text-[#B93838]' : 'text-[#3A3734]'}" title="${isEvAuto ? '由「預訂與票券」同步產生，不可直接變動' : ''}">${renderEventTitleWithCategoryIcon(ev.title, ev.type, true)}</div>
                                     </div>
                                     ${!isEvAuto && !locked ? `
-                                      <button type="button" onclick="ungroupSingleEvent(${dayIdx}, '${ev.id}')" title="移出此群組"
+                                      <button type="button" onclick="ungroupSingleEvent(${dayIdx}, '${escapeAttr(ev.id)}')" title="移出此群組"
                                         class="text-[10px] text-[#7D766D] hover:text-[#9C4646] shrink-0 cursor-pointer">
                                         拆出
                                       </button>
@@ -4825,7 +4937,7 @@
                         const isEvAuto = isAutoSyncedEvent(ev);
                         const canDragSingle = !isEvAuto && !locked;
                         return `
-                          <div ${canDragSingle ? `draggable="true" ondragstart="onBoardDragStart(event, 'single', ${dayIdx}, '', '${ev.id}')"` : ''}
+                          <div ${canDragSingle ? `draggable="true" ondragstart="onBoardDragStart(event, 'single', ${dayIdx}, '', '${escapeAttr(ev.id)}')"` : ''}
                             class="flex items-center justify-between gap-2 bg-[#F7F6F2] ${canDragSingle ? 'hover:bg-[#EFECE6]/70 cursor-grab active:cursor-grabbing' : ''} border border-[#EAE6DF] px-2.5 py-1.5 rounded-xl text-xs">
                             <div class="flex items-center gap-1.5 min-w-0 flex-1">
                               ${canDragSingle ? `<i class="fa-solid fa-grip-vertical text-[#7D766D] text-[10px] shrink-0"></i>` : (isEvAuto ? `<i class="fa-solid fa-lock text-[#B93838]/75 text-[9px] shrink-0" title="由「預訂與票券」同步產生"></i>` : '')}
@@ -4834,11 +4946,11 @@
                             </div>
                             ${!isEvAuto && !locked ? `
                               <div class="flex items-center gap-1 shrink-0">
-                                <button type="button" onclick="openQuickEditEventTimeModal(${dayIdx}, '${ev.id}')"
+                                <button type="button" onclick="openQuickEditEventTimeModal(${dayIdx}, '${escapeAttr(ev.id)}')"
                                   class="text-[10px] px-2 py-0.5 rounded bg-white border border-[#EAE6DF] text-[#8C7A6B] hover:border-[#8C7A6B] hover:text-[#3A3734] cursor-pointer">
                                   改時間
                                 </button>
-                                <button type="button" onclick="openQuickMoveEventDayModal(${dayIdx}, '${ev.id}')"
+                                <button type="button" onclick="openQuickMoveEventDayModal(${dayIdx}, '${escapeAttr(ev.id)}')"
                                   class="text-[10px] px-2 py-0.5 rounded bg-white border border-[#EAE6DF] text-[#7D766D] hover:text-[#3A3734] cursor-pointer">
                                   改天
                                 </button>
@@ -4863,14 +4975,14 @@
             </div>
             <div class="space-y-1.5">
               ${candidates.map(c => `
-                <div ${!locked ? `draggable="true" ondragstart="onBoardDragStart(event, 'candidate', -1, '', '${c.id}')"` : ''}
+                <div ${!locked ? `draggable="true" ondragstart="onBoardDragStart(event, 'candidate', -1, '', '${escapeAttr(c.id)}')"` : ''}
                   class="flex items-center justify-between gap-2 bg-[#F7F6F2] border border-[#EAE6DF] px-2.5 py-1.5 rounded-xl text-xs ${!locked ? 'cursor-grab' : ''}">
                   <div class="flex items-center gap-1.5 min-w-0 flex-1">
                     ${!locked ? `<i class="fa-solid fa-grip-vertical text-[#7D766D] text-[10px] shrink-0"></i>` : ''}
                     <div class="min-w-0 flex-1 font-medium text-[#3A3734]">${renderEventTitleWithCategoryIcon(c.name, c.category, true)}</div>
                   </div>
                   ${!locked ? `
-                    <button type="button" onclick="openTransferCandidateModal('${c.id}', 'trip')"
+                    <button type="button" onclick="openTransferCandidateModal('${escapeAttr(c.id)}', 'trip')"
                       class="text-[10px] px-2 py-0.5 rounded bg-[#5E7867] text-white shrink-0 cursor-pointer">
                       排入某日
                     </button>
@@ -4882,6 +4994,7 @@
         ` : ''}
       `;
     }
+
     function openMoveGroupFromBtn(event, fromDayIdx) {
       const groupName = event?.currentTarget?.dataset?.groupName || '';
       if (!groupName) return;
@@ -5095,7 +5208,7 @@
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">修改時間：${escapeHtml(stripLeadingVisualIcons(ev.title))}</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="confirmQuickEditEventTime(event, ${dayIdx}, '${eventId}')" class="space-y-3 text-xs">
+        <form onsubmit="confirmQuickEditEventTime(event, ${dayIdx}, '${escapeAttr(eventId)}')" class="space-y-3 text-xs">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">行程時間（24 小時制，留空可清除）</label>
             <input type="text" id="quickEditTimeInput" inputmode="numeric" maxlength="5" placeholder="例如 14:30"
@@ -5150,7 +5263,7 @@
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">改天：${escapeHtml(stripLeadingVisualIcons(ev.title))}</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="confirmQuickMoveEventDay(event, ${fromDayIdx}, '${eventId}')" class="space-y-3 text-xs">
+        <form onsubmit="confirmQuickMoveEventDay(event, ${fromDayIdx}, '${escapeAttr(eventId)}')" class="space-y-3 text-xs">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">移至哪一天</label>
             <select id="quickMoveTargetDay" class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-semibold text-[#3A3734]">
@@ -5234,7 +5347,7 @@
             <div id="bundleEventCheckList" class="space-y-1.5 max-h-48 overflow-y-auto bg-white border border-[#EAE6DF] rounded-xl p-2.5">
               ${(day.events || []).filter(ev => !isAutoSyncedEvent(ev)).map(ev => `
                 <label class="flex items-center gap-2 text-xs cursor-pointer py-0.5">
-                  <input type="checkbox" name="bundleEvId" value="${escapeHtml(ev.id)}" class="w-4 h-4 accent-[#5E7867]">
+                  <input type="checkbox" name="bundleEvId" value="${escapeAttr(ev.id)}" class="w-4 h-4 accent-[#5E7867]">
                   <span class="truncate">${ev.time ? `[${escapeHtml(ev.time)}] ` : ''}${escapeHtml(stripLeadingVisualIcons(ev.title))}</span>
                 </label>
               `).join('') || '<p class="text-[11px] text-[#7D766D]">此天沒有可綁定的手動行程</p>'}
@@ -5255,7 +5368,7 @@
       if (!box || !day) return;
       box.innerHTML = (day.events || []).filter(ev => !isAutoSyncedEvent(ev)).map(ev => `
         <label class="flex items-center gap-2 text-xs cursor-pointer py-0.5">
-          <input type="checkbox" name="bundleEvId" value="${escapeHtml(ev.id)}" class="w-4 h-4 accent-[#5E7867]">
+          <input type="checkbox" name="bundleEvId" value="${escapeAttr(ev.id)}" class="w-4 h-4 accent-[#5E7867]">
           <span class="truncate">${ev.time ? `[${escapeHtml(ev.time)}] ` : ''}${escapeHtml(stripLeadingVisualIcons(ev.title))}</span>
         </label>
       `).join('') || '<p class="text-[11px] text-[#7D766D]">此天沒有可綁定的手動行程</p>';
@@ -5289,8 +5402,8 @@
 
     function saveGroupToCandidateVault(dayIdx, groupName) {
       const trip = getActiveTrip();
-      const day = trip.days[dayIdx];
-      if (!day) return;
+      const day = trip?.days?.[dayIdx];
+      if (!trip || !day) return;
       const items = (day.events || []).filter(ev => (ev.groupName || '').trim() === groupName);
       if (items.length === 0) return;
 
@@ -5308,7 +5421,11 @@
           hours: i.hours || '',
           address: i.address || '',
           mapUrl: i.mapUrl || '',
-          note: i.note || ''
+          webUrl: i.webUrl || '',
+          note: i.note || '',
+          shoppingItems: Array.isArray(i.shoppingItems)
+            ? i.shoppingItems.map(s => ({ ...s, bought: false }))
+            : []
         }))
       });
       saveState();
@@ -5339,11 +5456,11 @@
 
       return `
         <section class="grid grid-cols-2 gap-1.5 bg-[#EFECE6] p-1 rounded-xl border border-[#EAE6DF] text-xs">
-          <button type="button" onclick="shopViewMode='trip'; renderMainContent();"
+          <button type="button" onclick="shopViewMode='trip'; renderMainContent(true); updateBadges();"
             class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${shopViewMode === 'trip' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'}">
             本趟待買 (${boughtCount}/${total})
           </button>
-          <button type="button" onclick="shopViewMode='vault'; renderMainContent();"
+          <button type="button" onclick="shopViewMode='vault'; renderMainContent(true); updateBadges();"
             class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${shopViewMode === 'vault' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'}">
             購物靈感 (${appState.masterShoppingVault.length})
           </button>
@@ -5352,16 +5469,16 @@
         ${shopViewMode === 'trip' ? `
           <div class="flex items-center justify-between gap-2 px-0.5">
             <div class="flex items-center gap-1.5 text-xs">
-              <button type="button" onclick="shopStatusFilter='all'; renderMainContent();"
+              <button type="button" onclick="shopStatusFilter='all'; renderMainContent(true);"
                 class="px-2.5 py-1 rounded-lg border cursor-pointer ${shopStatusFilter === 'all' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">全部</button>
-              <button type="button" onclick="shopStatusFilter='unbought'; renderMainContent();"
+              <button type="button" onclick="shopStatusFilter='unbought'; renderMainContent(true);"
                 class="px-2.5 py-1 rounded-lg border cursor-pointer ${shopStatusFilter === 'unbought' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">未買</button>
-              <button type="button" onclick="shopStatusFilter='bought'; renderMainContent();"
+              <button type="button" onclick="shopStatusFilter='bought'; renderMainContent(true);"
                 class="px-2.5 py-1 rounded-lg border cursor-pointer ${shopStatusFilter === 'bought' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">已買</button>
             </div>
 
             ${!locked ? `
-              <button type="button" onclick="openAddTripShopModal()" class="muji-btn bg-[#8C7A6B] text-white px-3 py-1 text-xs font-medium">
+              <button type="button" onclick="openAddTripShopModal()" class="muji-btn bg-[#8C7A6B] text-white px-3 py-1 text-xs font-medium leading-normal">
                 <i class="fa-solid fa-plus text-[10px] mr-1"></i>新增品項
               </button>
             ` : ''}
@@ -5369,12 +5486,12 @@
 
           ${locations.length > 0 ? `
             <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              <button type="button" onclick="shopLocationFilter='all'; renderMainContent();"
+              <button type="button" onclick="shopLocationFilter='all'; renderMainContent(true);"
                 class="shrink-0 px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
                   shopLocationFilter === 'all' ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
                 }">全部地點</button>
               ${locations.map(loc => `
-                <button type="button" onclick="shopLocationFilter='${escapeHtml(loc)}'; renderMainContent();"
+                <button type="button" data-loc="${escapeHtml(loc)}" onclick="shopLocationFilter=this.dataset.loc; renderMainContent(true);"
                   class="shrink-0 px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
                     shopLocationFilter === loc ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
                   }">${escapeHtml(loc)}</button>
@@ -5388,7 +5505,7 @@
             ` : sortedFiltered.map(item => `
               <div class="muji-card p-3 flex items-start justify-between gap-2.5 transition-opacity ${item.bought ? 'opacity-60' : ''}">
                 <label class="flex items-start gap-2.5 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'}">
-                  <input type="checkbox" ${item.bought ? 'checked' : ''} ${locked ? 'disabled' : `onchange="toggleTripShopItem('${item.id}')"`}
+                  <input type="checkbox" ${item.bought ? 'checked' : ''} ${locked ? 'disabled' : `onchange="toggleTripShopItem('${escapeAttr(item.id)}')"`}
                     class="w-4 h-4 mt-0.5 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
                   <div class="min-w-0 flex-1">
                     <div class="text-sm font-medium ${item.bought ? 'line-through text-[#7D766D]' : 'text-[#3A3734]'}">${escapeHtml(item.name)}</div>
@@ -5403,12 +5520,12 @@
 
                 <div class="flex items-center gap-1 shrink-0">
                   ${!locked ? `
-                    <button type="button" onclick="openAssignShopToEventModal('${item.id}')" title="排入某天某個地點"
-                      class="bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
+                    <button type="button" onclick="openAssignShopToEventModal('${escapeAttr(item.id)}')" title="排入某天某個地點"
+                      class="h-7 bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2 rounded-lg text-[11px] font-medium leading-none cursor-pointer transition-colors">
                       排入行程
                     </button>
-                    <button type="button" onclick="deleteTripShopItem('${item.id}')" title="移除"
-                      class="text-[#7D766D] hover:text-[#9C4646] p-1 text-xs cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                    <button type="button" onclick="deleteTripShopItem('${escapeAttr(item.id)}')" title="移除"
+                      class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center justify-center text-xs cursor-pointer transition-colors"><i class="fa-solid fa-xmark"></i></button>
                   ` : ''}
                 </div>
               </div>
@@ -5416,15 +5533,15 @@
           </div>
         ` : `
           <div class="flex items-center justify-between px-0.5">
-            <span class="text-xs text-[#7D766D]">常駐購買靈感，可一鍵加入本趟清單</span>
-            <button type="button" onclick="openAddVaultShopModal()" class="muji-btn bg-[#8C7A6B] text-white px-3 py-1 text-xs font-medium">
+            <span class="text-xs text-[#7D766D]">日常購買靈感，可一鍵加入本趟清單</span>
+            <button type="button" onclick="openAddVaultShopModal()" class="muji-btn bg-[#8C7A6B] text-white px-3 py-1 text-xs font-medium leading-normal">
               <i class="fa-solid fa-plus text-[10px] mr-1"></i>新增靈感
             </button>
           </div>
 
           <div class="space-y-2.5">
             ${appState.masterShoppingVault.length === 0 ? `
-              <div class="muji-card p-6 text-center text-xs text-[#7D766D]">購物靈感總庫目前為空。</div>
+              <div class="muji-card p-6 text-center text-xs text-[#7D766D]">購物靈感目前為空。</div>
             ` : appState.masterShoppingVault.map(m => {
               const alreadyInTrip = trip.shoppingList.some(s => s.masterId === m.id || s.name === m.name);
               return `
@@ -5439,10 +5556,10 @@
                       ${m.note ? `<p class="text-xs text-[#7D766D] mt-1">${escapeHtml(m.note)}</p>` : ''}
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
-                      <button type="button" onclick="openEditVaultItemModal('${m.id}')" title="編輯"
-                        class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                      <button type="button" onclick="deleteVaultShopItem('${m.id}')" title="刪除"
-                        class="text-[#7D766D] hover:text-[#9C4646] p-1 text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
+                      <button type="button" onclick="openEditVaultItemModal('${escapeAttr(m.id)}')" title="編輯"
+                        class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs cursor-pointer transition-colors"><i class="fa-solid fa-pen"></i></button>
+                      <button type="button" onclick="deleteVaultShopItem('${escapeAttr(m.id)}')" title="刪除"
+                        class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center justify-center text-xs cursor-pointer transition-colors"><i class="fa-solid fa-trash-can"></i></button>
                     </div>
                   </div>
 
@@ -5452,7 +5569,7 @@
                         <i class="fa-solid fa-check mr-1"></i>已在本趟購物清單中
                       </span>
                     ` : (!locked ? `
-                      <button type="button" onclick="importVaultItemToTrip('${m.id}')"
+                      <button type="button" onclick="importVaultItemToTrip('${escapeAttr(m.id)}')"
                         class="muji-btn bg-[#8C7A6B] text-white px-3 py-1.5 text-xs font-medium">
                         <i class="fa-solid fa-plus text-[10px] mr-1"></i>一鍵加入本趟清單
                       </button>
@@ -5480,11 +5597,11 @@
 
       return `
         <section class="grid grid-cols-2 gap-1.5 bg-[#EFECE6] p-1 rounded-xl border border-[#EAE6DF] text-xs">
-          <button type="button" onclick="candidateViewMode='trip'; renderMainContent();"
+          <button type="button" onclick="candidateViewMode='trip'; renderMainContent(true);"
             class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${candidateViewMode === 'trip' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'}">
             本趟候選 (${(trip.candidateEvents || []).length})
           </button>
-          <button type="button" onclick="candidateViewMode='vault'; renderMainContent();"
+          <button type="button" onclick="candidateViewMode='vault'; renderMainContent(true);"
             class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${candidateViewMode === 'vault' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'}">
             跨旅途候選庫 (${(appState.candidateVault || []).length})
           </button>
@@ -5493,7 +5610,7 @@
         <div class="flex items-center justify-between gap-2 px-0.5">
           <div class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">
             ${cats.map(cat => `
-              <button type="button" onclick="candidateCategoryFilter='${cat}'; renderMainContent();"
+              <button type="button" onclick="candidateCategoryFilter='${escapeAttr(cat)}'; renderMainContent(true);"
                 class="shrink-0 px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
                   candidateCategoryFilter === cat ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
                 }">${cat === 'all' ? '全部' : cat}</button>
@@ -5501,7 +5618,7 @@
           </div>
 
           ${!locked || candidateViewMode === 'vault' ? `
-            <button type="button" onclick="openCandidateModal('${candidateViewMode}')" class="muji-btn bg-[#8C7A6B] text-white px-3 py-1 text-xs font-medium shrink-0">
+            <button type="button" onclick="openCandidateModal('${escapeAttr(candidateViewMode)}')" class="muji-btn bg-[#8C7A6B] text-white px-3 py-1 text-xs font-medium leading-normal shrink-0">
               <i class="fa-solid fa-plus text-[10px] mr-1"></i>新增候補
             </button>
           ` : ''}
@@ -5516,6 +5633,8 @@
               : (Array.isArray(c.groupItems) ? c.groupItems : []);
             const isGroupBundle = Boolean(c.isBundle) || (c.category || '') === '連帶群組' || bundleList.length > 0;
             const hasTopMeta = Boolean(c.location || isGroupBundle);
+            const safeWebUrl = sanitizeUrl(c.webUrl);
+            const safeMapUrl = sanitizeUrl(c.mapUrl);
             return `
               <div class="muji-card p-3.5 space-y-2">
                 ${hasTopMeta ? `
@@ -5534,19 +5653,19 @@
                     </div>
 
                     <div class="flex items-center gap-0.5 shrink-0">
-                      ${c.webUrl ? `
-                        <a href="${escapeHtml(c.webUrl)}" target="_blank" rel="noopener noreferrer" title="開啟相關網頁" aria-label="開啟相關網頁"
-                          class="text-[#8C7A6B] hover:text-[#3A3734] p-1 text-xs inline-flex items-center justify-center"><i class="fa-solid fa-globe" aria-hidden="true"></i></a>
+                      ${safeWebUrl ? `
+                        <a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer" title="開啟相關網頁" aria-label="開啟相關網頁"
+                          class="w-7 h-7 rounded-lg text-[#8C7A6B] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs transition-colors"><i class="fa-solid fa-globe" aria-hidden="true"></i></a>
                       ` : ''}
-                      ${c.mapUrl ? `
-                        <a href="${escapeHtml(c.mapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
-                          class="text-[#5E7867] hover:text-[#3A3734] p-1 text-xs inline-flex items-center justify-center"><i class="fa fa-location-arrow" aria-hidden="true"></i></a>
+                      ${safeMapUrl ? `
+                        <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
+                          class="w-7 h-7 rounded-lg text-[#5E7867] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs transition-colors"><i class="fa fa-location-arrow" aria-hidden="true"></i></a>
                       ` : ''}
                       ${!(candidateViewMode === 'trip' && locked) ? `
-                        <button type="button" onclick="openCandidateModal('${candidateViewMode}', '${c.id}')" title="編輯"
-                          class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                        <button type="button" onclick="deleteCandidate('${candidateViewMode}', '${c.id}')" title="刪除"
-                          class="text-[#7D766D] hover:text-[#9C4646] p-1 text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
+                        <button type="button" onclick="openCandidateModal('${escapeAttr(candidateViewMode)}', '${escapeAttr(c.id)}')" title="編輯"
+                          class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs cursor-pointer transition-colors"><i class="fa-solid fa-pen"></i></button>
+                        <button type="button" onclick="deleteCandidate('${escapeAttr(candidateViewMode)}', '${escapeAttr(c.id)}')" title="刪除"
+                          class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center justify-center text-xs cursor-pointer transition-colors"><i class="fa-solid fa-trash-can"></i></button>
                       ` : ''}
                     </div>
                   </div>
@@ -5556,19 +5675,19 @@
                   <div class="flex items-start justify-between gap-2">
                     <h3 class="text-sm font-semibold text-[#3A3734] leading-snug min-w-0 flex-1">${renderEventTitleWithCategoryIcon(c.name, c.category)}</h3>
                     <div class="flex items-center gap-0.5 shrink-0">
-                      ${c.webUrl ? `
-                        <a href="${escapeHtml(c.webUrl)}" target="_blank" rel="noopener noreferrer" title="開啟相關網頁" aria-label="開啟相關網頁"
-                          class="text-[#8C7A6B] hover:text-[#3A3734] p-1 text-xs inline-flex items-center justify-center"><i class="fa-solid fa-globe" aria-hidden="true"></i></a>
+                      ${safeWebUrl ? `
+                        <a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer" title="開啟相關網頁" aria-label="開啟相關網頁"
+                          class="w-7 h-7 rounded-lg text-[#8C7A6B] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs transition-colors"><i class="fa-solid fa-globe" aria-hidden="true"></i></a>
                       ` : ''}
-                      ${c.mapUrl ? `
-                        <a href="${escapeHtml(c.mapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
-                          class="text-[#5E7867] hover:text-[#3A3734] p-1 text-xs inline-flex items-center justify-center"><i class="fa fa-location-arrow" aria-hidden="true"></i></a>
+                      ${safeMapUrl ? `
+                        <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
+                          class="w-7 h-7 rounded-lg text-[#5E7867] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs transition-colors"><i class="fa fa-location-arrow" aria-hidden="true"></i></a>
                       ` : ''}
                       ${!(candidateViewMode === 'trip' && locked) ? `
-                        <button type="button" onclick="openCandidateModal('${candidateViewMode}', '${c.id}')" title="編輯"
-                          class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                        <button type="button" onclick="deleteCandidate('${candidateViewMode}', '${c.id}')" title="刪除"
-                          class="text-[#7D766D] hover:text-[#9C4646] p-1 text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
+                        <button type="button" onclick="openCandidateModal('${escapeAttr(candidateViewMode)}', '${escapeAttr(c.id)}')" title="編輯"
+                          class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs cursor-pointer transition-colors"><i class="fa-solid fa-pen"></i></button>
+                        <button type="button" onclick="deleteCandidate('${escapeAttr(candidateViewMode)}', '${escapeAttr(c.id)}')" title="刪除"
+                          class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center justify-center text-xs cursor-pointer transition-colors"><i class="fa-solid fa-trash-can"></i></button>
                       ` : ''}
                     </div>
                   </div>
@@ -5579,19 +5698,19 @@
 
                 <div class="flex items-center gap-2 pt-1 flex-wrap">
                   ${!locked ? `
-                    <button type="button" onclick="openTransferCandidateModal('${c.id}', '${candidateViewMode}')"
-                      class="muji-btn bg-[#5E7867] text-white px-3 py-1.5 text-xs font-medium">
+                    <button type="button" onclick="openTransferCandidateModal('${escapeAttr(c.id)}', '${escapeAttr(candidateViewMode)}')"
+                      class="muji-btn bg-[#5E7867] text-white px-3 py-1.5 text-xs font-medium leading-none">
                       <i class="fa-regular fa-calendar-plus mr-1"></i>轉入指定日期行程
                     </button>
                   ` : ''}
                   ${candidateViewMode === 'trip' ? `
-                    <button type="button" onclick="openCopyItemToOtherTripModal('candidate', -1, '${c.id}')"
-                      class="bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#5E7867] px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
+                    <button type="button" onclick="openCopyItemToOtherTripModal('candidate', -1, '${escapeAttr(c.id)}')"
+                      class="h-7 bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#5E7867] px-2.5 rounded-lg text-xs font-medium leading-none cursor-pointer transition-colors">
                       複製到其他旅程
                     </button>
-                    <button type="button" onclick="saveCandidateToVault('${c.id}')"
-                      class="bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#7D766D] px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
-                      存入常駐庫
+                    <button type="button" onclick="saveCandidateToVault('${escapeAttr(c.id)}')"
+                      class="h-7 bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#7D766D] px-2.5 rounded-lg text-xs font-medium leading-none cursor-pointer transition-colors">
+                      存入購物靈感
                     </button>
                   ` : ''}
                 </div>
@@ -5602,7 +5721,7 @@
       `;
     }
     
-   // =========================================================================
+    // =========================================================================
     // 9. Perspective 3: 旅途完成
     // =========================================================================
     function renderPosttripPerspective(container) {
@@ -5616,7 +5735,6 @@
       const totalTaxSum = taxList.reduce((sum, r) => sum + (Number(r.taxAmount) || 0), 0);
       const uncheckedTaxSum = uncheckedTaxList.reduce((sum, r) => sum + (Number(r.taxAmount) || 0), 0);
 
-      // 依目前存在的退稅明細分組，加總各組已填寫的「實際退稅」與對應「預估應退」
       const settlements = ensureTripTaxSettlements(trip);
       const activeGroupSums = new Map();
       taxList.forEach(item => {
@@ -5889,11 +6007,19 @@
     function deleteTaxRefundItem(refundId) {
       const trip = getActiveTrip();
       if (!trip || isTripLocked(trip)) return;
-      if (!confirm('確定要刪除這筆退稅紀錄嗎？')) return;
-      trip.taxRefunds = ensureTripTaxRefunds(trip).filter(r => r.id !== refundId);
-      if (typeof saveState === 'function') saveState();
-      if (typeof renderApp === 'function') renderApp();
-      if (typeof showToast === 'function') showToast('已刪除退稅紀錄');
+      const target = ensureTripTaxRefunds(trip).find(r => r.id === refundId);
+      if (!target) return;
+
+      openConfirmModal({
+        title: '刪除退稅紀錄',
+        message: `確定要刪除「${target.merchant || '免稅消費'}」（退稅 ¥${Number(target.taxAmount || 0).toLocaleString()}）的紀錄嗎？`,
+        onConfirm: () => {
+          trip.taxRefunds = ensureTripTaxRefunds(trip).filter(r => r.id !== refundId);
+          saveState();
+          renderMainContent(true);
+          showToast('已刪除退稅紀錄');
+        }
+      });
     }
 
     function updateGroupActualReceived(groupKey, val) {
@@ -6064,17 +6190,23 @@
     function deleteTaxCompany(companyId) {
       const trip = getActiveTrip();
       if (!trip || isTripLocked(trip)) return;
-      if (!confirm('刪除此退稅公司後，原本關聯的退稅明細會改為「未指定公司」，確定刪除嗎？')) return;
+      const target = ensureTripTaxCompanies(trip).find(c => c.id === companyId);
+      if (!target) return;
 
-      trip.taxCompanies = ensureTripTaxCompanies(trip).filter(c => c.id !== companyId);
-      ensureTripTaxRefunds(trip).forEach(r => {
-        if (r.companyId === companyId) r.companyId = '';
+      openConfirmModal({
+        title: '刪除退稅公司',
+        message: `確定要刪除「${target.name || '此退稅公司'}」嗎？\n原本關聯的退稅明細會保留，並改為「未指定退稅公司」。`,
+        onConfirm: () => {
+          trip.taxCompanies = ensureTripTaxCompanies(trip).filter(c => c.id !== companyId);
+          ensureTripTaxRefunds(trip).forEach(r => {
+            if (r.companyId === companyId) r.companyId = '';
+          });
+          saveState();
+          renderMainContent(true);
+          openTaxCompanyManagerModal();
+          showToast('已刪除退稅公司');
+        }
       });
-
-      if (typeof saveState === 'function') saveState();
-      openTaxCompanyManagerModal();
-      if (typeof renderApp === 'function') renderApp();
-      if (typeof showToast === 'function') showToast('已刪除退稅公司');
     }
 
     // 依「退稅方式（現金 > 信用卡 > 其他）」排序；退稅方式旁顯示總退稅、實際退稅與手續費（含約 %）；以「退稅公司」為單位勾選與計算手續費（含約 %）
@@ -6416,6 +6548,8 @@
       }
     });
 
+
+
     function openTaxRefundModal(defaultDate = '', editId = '') {
       const trip = getActiveTrip();
       if (!trip || isTripLocked(trip)) return;
@@ -6428,7 +6562,9 @@
       const pad = n => String(n).padStart(2, '0');
       const nowTime = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
 
-      const fallbackDate = daysList[0]?.date || (trip.startDate || '').trim() || getLocalTodayStr();
+      const activeDayDate = daysList[selectedDayIndex]?.date || '';
+      const fallbackDate = activeDayDate || daysList[0]?.date || (trip.startDate || '').trim() || getLocalTodayStr();
+
       let initDate = existing ? existing.date : (defaultDate || fallbackDate);
       if (daysList.length > 0 && !daysList.some(d => d.date === initDate)) {
         initDate = daysList[0].date;
@@ -6442,33 +6578,22 @@
       const initRate = existing ? (existing.taxRate || 10) : 10;
       const initCompanyId = existing ? (existing.companyId || '') : '';
 
-      let modal = document.getElementById('taxRefundModal');
-      if (!modal) {
-        modal = document.createElement('div');
-        modal.id = 'taxRefundModal';
-        modal.className = 'fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4';
-        modal.addEventListener('click', (e) => {
-          if (e.target.id === 'taxRefundModal') closeTaxRefundModal();
-        });
-        document.body.appendChild(modal);
-      }
-
-      modal.innerHTML = `
-        <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl border border-[#EAE6DF] p-4 space-y-3 shadow-xl max-h-[90vh] overflow-y-auto">
-          <div class="flex items-center justify-between pb-2 border-b border-[#EAE6DF]">
+      openModal(`
+        <div id="taxRefundModal" class="space-y-3 text-xs">
+          <div class="flex items-center justify-between mb-1">
             <h3 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5">
               <i class="fa-solid fa-receipt text-[#8C7A6B] text-xs"></i>
               <span>${existing ? '編輯退稅消費' : '記錄退稅消費'}</span>
             </h3>
-            <button type="button" onclick="closeTaxRefundModal()" class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] flex items-center justify-center cursor-pointer">
-              <i class="fa-solid fa-xmark text-xs"></i>
+            <button type="button" onclick="closeModal()" class="text-[#7D766D] hover:text-[#3A3734] p-1 cursor-pointer">
+              <i class="fa-solid fa-xmark"></i>
             </button>
           </div>
 
           ${daysList.length > 0 ? `
             <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
               ${daysList.map((d, idx) => `
-                <button type="button" data-tr-day-date="${escapeHtml(d.date)}" onclick="selectTaxRefundDayChip('${escapeHtml(d.date)}')"
+                <button type="button" data-tr-day-date="${escapeHtml(d.date)}" onclick="selectTaxRefundDayChip('${escapeAttr(d.date)}')"
                   class="shrink-0 h-6 px-2 rounded-md border text-[11px] font-medium cursor-pointer transition-colors">
                   Day ${idx + 1} (${formatShortDate ? formatShortDate(d.date) : d.date})
                 </button>
@@ -6476,11 +6601,11 @@
             </div>
           ` : ''}
 
-          <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block text-[11px] font-medium text-[#7D766D] mb-1">消費日期</label>
+              <label class="block font-medium text-[#7D766D] mb-1">消費日期</label>
               <select id="trDateSelect" onchange="refreshTaxRefundDayEvents()"
-                class="w-full h-8 px-2.5 rounded-lg border border-[#EAE6DF] bg-[#F7F6F2] text-[#3A3734] font-medium focus:border-[#8C7A6B] focus:outline-none">
+                class="w-full h-9 px-2.5 rounded-xl border border-[#EAE6DF] bg-white text-[#3A3734] font-medium">
                 ${daysList.length > 0 ? daysList.map((d, idx) => `
                   <option value="${escapeHtml(d.date)}" ${d.date === initDate ? 'selected' : ''}>
                     Day ${idx + 1} · ${formatShortDate ? formatShortDate(d.date) : d.date}${typeof getWeekdayStr === 'function' ? ` (${getWeekdayStr(d.date)})` : ''}
@@ -6491,34 +6616,25 @@
               </select>
             </div>
             <div>
-              ${typeof renderTimeInputHtml === 'function' ? `
-                ${renderTimeInputHtml({
-                  id: 'trTimeInput',
-                  label: '消費時間',
-                  value: initTime,
-                  placeholder: 'HH:MM',
-                  compactPadding: true
-                })}
-              ` : `
-                <label class="block text-[11px] font-medium text-[#7D766D] mb-1">消費時間（24 小時制）</label>
-                <input type="text" id="trTimeInput" inputmode="numeric" maxlength="5" placeholder="HH:MM"
-                  value="${escapeHtml(initTime)}"
-                  oninput="if(typeof handle24hTimeTyping==='function')handle24hTimeTyping(this)"
-                  onblur="if(typeof format24hTimeOnBlur==='function')format24hTimeOnBlur(this)"
-                  class="w-full h-8 px-2.5 rounded-lg border border-[#EAE6DF] bg-[#F7F6F2] text-xs font-medium text-[#3A3734] focus:border-[#8C7A6B] focus:outline-none">
-              `}
+              ${renderTimeInputHtml({
+                id: 'trTimeInput',
+                label: '消費時間',
+                value: initTime,
+                placeholder: 'HH:MM',
+                compactPadding: true
+              })}
             </div>
           </div>
 
-          <div class="text-xs">
+          <div>
             <div class="flex items-center justify-between mb-1">
-              <label class="text-[11px] font-medium text-[#7D766D]">所屬退稅公司（不確定可先留空）</label>
-              <button type="button" onclick="openTaxCompanyManagerModal()" class="text-[10px] text-[#5E7867] hover:underline cursor-pointer">
+              <label class="font-medium text-[#7D766D]">所屬退稅公司（不確定可先留空）</label>
+              <button type="button" onclick="openTaxCompanyManagerModal()" class="text-[11px] text-[#5E7867] hover:underline cursor-pointer">
                 管理退稅公司
               </button>
             </div>
             <select id="trCompanySelect"
-              class="w-full h-8 px-2.5 rounded-lg border border-[#EAE6DF] bg-[#F7F6F2] text-[#3A3734] font-medium focus:border-[#8C7A6B] focus:outline-none">
+              class="w-full h-9 px-2.5 rounded-xl border border-[#EAE6DF] bg-white text-[#3A3734] font-medium">
               <option value="">未指定退稅公司</option>
               ${companies.map(c => `
                 <option value="${escapeAttr(c.id)}" ${initCompanyId === c.id ? 'selected' : ''}>
@@ -6529,30 +6645,30 @@
           </div>
 
           ${!existing ? `
-            <div class="flex items-center gap-1.5 text-xs">
+            <div class="grid grid-cols-2 gap-1 bg-[#EFECE6] p-1 rounded-xl border border-[#EAE6DF]">
               <button type="button" id="trModeSingleBtn" onclick="switchTaxModalMode('single')"
-                class="flex-1 h-7 rounded-lg border font-semibold cursor-pointer bg-[#8C7A6B] text-white border-[#8C7A6B]">
+                class="h-7 rounded-lg font-semibold cursor-pointer bg-white text-[#3A3734] shadow-2xs">
                 單筆記錄
               </button>
               <button type="button" id="trModeBatchBtn" onclick="switchTaxModalMode('batch')"
-                class="flex-1 h-7 rounded-lg border font-semibold cursor-pointer bg-[#FAF9F6] text-[#7D766D] border-[#EAE6DF]">
+                class="h-7 rounded-lg font-semibold cursor-pointer text-[#7D766D]">
                 一次多筆
               </button>
             </div>
           ` : ''}
 
-          <div id="trSingleSection" class="space-y-2.5 text-xs">
+          <div id="trSingleSection" class="space-y-3">
             <div class="space-y-1.5">
-              <label class="block text-[11px] font-medium text-[#7D766D]">店家（點選下方當日行程，或直接輸入）</label>
+              <label class="block font-medium text-[#7D766D]">店家（點選下方當日行程，或直接輸入）</label>
               <input type="text" id="trMerchantInput" value="${escapeHtml(initMerchant)}" placeholder="點選下方當日行程，或手動輸入店名"
-                class="w-full h-8 px-2.5 rounded-lg border border-[#EAE6DF] bg-[#F7F6F2] text-[#3A3734] focus:border-[#8C7A6B] focus:outline-none">
+                class="w-full h-9 px-3 rounded-xl border border-[#EAE6DF] bg-white text-[#3A3734] font-medium">
               <div id="trDayEventsChips" class="flex items-center gap-1.5 flex-wrap pt-0.5"></div>
             </div>
 
-            <div class="bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl p-3 space-y-2.5">
+            <div class="bg-white border border-[#EAE6DF] rounded-xl p-3 space-y-2.5">
               <div class="flex items-center justify-between gap-2">
-                <label class="text-[11px] font-semibold text-[#3A3734]">含稅總金額</label>
-                <div class="inline-flex rounded-lg border border-[#EAE6DF] bg-white p-0.5 text-[11px]" id="trRateGroup" data-rate="${initRate}">
+                <label class="font-semibold text-[#3A3734]">含稅總金額</label>
+                <div class="inline-flex rounded-lg border border-[#EAE6DF] bg-[#F7F6F2] p-0.5 text-[11px]" id="trRateGroup" data-rate="${escapeHtml(String(initRate))}">
                   <button type="button" onclick="setTaxRefundRate(10)" id="trRateBtn10"
                     class="px-2 py-0.5 rounded-md font-semibold cursor-pointer transition-colors ${initRate === 10 ? 'bg-[#8C7A6B] text-white' : 'text-[#7D766D]'}">
                     10%
@@ -6568,64 +6684,51 @@
                 </div>
               </div>
 
-              <input type="number" inputmode="numeric" id="trTotalInput" value="${initTotal}" placeholder="輸入收據含稅總額（例如 11000）"
+              <input type="number" inputmode="numeric" id="trTotalInput" value="${escapeHtml(String(initTotal))}" placeholder="輸入收據含稅總額（例如 11000）"
                 oninput="recalcTaxFromTotal()"
-                class="w-full h-9 px-3 rounded-lg border border-[#EAE6DF] bg-white text-sm font-bold text-[#3A3734] tabular-nums focus:border-[#8C7A6B] focus:outline-none">
+                class="w-full h-9 px-3 rounded-xl border border-[#EAE6DF] bg-[#F7F6F2] text-sm font-bold text-[#3A3734] tabular-nums">
 
-              <div class="grid grid-cols-2 gap-2 pt-1">
+              <div class="grid grid-cols-2 gap-2 pt-0.5">
                 <div>
-                  <label class="block text-[10px] text-[#7D766D] mb-1">未稅金額（10%/8%自動反推）</label>
-                  <input type="number" inputmode="numeric" id="trNetInput" value="${initNet}" placeholder="0"
+                  <label class="block text-[11px] text-[#7D766D] mb-1">未稅金額（自動反推）</label>
+                  <input type="number" inputmode="numeric" id="trNetInput" value="${escapeHtml(String(initNet))}" placeholder="0"
                     oninput="recalcTotalFromParts()"
-                    class="w-full h-8 px-2.5 rounded-lg border border-[#EAE6DF] bg-white text-xs font-medium text-[#3A3734] tabular-nums focus:border-[#8C7A6B] focus:outline-none">
+                    class="w-full h-9 px-2.5 rounded-xl border border-[#EAE6DF] bg-[#F7F6F2] font-medium text-[#3A3734] tabular-nums">
                 </div>
                 <div>
-                  <label class="block text-[10px] text-[#5E7867] font-semibold mb-1">退稅額（可按政府系統填寫）</label>
-                  <input type="number" inputmode="numeric" id="trTaxInput" value="${initTax}" placeholder="0"
+                  <label class="block text-[11px] text-[#5E7867] font-semibold mb-1">退稅額（可依系統填）</label>
+                  <input type="number" inputmode="numeric" id="trTaxInput" value="${escapeHtml(String(initTax))}" placeholder="0"
                     oninput="recalcTotalFromParts()"
-                    class="w-full h-8 px-2.5 rounded-lg border border-[#5E7867]/40 bg-[#E9EFEA]/60 text-xs font-bold text-[#5E7867] tabular-nums focus:border-[#5E7867] focus:outline-none">
+                    class="w-full h-9 px-2.5 rounded-xl border border-[#5E7867]/40 bg-[#E9EFEA]/60 font-bold text-[#5E7867] tabular-nums">
                 </div>
               </div>
-              <p class="text-[10px] text-[#7D766D]">同一筆含 10% 與 8% 時，建議直接按政府登入系統或退稅單上的退稅額填寫。</p>
+              <p class="text-[11px] text-[#7D766D]">同一筆含 10% 與 8% 時，建議直接按退稅系統或退稅單上的金額填寫。</p>
             </div>
           </div>
 
-          <div id="trBatchSection" class="hidden space-y-2 text-xs bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl p-2.5">
+          <div id="trBatchSection" class="hidden space-y-2 bg-white border border-[#EAE6DF] rounded-xl p-2.5">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-semibold text-[#3A3734]">百貨／多筆明細（將共用上方日期、時間與退稅公司）</span>
+              <span class="text-[11px] font-semibold text-[#3A3734]">百貨／多筆明細（共用上方日期、時間與公司）</span>
               <button type="button" onclick="addBatchTaxDraftRow()"
-                class="h-6 px-2 rounded bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] text-[11px] font-medium text-[#3A3734] cursor-pointer">
+                class="h-6 px-2 rounded-md bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#8C7A6B] text-[11px] font-medium text-[#3A3734] cursor-pointer">
                 ＋ 加一筆
               </button>
             </div>
             <div id="trBatchRows" class="space-y-2 max-h-48 overflow-y-auto pr-0.5"></div>
           </div>
 
-          <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#EAE6DF]">
-            <button type="button" onclick="closeTaxRefundModal()"
-              class="h-8 px-3.5 rounded-lg border border-[#EAE6DF] bg-white text-xs font-medium text-[#7D766D] hover:text-[#3A3734] cursor-pointer">
-              取消
-            </button>
-            <button type="button" onclick="saveTaxRefundFromModal('${escapeAttr(existing ? existing.id : '')}')"
-              class="h-8 px-4 rounded-lg bg-[#8C7A6B] hover:bg-[#7A695B] text-white text-xs font-semibold cursor-pointer">
-              儲存紀錄
-            </button>
-          </div>
+          <button type="button" onclick="saveTaxRefundFromModal('${escapeAttr(existing ? existing.id : '')}')"
+            class="w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">
+            儲存退稅紀錄
+          </button>
         </div>
-      `;
-
-      const trTimeEl = document.getElementById('trTimeInput');
-      if (trTimeEl) {
-        trTimeEl.classList.remove('h-9', 'py-2', 'bg-white');
-        trTimeEl.classList.add('h-8', 'bg-[#F7F6F2]', 'text-xs');
-      }
+      `);
 
       if (!existing) {
         addBatchTaxDraftRow();
         addBatchTaxDraftRow();
       }
 
-      modal.classList.remove('hidden');
       refreshTaxRefundDayEvents();
     }
 
@@ -6640,17 +6743,16 @@
       singleSec.classList.toggle('hidden', isBatch);
       batchSec.classList.toggle('hidden', !isBatch);
 
-      singleBtn.className = `flex-1 h-7 rounded-lg border font-semibold cursor-pointer ${
-        !isBatch ? 'bg-[#8C7A6B] text-white border-[#8C7A6B]' : 'bg-[#FAF9F6] text-[#7D766D] border-[#EAE6DF]'
+      singleBtn.className = `h-7 rounded-lg font-semibold cursor-pointer transition-all ${
+        !isBatch ? 'bg-white text-[#3A3734] shadow-2xs' : 'text-[#7D766D]'
       }`;
-      batchBtn.className = `flex-1 h-7 rounded-lg border font-semibold cursor-pointer ${
-        isBatch ? 'bg-[#8C7A6B] text-white border-[#8C7A6B]' : 'bg-[#FAF9F6] text-[#7D766D] border-[#EAE6DF]'
+      batchBtn.className = `h-7 rounded-lg font-semibold cursor-pointer transition-all ${
+        isBatch ? 'bg-white text-[#3A3734] shadow-2xs' : 'text-[#7D766D]'
       }`;
     }
 
     function closeTaxRefundModal() {
-      const modal = document.getElementById('taxRefundModal');
-      if (modal) modal.classList.add('hidden');
+      closeModal();
     }
 
     function setTaxRefundRate(rate) {
@@ -6885,6 +6987,60 @@
     // =========================================================================
     // 10. Modal Engine & CRUD Actions
     // =========================================================================
+    // =========================================================================
+    // 無印風自訂確認彈窗引擎（取代原生 confirm，防止手機誤觸不可逆刪除）
+    // =========================================================================
+    let _pendingConfirmCallback = null;
+
+    function openConfirmModal({
+      title = '確認操作',
+      message = '確定要執行此操作嗎？',
+      confirmText = '確認刪除',
+      cancelText = '取消',
+      isDanger = true,
+      onConfirm
+    }) {
+      _pendingConfirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
+
+      openModal(`
+        <div class="space-y-3.5 text-xs">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg ${isDanger ? 'bg-[#FDF4F4] text-[#9C4646]' : 'bg-[#EFECE6] text-[#8C7A6B]'} inline-flex items-center justify-center shrink-0">
+                <i class="fa-solid ${isDanger ? 'fa-triangle-exclamation' : 'fa-circle-question'} text-xs"></i>
+              </span>
+              <h3 class="text-sm font-semibold text-[#3A3734]">${escapeHtml(title)}</h3>
+            </div>
+            <button type="button" onclick="closeModal()" class="text-[#7D766D] hover:text-[#3A3734] p-1 cursor-pointer">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <p class="text-xs text-[#7D766D] leading-relaxed whitespace-pre-line bg-white border border-[#EAE6DF] rounded-xl p-3">
+            ${escapeHtml(message)}
+          </p>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" onclick="closeModal()"
+              class="muji-btn bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#3A3734] py-2.5 font-medium">
+              ${escapeHtml(cancelText)}
+            </button>
+            <button type="button" onclick="executeConfirmModal()"
+              class="muji-btn ${isDanger ? 'bg-[#9C4646]' : 'bg-[#5E7867]'} text-white py-2.5 font-semibold">
+              ${escapeHtml(confirmText)}
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function executeConfirmModal() {
+      const cb = _pendingConfirmCallback;
+      _pendingConfirmCallback = null;
+      closeModal();
+      if (cb) cb();
+    }
+
     function openModal(html) {
       const overlay = document.getElementById('modalOverlay');
       const box = document.getElementById('modalBox');
@@ -7109,17 +7265,23 @@
 
     function deleteTripById(tripId) {
       const trip = appState.trips.find(t => t.id === tripId);
-      if (!trip) return;
-      if (!guardTripUnlocked(trip)) return;
-      appState.trips = appState.trips.filter(t => t.id !== tripId);
-      if (appState.activeTripId === tripId) {
-        appState.activeTripId = appState.trips[0]?.id || '';
-        appState.activeViewMode = 'overview';
-      }
-      saveState();
-      closeModal();
-      renderApp();
-      showToast('已刪除該旅程');
+      if (!trip || !guardTripUnlocked(trip)) return;
+
+      openConfirmModal({
+        title: '刪除整趟旅程',
+        message: `確定要永久刪除「${trip.name}」嗎？\n此動作將一併移除該旅程的所有每日行程、預訂票券與退稅紀錄，且無法復原。`,
+        confirmText: '確定刪除旅程',
+        onConfirm: () => {
+          appState.trips = appState.trips.filter(t => t.id !== tripId);
+          if (appState.activeTripId === tripId) {
+            appState.activeTripId = appState.trips[0]?.id || '';
+            appState.activeViewMode = 'overview';
+          }
+          saveState();
+          renderApp();
+          showToast(`已刪除旅程「${trip.name}」`);
+        }
+      });
     }
 
     function openPendingBookingModal(pendingId = null) {
@@ -7932,21 +8094,39 @@
     function deleteHotel(hotelId) {
       const trip = getActiveTrip();
       if (!guardTripUnlocked(trip)) return;
-      trip.hotels = trip.hotels.filter(h => h.id !== hotelId);
-      syncAllBookingsToDays(trip);
-      saveState();
-      renderMainContent(true);
-      showToast('已刪除住宿飯店');
+      const target = (trip.hotels || []).find(h => h.id === hotelId);
+      if (!target) return;
+
+      openConfirmModal({
+        title: '刪除住宿飯店',
+        message: `確定要刪除「${target.name}」嗎？\n每日時間軸上的入住與退房提醒也會一併移除。`,
+        onConfirm: () => {
+          trip.hotels = trip.hotels.filter(h => h.id !== hotelId);
+          syncAllBookingsToDays(trip);
+          saveState();
+          renderMainContent(true);
+          showToast('已刪除住宿飯店');
+        }
+      });
     }
 
     function deleteFlight(flightId) {
       const trip = getActiveTrip();
       if (!guardTripUnlocked(trip)) return;
-      trip.flights = trip.flights.filter(f => f.id !== flightId);
-      syncAllBookingsToDays(trip);
-      saveState();
-      renderMainContent(true);
-      showToast('已刪除航班');
+      const target = (trip.flights || []).find(f => f.id === flightId);
+      if (!target) return;
+
+      openConfirmModal({
+        title: '刪除航班資訊',
+        message: `確定要刪除「${target.airline || ''} ${target.flightNo || '此航班'}」嗎？\n起飛前 2 小時報到提醒也會一併移除。`,
+        onConfirm: () => {
+          trip.flights = trip.flights.filter(f => f.id !== flightId);
+          syncAllBookingsToDays(trip);
+          saveState();
+          renderMainContent(true);
+          showToast('已刪除航班');
+        }
+      });
     }
 
     function openBatchForecastModal() {
@@ -8233,24 +8413,30 @@
       if (!guardTripUnlocked(trip)) return;
       const day = trip.days[dayIdx];
       const target = (day?.events || []).find(item => item.id === eventId);
+      if (!target) return;
       if (isAutoSyncedEvent(target)) {
         showToast('由「預訂與票券」自動同步，請至預訂與票券刪除');
         return;
       }
 
-      day.events = day.events.filter(item => item.id !== eventId);
-
-      (trip.shoppingList || []).forEach(shopItem => {
-        if (shopItem.eventId === eventId) {
-          delete shopItem.eventId;
-          delete shopItem.dayIdx;
-          delete shopItem.eventTitle;
+      const cleanTitle = stripLeadingVisualIcons(target.title);
+      openConfirmModal({
+        title: '刪除行程節點',
+        message: `確定要從 ${formatShortDate(day.date)} 移除「${cleanTitle}」嗎？`,
+        onConfirm: () => {
+          day.events = day.events.filter(item => item.id !== eventId);
+          (trip.shoppingList || []).forEach(shopItem => {
+            if (shopItem.eventId === eventId) {
+              delete shopItem.eventId;
+              delete shopItem.dayIdx;
+              delete shopItem.eventTitle;
+            }
+          });
+          saveState();
+          renderMainContent(true);
+          showToast(`已刪除「${cleanTitle}」`);
         }
       });
-
-      saveState();
-      renderMainContent(true);
-      showToast('已刪除該行程');
     }
 
     function openQuickTripShopModal() {
@@ -9060,6 +9246,7 @@
     async function pullDataFromGoogleSheet() {
       const url = saveCloudWebhookFromInput();
       if (!validateAppsScriptWebhookUrl(url)) return;
+      if (!confirm('確定要用雲端資料覆蓋目前本機的所有資料嗎？')) return;
 
       showToast('正在從 Google Sheets 讀取...');
       try {
