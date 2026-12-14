@@ -4,7 +4,7 @@
   <link rel="apple-touch-icon" href="icon.png">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>旅行規劃</title>
+  <title>旅行規劃ind</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -328,36 +328,151 @@
     const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 
     const BASE_WARDROBE_PACKING = [
-      '信用卡', '電話網路卡', '簽證', '包包', '墨鏡', '眼鏡', '外幣', '護照',
-      '行動電源', '衛生紙們', '衣物壓縮袋', '電熱水壺', '鞋子',
       {
-        name: 'MUJI白扁包',
-        subItems: ['消毒酒精（滴管）', '定妝噴霧 (酒精噴瓶10ml）', '化妝棉、棉花棒', '隱形眼鏡', '化妝鏡', '口罩']
+        name: '隨身包包（防潑水）',
+        subItems: [
+          '護照',
+          '簽證',
+          '外幣',
+          '信用卡',
+          '電話網路卡',
+          '可放卡片手機支架（放交通卡／房卡）',
+          '行動電源',
+          '眼鏡',
+          '墨鏡',
+          '衛生紙們',
+          '雨傘'
+        ]
       },
-      '床單',
+      {
+        name: 'MUJI白扁包（隨身小物）',
+        subItems: [
+          '消毒酒精（滴管）',
+          '定妝噴霧（酒精噴瓶10ml）',
+          '化妝棉、棉花棒',
+          '隱形眼鏡',
+          '化妝鏡',
+          '口罩'
+        ]
+      },
       {
         name: '3C充電包',
-        subItems: ['充電頭', '手機充電線', '行動電源充電線', '萬用轉接頭']
+        subItems: [
+          '充電頭',
+          '手機充電線',
+          '行動電源充電線',
+          '萬用轉接頭'
+        ]
       },
       {
-        name: '保健食品包',
-        subItems: ['日常維他命', '腸胃藥', '止痛藥', '過敏藥']
+        name: '保健舒緩包',
+        subItems: [
+          '日常維他命',
+          '止痛藥',
+          '過敏藥',
+          '酸痛貼布（注意過敏）',
+          '休足時間',
+          '壓力襪',
+          '筋膜槍'
+        ]
       },
-      '筋膜槍、貼布有可能過敏', '吹風機', '褲子', '連身衣物', '短袖', '帽子（帽貼）',
-      '內搭', '護髮帽', '外套', '內衣褲', '睡衣褲', '精華液', '洗面乳', '眼霜、乳液',
-      '化妝水', '頭髮保養-免沖洗護髮', '洗髮精、潤髮乳、護髮乳', '防曬', '眼影、刷具',
-      '口紅', '假睫毛、睫毛膠', '底妝產品、遮瑕（底妝罐）', '腮紅、打亮、修容', '眉粉',
-      '眼線膠筆、眼線液', '粉餅', '睫毛夾、燙睫毛器、睫毛膏', '面膜', '防蚊液',
-      '身體防曬', '體香噴霧、止汗劑', '肥皂', '香水', '身體乳液', '酸痛貼布 休足時間', '壓力襪！'
+      {
+        name: '衣物袋',
+        subItems: [
+          '有口袋褲子',
+          '廢褲（上限2-3件）',
+          '上衣／短袖',
+          '內搭',
+          '連身衣物',
+          '外套',
+          '內衣褲',
+          '睡衣褲',
+          '帽子（帽貼）'
+        ]
+      },
+      {
+        name: '臉部與身體保養袋',
+        subItems: [
+          '洗面乳',
+          '化妝水',
+          '精華液',
+          '眼霜、乳液',
+          '身體乳液',
+          '面膜',
+          '防曬（臉＋身體）',
+          '體香噴霧／止汗劑',
+          '香水',
+          '防蚊液'
+        ]
+      },
+      {
+        name: '頭髮造型袋',
+        subItems: [
+          '洗髮精、潤髮乳、護髮乳',
+          '免沖洗護髮',
+          '護髮帽',
+          '吹風機'
+        ]
+      },
+      {
+        name: '化妝包',
+        subItems: [
+          '底妝產品、遮瑕（底妝罐）',
+          '粉餅',
+          '眉粉',
+          '眼影、刷具',
+          '眼線膠筆、眼線液',
+          '睫毛夾、燙睫毛器、睫毛膏',
+          '假睫毛、睫毛膠',
+          '腮紅、打亮、修容',
+          '口紅'
+        ]
+      },
+      {
+        name: '大件獨立袋',
+        subItems: [
+          '床單',
+          '第二雙鞋（含防水／防潑水鞋）'
+        ]
+      }
     ];
 
-    const COLD_WINTER_PACKING = [
-      ...BASE_WARDROBE_PACKING,
-      '5度以下',
-      '冬天鼻子過敏跟指甲',
-      '保暖發熱衣／刷毛內搭',
-      '防風厚外套／圍巾手套'
-    ];
+    const COLD_WINTER_PACKING = BASE_WARDROBE_PACKING.map(bag => {
+      if (bag.name === '保健舒緩包') {
+        return {
+          ...bag,
+          subItems: [
+            ...bag.subItems,
+            '冬天鼻子過敏噴劑／備藥'
+          ]
+        };
+      }
+      if (bag.name === '衣物袋') {
+        return {
+          ...bag,
+          subItems: [
+            '長袖上衣',
+            'Gore-Tex 擋風保暖外套',
+            '擋風保暖長褲（有口袋）',
+            '刷毛內搭／保暖發熱衣',
+            '圍巾／手套／毛帽',
+            '內衣褲',
+            '睡衣褲'
+          ]
+        };
+      }
+      if (bag.name === '臉部與身體保養袋') {
+        return {
+          ...bag,
+          subItems: [
+            ...bag.subItems,
+            '指緣油／護手霜（防冬天指甲乾裂）',
+            '護唇膏'
+          ]
+        };
+      }
+      return bag;
+    });
 
     // 統一分類視覺定義表（單一資料來源）
     const CATEGORY_META = {
@@ -1687,7 +1802,7 @@
 
           <label class="flex items-center gap-2 bg-[#EFECE6] p-2.5 rounded-xl cursor-pointer">
             <input type="checkbox" id="newTripApplyBaseline" checked class="w-4 h-4 accent-[#5E7867]">
-            <span class="font-medium text-[#3A3734]">自動建立個人行前基線清單（前3天網購・前1天切卡・雨具兩雙鞋）</span>
+            <span class="font-medium text-[#3A3734]">建立個人行前基線清單（前3天網購・前1天切卡・雨具兩雙鞋）</span>
           </label>
 
           ${ideas.length > 0 ? `
@@ -1739,7 +1854,7 @@
       );
 
       const dates = (startDate && endDate) ? generateDateRange(startDate, endDate) : [];
-      const prepChecklist = applyBaseline ? buildPersonalBaselinePrepChecklist(startDate) : [];
+      const prepChecklist = applyBaseline ? buildPersonalBaselinePrepChecklist(startDate, endDate) : [];
       const shoppingList = (appState.masterShoppingVault || [])
         .filter(m => checkedIdeaIds.has(m.id))
         .map((m, idx) => ({
@@ -2092,8 +2207,8 @@
         return {
           tierLabel: '尚未指定氣溫',
           badgeCls: 'bg-[#EFECE6] text-[#7D766D]',
-          advice: '輸入預計最低溫，或至「氣溫預設」填入氣溫，系統將自動套用個人耐寒穿搭法則。',
-          suggestedItems: ['雨傘 & 防潑水包包']
+          advice: '輸入預計最低溫，或至「氣溫預設」填入氣溫；若預報有雨，體感會再降 3–5°C，請自動往下降一階穿衣並備妥防潑水裝備。',
+          suggestedItems: ['雨具&防潑水包包']
         };
       }
       const t = Number(tempVal);
@@ -2101,47 +2216,64 @@
         return {
           tierLabel: `${t}°C（25°C 以上防曬提醒）`,
           badgeCls: 'bg-[#F3ECE4] text-[#8C654B]',
-          advice: '記得戴帽子、墨鏡與防曬外套，做好防曬防護。',
-          suggestedItems: ['帽子', '墨鏡', '防曬外套']
+          advice: '記得戴帽子、墨鏡與防曬外套，做好防曬防護',
+          suggestedItems: [
+            '帽子',
+            '墨鏡',
+            '防曬外套'
+          ]
         };
       }
       if (t >= 20) {
         return {
           tierLabel: `${t}°C（20°C – 25°C 區間）`,
           badgeCls: 'bg-[#E9EFEA] text-[#5E7867]',
-          advice: '帶一件薄外套即可，室內冷氣或微涼時穿脫方便。',
-          suggestedItems: ['薄外套']
+          advice: '帶一件薄外套即可，室內冷氣或微涼時穿脫方便；若預報下雨氣溫會降，建議改帶輕便防風外套。',
+          suggestedItems: [
+            '輕便外套'
+          ]
         };
       }
       if (t >= 15) {
         return {
           tierLabel: `${t}°C（15°C – 20°C 區間）`,
           badgeCls: 'bg-[#E9EFEA] text-[#5E7867]',
-          advice: '輕便防風外套即可。',
-          suggestedItems: ['輕便防風外套']
+          advice: '輕便防風外套即可；若遇下雨降溫，內搭建議加一件薄長袖或刷毛。',
+          suggestedItems: [
+            '輕便外套'
+          ]
         };
       }
       if (t >= 10) {
         return {
           tierLabel: `${t}°C（10°C – 15°C 區間）`,
           badgeCls: 'bg-[#E9EFEA] text-[#5E7867]',
-          advice: '外套或上衣需有「刷毛」內裡。',
-          suggestedItems: ['刷毛內裡外套或上衣']
+          advice: '外套或上衣需有「刷毛」內裡；若預報下雨體感會逼近 10°C 以下，建議直接升級 Gore-Tex 擋風外層。',
+          suggestedItems: [
+            '刷毛內裡外套或上衣'
+          ]
         };
       }
       if (t >= 5) {
         return {
           tierLabel: `${t}°C（5°C – 10°C 區間）`,
           badgeCls: 'bg-[#EFECE6] text-[#6B5A4B]',
-          advice: '薄款衣物但至少要有刷毛。',
-          suggestedItems: ['薄款但至少要有刷毛的衣物']
+          advice: '10°C 以下務必「長袖或 Gore-Tex 擋風外層 ＋ 刷毛內搭」，防風與防潑水缺一不可（下雨體感會更冷）。',
+          suggestedItems: [
+            'Gore-Tex擋風外套',
+            '長袖上衣'
+          ]
         };
       }
       return {
         tierLabel: `${t}°C（< 5°C・實測極限 3°C）`,
         badgeCls: 'bg-[#FDF4F4] text-[#9C4646] border border-[#E8C5C5]',
-        advice: '務必長袖＋擋風保暖外套與長褲。',
-        suggestedItems: ['長袖上衣', '擋風保暖外套', '擋風保暖長褲']
+        advice: '務必長袖＋擋風外套跟褲子；若遇雨雪更要兼顧防潑水鞋與雨具。',
+        suggestedItems: [
+          '長袖或刷毛內搭衣物',
+          'Gore-Tex擋風外套',
+          '擋風長褲'
+        ]
       };
     }
 
@@ -2205,16 +2337,20 @@
       showToast(added > 0 ? `已加入 ${added} 項裝備` : '清單已包含這些裝備項目');
     }
 
-    function buildPersonalBaselinePrepChecklist(startDate) {
+    function buildPersonalBaselinePrepChecklist(startDate, endDate = '') {
       const now = Date.now();
       const items = [];
       const dMinus3 = startDate ? addDaysToDateStr(startDate, -3) : '';
       const dMinus1 = startDate ? addDaysToDateStr(startDate, -1) : '';
 
+      const range = (startDate && endDate) ? generateDateRange(startDate, endDate) : [];
+      const daysCount = range.length;
+      const recommendedGb = daysCount > 0 ? Math.ceil(daysCount * 1.3) : null;
+
       if (dMinus3) {
         items.push({
           id: `pr_base_${now}_1`,
-          text: `【${formatShortDate(dMinus3)} 網購DDL】決定日本網購並下單寄至飯店`,
+          text: `【${formatShortDate(dMinus3)} 網購DDL】決定日本網購並下單寄至飯店（收件人寫訂房拼音＋入住日）`,
           done: false,
           expanded: false,
           subItems: []
@@ -2230,10 +2366,13 @@
         });
       }
 
+      const esimLabel = recommendedGb
+        ? `購買網卡 / eSIM（建議總量 ${recommendedGb}GB 方案｜${daysCount} 天 × 1.3GB）`
+        : '購買網卡 / eSIM（按「天數 × 1.3GB」選購總量方案）';
+
       const fixedBaseline = [
-        '網卡 / eSIM（一天至少要1G，免買吃到飽）',
-        '可放卡片的手機支架（兼顧交通卡／房卡收納）',
-        '雨傘 & 防潑水包包（雨天防護）'
+        '查好各飯店夜間交通與末班車／接駁班次（註記於住宿備註）',
+        esimLabel
       ];
 
       fixedBaseline.forEach((text, idx) => {
@@ -2299,7 +2438,6 @@
     function renderPrepPackingSection(trip) {
       const locked = isTripLocked(trip);
       const rawChecklist = trip.prepChecklist || [];
-      const templates = appState.packingTemplates || [];
 
       const sortedChecklist = [
         ...rawChecklist.filter(item => !item.done),
@@ -2308,6 +2446,10 @@
 
       const totalCount = rawChecklist.length;
       const doneCount = rawChecklist.filter(i => i.done).length;
+      const progressPct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+
+      const pouchItems = rawChecklist.filter(i => Array.isArray(i.subItems) && i.subItems.length > 0);
+      const anyPouchExpanded = pouchItems.some(i => isPrepItemExpanded(i));
 
       const detectedMinTemp = extractLowestForecastTemp(trip);
       const effectiveTemp = (trip.advisorMinTemp !== undefined && trip.advisorMinTemp !== '')
@@ -2315,13 +2457,16 @@
         : (detectedMinTemp !== null ? detectedMinTemp : '');
       const clothingRule = getClothingRuleForTemp(effectiveTemp);
       const shrineStats = countShrinesInTrip(trip);
-      const tripDaysCount = Math.max(1, Array.isArray(trip.days) ? trip.days.length : 1);
+      const hasDays = Array.isArray(trip.days) && trip.days.length > 0;
+      const tripDaysCount = Math.max(1, hasDays ? trip.days.length : 1);
       const dailyBaseJpy = 15000;
       const baseJpy = dailyBaseJpy * tripDaysCount;
       const shrineJpy = shrineStats.count * 5000;
       const recommendedJpy = baseJpy + shrineJpy;
+      const recommendedGb = hasDays ? Math.ceil(tripDaysCount * 1.3) : null;
 
       return `
+        <!-- 1. 維持原版寬敞無印風「行前建議」卡片 -->
         <section class="muji-card p-3.5 space-y-3 border-[#8C7A6B]/30">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#EAE6DF]">
             <div class="flex items-center gap-1.5 min-w-0 flex-1">
@@ -2363,8 +2508,10 @@
                   <span class="font-semibold text-[#8C7A6B]">穿搭對策：</span>${escapeHtml(clothingRule.advice)}
                 </p>
                 ${!locked ? `
-                  <div class="flex items-center justify-between gap-2 pt-1">
-                    <span class="text-[10px] text-[#7D766D]">含廢褲・口袋褲・兩雙鞋・雨具基線</span>
+                  <div class="flex items-start justify-between gap-2 pt-1">
+                    <span class="text-[11px] text-[#7D766D] leading-relaxed break-words flex-1 min-w-0">
+                      準備：${escapeHtml((clothingRule.suggestedItems || []).join('、'))}
+                    </span>
                     <button type="button" onclick="applyAdvisorClothingToChecklist()"
                       class="bg-[#8C7A6B] text-white px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer shrink-0">
                       帶入本趟清單
@@ -2383,6 +2530,7 @@
               </div>
               <div class="text-[11px] text-[#7D766D] leading-relaxed">
                 ¥15,000 × ${tripDaysCount} 天（¥${baseJpy.toLocaleString()}）＋偵測 <strong class="text-[#3A3734]">${shrineStats.count} 間神社/寺</strong>（× ¥5,000 = ¥${shrineJpy.toLocaleString()}）
+                ${recommendedGb ? `｜網卡約 <strong class="text-[#3A3734]">${recommendedGb}GB</strong>（${tripDaysCount}天×1.3G）` : ''}
               </div>
               ${shrineStats.names.length > 0 ? `
                 <div class="text-[10px] text-[#5E7867] truncate">
@@ -2397,79 +2545,69 @@
           </div>
         </section>
 
-        ${!locked ? `
-          <section class="muji-card p-3.5 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <h2 class="text-sm font-semibold text-[#3A3734]">分季節 Packing List 模板</h2>
-                <p class="text-[11px] text-[#7D766D]">支援固定收納包大項，一鍵套用至本趟清單</p>
-              </div>
-              <button type="button" onclick="openPackingTemplateModal()"
-                class="muji-btn bg-[#8C7A6B] text-white px-2.5 py-1 text-xs font-medium shrink-0">
-                <i class="fa-solid fa-plus text-[10px] mr-1"></i>新模板
-              </button>
-            </div>
-
-            <div class="space-y-2">
-              ${templates.map(tpl => `
-                <div class="muji-card-subtle p-3 bg-white flex items-center justify-between gap-2">
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-1.5">
-                      <span class="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#EFECE6] text-[#8C7A6B]">${escapeHtml(tpl.seasonTag || '模板')}</span>
-                      <span class="text-[11px] text-[#7D766D]">${(tpl.items || []).length} 項</span>
-                    </div>
-                    <div class="text-xs font-semibold text-[#3A3734] mt-1 truncate">${escapeHtml(tpl.name)}</div>
-                  </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" onclick="applyPackingTemplateToTrip('${escapeAttr(tpl.id)}')"
-                      class="bg-[#5E7867] text-white px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
-                      套用
-                    </button>
-                    <button type="button" onclick="openPackingTemplateModal('${escapeAttr(tpl.id)}')"
-                      class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs cursor-pointer">
-                      <i class="fa-solid fa-pen"></i>
-                    </button>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-          </section>
-        ` : ''}
-
+        <!-- 2. 本趟行前清單（標題列內建「套用模板」與「全展開／全收合」＋ 進度條） -->
         <section class="muji-card p-3.5 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#EAE6DF]">
-            <div class="flex items-center gap-2">
-              <h2 class="text-sm font-semibold text-[#3A3734]">本趟行前清單</h2>
-              ${totalCount > 0 ? `
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#EFECE6] text-[#8C7A6B] tabular-nums">
-                  ${doneCount} / ${totalCount}
-                </span>
-              ` : ''}
+          <div class="space-y-2 pb-2 border-b border-[#EAE6DF]">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <h2 class="text-sm font-semibold text-[#3A3734] truncate">本趟行前清單</h2>
+                ${totalCount > 0 ? `
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#EFECE6] text-[#8C7A6B] tabular-nums shrink-0">
+                    ${doneCount} / ${totalCount}
+                  </span>
+                ` : ''}
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${pouchItems.length > 0 ? `
+                  <button type="button" onclick="toggleAllPrepPouches(${!anyPouchExpanded})"
+                    class="px-2 py-1 rounded-lg border border-[#EAE6DF] bg-[#F7F6F2] hover:bg-[#EFECE6] text-[11px] font-medium text-[#7D766D] hover:text-[#3A3734] cursor-pointer">
+                    ${anyPouchExpanded ? '全收合' : '全展開'}
+                  </button>
+                ` : ''}
+                ${!locked ? `
+                  <button type="button" onclick="openApplyTemplateDrawerModal()"
+                    class="muji-btn bg-[#5E7867] text-white px-2.5 py-1 text-[11px] font-medium flex items-center gap-1">
+                    <i class="fa-solid fa-suitcase-rolling text-[10px]"></i>
+                    <span>套用模板</span>
+                  </button>
+                ` : ''}
+              </div>
             </div>
+
+            ${totalCount > 0 ? `
+              <div class="w-full h-1.5 bg-[#EFECE6] rounded-full overflow-hidden">
+                <div class="h-full bg-[#5E7867] transition-all duration-300 rounded-full" style="width: ${progressPct}%"></div>
+              </div>
+            ` : ''}
           </div>
 
           ${!locked ? `
-            <form onsubmit="addPrepItem(event)" class="space-y-2 text-xs">
-              <div class="flex gap-2">
-                <input type="text" id="newPrepText" required placeholder="新增單品或收納包大項（如：3C充電包）..."
-                  class="flex-1 min-w-0 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-3 py-2">
-                <button type="submit" class="muji-btn bg-[#8C7A6B] text-white px-3 py-2 text-xs font-medium shrink-0">
-                  加入
-                </button>
-              </div>
-              <div class="flex items-center justify-between px-0.5 text-[11px] text-[#7D766D]">
-                <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                  <input type="checkbox" id="newPrepIsPouch" class="w-3.5 h-3.5 accent-[#5E7867] rounded">
-                  <span>建立為「固定收納包大項」（可展開切出內部小項）</span>
-                </label>
-                <span>打勾沉底</span>
-              </div>
+            <form onsubmit="addPrepItem(event)" class="flex items-center gap-1.5 text-xs">
+              <input type="text" id="newPrepText" required placeholder="新增單品或收納包大項..."
+                class="flex-1 min-w-0 h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-3">
+              <label class="h-9 px-2.5 rounded-xl border border-[#EAE6DF] bg-[#F7F6F2] hover:bg-[#EFECE6] inline-flex items-center gap-1 text-[11px] text-[#7D766D] cursor-pointer shrink-0 select-none" title="勾選後可展開加入內部小項">
+                <input type="checkbox" id="newPrepIsPouch" class="w-3.5 h-3.5 accent-[#5E7867] rounded">
+                <span>收納包</span>
+              </label>
+              <button type="submit" class="muji-btn h-9 bg-[#8C7A6B] text-white px-3 text-xs font-medium shrink-0">
+                加入
+              </button>
             </form>
           ` : ''}
 
           <div class="space-y-2">
             ${sortedChecklist.length === 0 ? `
-              <p class="text-xs text-[#7D766D] py-2">尚無行前清單項目，可從上方季節模板一鍵套用。</p>
+              <div class="bg-[#F7F6F2] border border-dashed border-[#EAE6DF] rounded-xl p-4 text-center text-xs text-[#7D766D] space-y-2">
+                <p>尚無行前清單項目</p>
+                ${!locked ? `
+                  <button type="button" onclick="openApplyTemplateDrawerModal()"
+                    class="inline-flex items-center gap-1 bg-white border border-[#EAE6DF] hover:border-[#5E7867] text-[#5E7867] px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
+                    <i class="fa-solid fa-suitcase-rolling text-[11px]"></i>
+                    <span>從季節打包模板一鍵匯入</span>
+                  </button>
+                ` : ''}
+              </div>
             ` : sortedChecklist.map(item => {
               const hasSub = Array.isArray(item.subItems) && item.subItems.length > 0;
               const subDoneCount = hasSub ? item.subItems.filter(s => s.done).length : 0;
@@ -2553,6 +2691,66 @@
           </div>
         </section>
       `;
+    }
+
+    function toggleAllPrepPouches(expandState) {
+      const trip = getActiveTrip();
+      if (!trip || !Array.isArray(trip.prepChecklist)) return;
+      trip.prepChecklist.forEach(item => {
+        if (Array.isArray(item.subItems) && item.subItems.length > 0) {
+          item.expanded = expandState;
+        }
+      });
+      saveState();
+      renderMainContent(true);
+    }
+
+    function openApplyTemplateDrawerModal() {
+      const trip = getActiveTrip();
+      if (!guardTripUnlocked(trip)) return;
+      const templates = appState.packingTemplates || [];
+
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-semibold text-[#3A3734]">季節 Packing List 模板</h3>
+            <p class="text-[11px] text-[#7D766D]">套用時將自動依本趟天數與連住晚數換算建議數量</p>
+          </div>
+          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="space-y-2 text-xs">
+          ${templates.map(tpl => `
+            <div class="bg-white border border-[#EAE6DF] rounded-xl p-3 flex items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#EFECE6] text-[#8C7A6B]">${escapeHtml(tpl.seasonTag || '模板')}</span>
+                  <span class="text-[11px] text-[#7D766D]">${(tpl.items || []).length} 個收納袋</span>
+                </div>
+                <div class="text-xs font-semibold text-[#3A3734] mt-1 truncate">${escapeHtml(tpl.name)}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="applyPackingTemplateToTrip('${escapeAttr(tpl.id)}'); closeModal();"
+                  class="bg-[#5E7867] text-white px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer">
+                  套用
+                </button>
+                <button type="button" onclick="openPackingTemplateModal('${escapeAttr(tpl.id)}')" title="編輯模板"
+                  class="text-[#7D766D] hover:text-[#3A3734] p-1.5 text-xs cursor-pointer">
+                  <i class="fa-solid fa-pen"></i>
+                </button>
+              </div>
+            </div>
+          `).join('')}
+
+          <button type="button" onclick="openPackingTemplateModal()"
+            class="w-full muji-btn bg-white border border-dashed border-[#C7BFB3] hover:border-[#8C7A6B] text-[#8C7A6B] py-2.5 font-medium text-xs flex items-center justify-center gap-1">
+            <i class="fa-solid fa-plus text-[10px]"></i>
+            <span>建立新季節模板</span>
+          </button>
+        </div>
+      `);
     }
 
     function togglePrepItem(prepId) {
@@ -2709,6 +2907,42 @@
       if (!tpl || !trip) return;
       if (!guardTripUnlocked(trip)) return;
 
+      const daysCount = Math.max(1, Array.isArray(trip.days) && trip.days.length > 0 ? trip.days.length : 1);
+      const hasCalculatedDays = Array.isArray(trip.days) && trip.days.length > 0;
+
+      // 1. 廢褲（含飛機套裝，至少 1 件，每 4 天加 1 件）
+      const comfyPantsCount = hasCalculatedDays ? Math.max(1, Math.ceil(daysCount / 4)) : 1;
+      // 2. 日拋隱眼（天數 + 2 副）、面膜（天數 - 1 片）、維他命（天數 + 1 份）
+      const lensPairs = daysCount + 2;
+      const maskCount = Math.max(1, daysCount - 1);
+      const vitaminDays = daysCount + 1;
+      // 3. 連住 >= 3 晚可洗衣，衣物上限 4 套；否則帶足天數套
+      const maxStayNights = (trip.hotels || []).reduce((maxN, ht) => {
+        const n = getHotelNightsCount(ht.checkInDate, ht.checkOutDate);
+        return n > maxN ? n : maxN;
+      }, 0);
+      const canWashMidTrip = maxStayNights >= 3;
+      const outfitSets = hasCalculatedDays
+        ? (canWashMidTrip ? Math.min(4, daysCount) : daysCount)
+        : null;
+
+      const formatDynamicSubItemText = (rawText) => {
+        if (!hasCalculatedDays) return rawText;
+        if (/廢褲/.test(rawText)) {
+          return `有口袋廢褲（含搭機套裝，建議 ${comfyPantsCount} 件）`;
+        }
+        if (/隱形眼鏡/.test(rawText)) {
+          return `隱形眼鏡（建議 ${lensPairs} 副｜含 2 副備用）`;
+        }
+        if (/日常維他命/.test(rawText)) {
+          return `日常維他命（建議 ${vitaminDays} 天份）`;
+        }
+        if (/^內衣褲$/.test(rawText) && outfitSets) {
+          return `內衣褲（建議 ${outfitSets} 套${canWashMidTrip ? `｜連住${maxStayNights}晚可洗` : ''}）`;
+        }
+        return rawText;
+      };
+
       const existingTexts = new Set((trip.prepChecklist || []).map(p => p.text.trim()));
       let added = 0;
 
@@ -2720,11 +2954,14 @@
 
         const rawSubs = isObj && Array.isArray(entry.subItems) ? entry.subItems : [];
         const subItems = rawSubs
-          .map((s, sIdx) => ({
-            id: `sub_tpl_${Date.now()}_${idx}_${sIdx}`,
-            text: String(typeof s === 'string' ? s : (s.text || '')).trim(),
-            done: false
-          }))
+          .map((s, sIdx) => {
+            const baseSubText = String(typeof s === 'string' ? s : (s.text || '')).trim();
+            return {
+              id: `sub_tpl_${Date.now()}_${idx}_${sIdx}`,
+              text: formatDynamicSubItemText(baseSubText),
+              done: false
+            };
+          })
           .filter(s => s.text);
 
         trip.prepChecklist.push({
@@ -2739,7 +2976,7 @@
 
       saveState();
       renderMainContent(true);
-      showToast(added > 0 ? `已套用「${tpl.name}」新增 ${added} 項` : '本趟清單已包含該模板項目');
+      showToast(added > 0 ? `已套用「${tpl.name}」並依 ${daysCount} 天自動換算數量` : '本趟清單已包含該模板項目');
     }
 
     function formatTemplateItemForTextarea(entry) {
