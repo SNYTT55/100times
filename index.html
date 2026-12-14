@@ -994,16 +994,21 @@
     }
 
     let toastTimer = null;
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      const msgEl = document.getElementById('toastMsg');
-      if (!el || !msgEl) return;
-      msgEl.textContent = msg;
-      el.classList.remove('opacity-0');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        el.classList.add('opacity-0');
-      }, 2400);
+    function showToast(message, iconClass = '') {
+      const toast = document.getElementById('toastBox') || document.getElementById('toast');
+      if (!toast) return;
+
+      // 支援自訂 FontAwesome 圖示，未傳入時維持原本純文字顯示
+      toast.innerHTML = iconClass
+        ? `<span class="inline-flex items-center gap-1.5"><i class="fa-solid ${escapeHtml(iconClass)} text-[11px] opacity-85"></i><span>${escapeHtml(message)}</span></span>`
+        : escapeHtml(message);
+
+      toast.classList.remove('hidden', 'opacity-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 250);
+      }, 2200);
     }
 
     // =========================================================================
@@ -1217,7 +1222,7 @@
     function guardTripUnlocked(trip = null) {
       const target = trip || getActiveTrip();
       if (isTripLocked(target)) {
-        showToast('此旅程目前已鎖定（唯讀），請先點擊上方鎖頭解除鎖定');
+        showToast('此旅程目前已鎖定（唯讀），請先點擊上方鎖頭解除鎖定', 'fa-lock');
         return false;
       }
       return true;
@@ -1231,8 +1236,9 @@
       renderApp();
       showToast(
         trip.isLocked
-          ? `已鎖定「${trip.name}」（防止誤觸編輯）`
-          : `已解除「${trip.name}」鎖定`
+          ? `已鎖定「${trip.name}」）`
+          : `已解除「${trip.name}」鎖定`,
+        trip.isLocked ? 'fa-lock' : 'fa-lock-open'
       );
     }
 
