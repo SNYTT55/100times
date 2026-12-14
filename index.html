@@ -331,7 +331,7 @@
       {
         name: '隨身包包（防潑水）',
         subItems: [
-          '護照',
+          '護照（效期6個月以上）',
           '簽證',
           '外幣',
           '信用卡',
@@ -340,8 +340,18 @@
           '行動電源',
           '眼鏡',
           '墨鏡',
-          '衛生紙們',
           '雨傘'
+        ]
+      },
+      {
+        name: '備品包',
+        subItems: [
+          '口罩',
+          '衛生紙',
+          '濕紙巾',
+          '酒精紙巾',
+          '酸痛貼布（注意過敏）',
+          '休足時間'          
         ]
       },
       {
@@ -351,8 +361,7 @@
           '定妝噴霧（酒精噴瓶10ml）',
           '化妝棉、棉花棒',
           '隱形眼鏡',
-          '化妝鏡',
-          '口罩'
+          '化妝鏡'
         ]
       },
       {
@@ -361,19 +370,15 @@
           '充電頭',
           '手機充電線',
           '行動電源充電線',
-          '萬用轉接頭'
+          '萬用轉接頭',
+          '止痛藥',
+          '過敏藥'
         ]
       },
       {
         name: '保健舒緩包',
         subItems: [
-          '日常維他命',
-          '止痛藥',
-          '過敏藥',
-          '酸痛貼布（注意過敏）',
-          '休足時間',
-          '壓力襪',
-          '筋膜槍'
+          '日常維他命'
         ]
       },
       {
@@ -386,14 +391,15 @@
           '連身衣物',
           '外套',
           '內衣褲',
+          '護髮帽',
           '睡衣褲',
+          '壓力襪',
           '帽子（帽貼）'
         ]
       },
       {
         name: '臉部與身體保養袋',
         subItems: [
-          '洗面乳',
           '化妝水',
           '精華液',
           '眼霜、乳液',
@@ -406,18 +412,21 @@
         ]
       },
       {
-        name: '頭髮造型袋',
+        name: '濕區保養',
         subItems: [
+          '洗面乳',
+          '卸妝油',
+          '卸睫毛',
           '洗髮精、潤髮乳、護髮乳',
-          '免沖洗護髮',
-          '護髮帽',
-          '吹風機'
+          '髮油',
+          '沐浴乳',
+          '洗碗精/洗衣精',
         ]
       },
       {
         name: '化妝包',
         subItems: [
-          '底妝產品、遮瑕（底妝罐）',
+          '底妝產品',
           '粉餅',
           '眉粉',
           '眼影、刷具',
@@ -432,6 +441,8 @@
         name: '大件獨立袋',
         subItems: [
           '床單',
+          '吹風機',
+          '筋膜槍',
           '第二雙鞋（含防水／防潑水鞋）'
         ]
       }
@@ -567,6 +578,8 @@
       return state;
     }
 
+
+
     function normalizeTrip(trip) {
       if (typeof trip.isLocked !== 'boolean') trip.isLocked = false;
       if (!Array.isArray(trip.days)) trip.days = [];
@@ -576,8 +589,24 @@
       if (!Array.isArray(trip.taxCompanies)) trip.taxCompanies = [];
       if (!trip.taxSettlements || typeof trip.taxSettlements !== 'object') trip.taxSettlements = {};
       if (trip.advisorMinTemp === undefined || trip.advisorMinTemp === null) {
+        
         trip.advisorMinTemp = '';
       }
+      if (!trip.vjwInfo || typeof trip.vjwInfo !== 'object') {
+        trip.vjwInfo = {};
+      }
+      trip.vjwInfo = {
+        visaChecked: Boolean(trip.vjwInfo.visaChecked),
+        vjwRegistered: Boolean(trip.vjwInfo.vjwRegistered),
+        qrSaved: Boolean(trip.vjwInfo.qrSaved),
+        postalCode: String(trip.vjwInfo.postalCode || ''),
+        prefecture: String(trip.vjwInfo.prefecture || ''),
+        city: String(trip.vjwInfo.city || ''),
+        street: String(trip.vjwInfo.street || ''),
+        hotelName: String(trip.vjwInfo.hotelName || ''),
+        hotelPhone: String(trip.vjwInfo.hotelPhone || '')
+      };
+      
 
       trip.prepChecklist = trip.prepChecklist.map((item, idx) => ({
         id: item.id || `pr_${Date.now()}_${idx}`,
@@ -601,6 +630,10 @@
         if (typeof ht.roomNumber !== 'string') ht.roomNumber = '';
         if (ht.jpyTotal === undefined || ht.jpyTotal === null) ht.jpyTotal = '';
         if (ht.twdTotal === undefined || ht.twdTotal === null) ht.twdTotal = '';
+        if (typeof ht.englishName !== 'string') ht.englishName = '';
+        if (typeof ht.phone !== 'string') ht.phone = '';
+        if (typeof ht.postalCode !== 'string') ht.postalCode = '';
+        if (typeof ht.street !== 'string') ht.street = '';
       });
       if (!Array.isArray(trip.flights)) trip.flights = [];
       if (!Array.isArray(trip.routeMaps)) trip.routeMaps = [];
@@ -1184,7 +1217,7 @@
     function guardTripUnlocked(trip = null) {
       const target = trip || getActiveTrip();
       if (isTripLocked(target)) {
-        showToast('🔒 此旅程目前已鎖定（唯讀），請先點擊上方鎖頭解除鎖定');
+        showToast('此旅程目前已鎖定（唯讀），請先點擊上方鎖頭解除鎖定');
         return false;
       }
       return true;
@@ -1196,7 +1229,11 @@
       trip.isLocked = !Boolean(trip.isLocked);
       saveState();
       renderApp();
-      showToast(trip.isLocked ? `🔒 已鎖定「${trip.name}」（防止誤觸編輯）` : `🔓 已解除「${trip.name}」鎖定`);
+      showToast(
+        trip.isLocked
+          ? `已鎖定「${trip.name}」（防止誤觸編輯）`
+          : `已解除「${trip.name}」鎖定`
+      );
     }
 
     function resolveInitialSelectedDay(trip) {
@@ -1502,7 +1539,7 @@
             <select id="copyTargetTripSelect" class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-semibold text-[#3A3734]">
               ${otherTrips.map(t => `
                 <option value="${escapeHtml(t.id)}">
-                  ${t.isLocked ? '🔒 ' : ''}${escapeHtml(t.name)}
+                  ${t.isLocked ? '▪ ' : ''}${escapeHtml(t.name)}
                 </option>
               `).join('')}
             </select>
@@ -2435,6 +2472,375 @@
       return true;
     }
 
+    const AIRLINE_CODE_CATALOG = [
+      { code: 'CI', zh: '中華航空', keys: ['中華航空', '華航', 'CHINA AIRLINES', 'CI'], en: 'CHINA AIRLINES' },
+      { code: 'BR', zh: '長榮航空', keys: ['長榮航空', '長榮', 'EVA AIR', 'BR'], en: 'EVA AIR' },
+      { code: 'JX', zh: '星宇航空', keys: ['星宇航空', '星宇', 'STARLUX', 'JX'], en: 'STARLUX AIRLINES' },
+      { code: 'IT', zh: '台灣虎航', keys: ['台灣虎航', '虎航', 'TIGERAIR', 'IT'], en: 'TIGERAIR TAIWAN' },
+      { code: 'CX', zh: '國泰航空', keys: ['國泰航空', '國泰', 'CATHAY PACIFIC', 'CX'], en: 'CATHAY PACIFIC AIRWAYS' },
+      { code: 'JL', zh: '日本航空', keys: ['日本航空', '日航', 'JAPAN AIRLINES', 'JAL', 'JL'], en: 'JAPAN AIRLINES' },
+      { code: 'NH', zh: '全日空', keys: ['全日空', 'ANA', 'ALL NIPPON AIRWAYS', 'NH'], en: 'ALL NIPPON AIRWAYS' },
+      { code: 'UA', zh: '聯合航空', keys: ['聯合航空', 'UNITED AIRLINES', 'UNITED', 'UA'], en: 'UNITED AIRLINES' },
+      { code: 'DL', zh: '達美航空', keys: ['達美航空', 'DELTA AIR LINES', 'DELTA', 'DL'], en: 'DELTA AIR LINES' },
+      { code: 'AA', zh: '美國航空', keys: ['美國航空', 'AMERICAN AIRLINES', 'AA'], en: 'AMERICAN AIRLINES' },
+      { code: 'MM', zh: '樂桃航空', keys: ['樂桃航空', '樂桃', 'PEACH', 'MM'], en: 'PEACH AVIATION' },
+      { code: 'GK', zh: '捷星日本', keys: ['捷星日本', '捷星', 'JETSTAR', 'GK', '3K'], en: 'JETSTAR JAPAN' },
+      { code: 'TR', zh: '酷航', keys: ['酷航', 'SCOOT', 'TR'], en: 'SCOOT' },
+      { code: 'FD', zh: '亞洲航空', keys: ['亞洲航空', '亞航', 'AIRASIA', 'FD', 'AK', 'D7', 'Z2'], en: 'AIRASIA' },
+      { code: 'BC', zh: '天馬航空', keys: ['天馬航空', 'SKYMARK', 'BC'], en: 'SKYMARK AIRLINES' },
+      { code: '7G', zh: '星悅航空', keys: ['星悅航空', 'STARFLYER', '7G'], en: 'STARFLYER' },
+      { code: 'HD', zh: 'AIR DO', keys: ['AIR DO', 'HD'], en: 'AIR DO' },
+      { code: '6J', zh: '空之子航空', keys: ['空之子航空', 'SOLASEED', '6J'], en: 'SOLASEED AIR' },
+      { code: 'ZG', zh: 'ZIPAIR', keys: ['ZIPAIR', 'ZG'], en: 'ZIPAIR TOKYO' },
+      { code: 'KE', zh: '大韓航空', keys: ['大韓航空', 'KOREAN AIR', 'KE'], en: 'KOREAN AIR' },
+      { code: 'OZ', zh: '韓亞航空', keys: ['韓亞航空', 'ASIANA', 'OZ'], en: 'ASIANA AIRLINES' }
+    ];
+
+    function resolveVjwAirlineName(rawAirline, rawFlightNo = '') {
+      const raw = String(rawAirline || '').trim();
+      const upper = raw.toUpperCase();
+      const flightCodeMatch = String(rawFlightNo || '').trim().toUpperCase().match(/^([A-Z0-9]{2})/);
+      const iata = flightCodeMatch ? flightCodeMatch[1] : '';
+
+      if (raw) {
+        const hitByName = AIRLINE_CODE_CATALOG.find(item =>
+          item.keys.some(k => k.length > 2 && (upper === k || upper.includes(k)))
+        );
+        if (hitByName) {
+          const code = (iata && hitByName.keys.includes(iata)) ? iata : hitByName.code;
+          return `${code} (${hitByName.en})`;
+        }
+
+        if (!/[^\x20-\x7E]/.test(upper)) {
+          return iata && !upper.startsWith(iata) ? `${iata} (${upper})` : upper;
+        }
+      }
+
+      if (iata) {
+        const hitByIata = AIRLINE_CODE_CATALOG.find(item => item.keys.includes(iata));
+        if (hitByIata) return `${iata} (${hitByIata.en})`;
+      }
+
+      return upper;
+    }
+
+    function sanitizeVjwValue(rawVal, { stripHyphens = true, stripSpaces = false } = {}) {
+      let str = String(rawVal || '')
+        // 1. 全形英數字、符號轉半形（ASCII 0xFF01~0xFF5E -> 0x0021~0x007E）
+        .replace(/[\uFF01-\uFF5E]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+        // 2. 全形空白轉半形空白
+        .replace(/\u3000/g, ' ')
+        // 3. 各種破折號、減號、波浪號統一先正規化為半形連字號
+        .replace(/[\u2010-\u2015\u2212\u30FC\uFF0D~～]/g, '-')
+        .trim()
+        .toUpperCase();
+
+      if (stripHyphens) {
+        str = str.replace(/-/g, '');
+      }
+      if (stripSpaces) {
+        str = str.replace(/\s+/g, '');
+      } else {
+        str = str.replace(/\s+/g, ' ');
+      }
+      return str;
+    }
+
+    function getResolvedVjwData(trip) {
+      const saved = trip?.vjwInfo || {};
+
+      // 依入住日期排序，取得第一晚飯店
+      const sortedHotels = [...(trip?.hotels || [])].sort((a, b) =>
+        String(a.checkInDate || '9999-12-31').localeCompare(String(b.checkInDate || '9999-12-31'))
+      );
+      const firstHotel = sortedHotels[0] || null;
+      const vaultMatch = firstHotel
+        ? ensureHotelVault().find(v => String(v.name || '').trim().toLowerCase() === String(firstHotel.name || '').trim().toLowerCase())
+        : null;
+
+      // 依去程優先與起飛時間排序，取得去程航班
+      const sortedFlights = [...(trip?.flights || [])].sort((a, b) => {
+        const aOut = a.direction === '去程' ? 0 : 1;
+        const bOut = b.direction === '去程' ? 0 : 1;
+        if (aOut !== bOut) return aOut - bOut;
+        return `${a.date || ''} ${a.depTime || ''}`.localeCompare(`${b.date || ''} ${b.depTime || ''}`);
+      });
+      const outboundFlight = sortedFlights[0] || null;
+
+      // 1. 出發日期（YYYY/MM/DD）
+      const rawDate = sanitizeVjwValue(outboundFlight?.date || trip?.startDate || '', { stripHyphens: false, stripSpaces: true });
+      const vjwDepDate = rawDate ? rawDate.replace(/-/g, '/') : '';
+
+      // 2. 出發地（純半形大寫機場代碼，如 KHH、TPE）
+      const vjwDepOrigin = sanitizeVjwValue(outboundFlight?.depAirport || '', { stripHyphens: true, stripSpaces: true });
+
+      // 3. 航空公司名稱（格式：UA (UNITED AIRLINES)）
+      const resolvedAirline = resolveVjwAirlineName(outboundFlight?.airline || '', outboundFlight?.flightNo || '');
+      const vjwAirline = sanitizeVjwValue(resolvedAirline, { stripHyphens: true, stripSpaces: false });
+      const hasNonAsciiAirline = Boolean(vjwAirline) && /[^\x20-\x7E]/.test(vjwAirline);
+
+      // 4. 航班號（純半形英數大寫，無連字號，如 UA838）
+      const vjwFlightNo = sanitizeVjwValue(outboundFlight?.flightNo || '', { stripHyphens: true, stripSpaces: true });
+
+      // 5. 郵遞區號（純 7 碼半形數字，無連字號，如 1100015）
+      const vjwPostal = sanitizeVjwValue(
+        firstHotel?.postalCode || vaultMatch?.postalCode || saved.postalCode || '',
+        { stripHyphens: true, stripSpaces: true }
+      );
+
+      // 6. 番地／門牌號碼（保留半形連字號，如 3-19-7）
+      const vjwStreet = sanitizeVjwValue(
+        firstHotel?.street || vaultMatch?.street || saved.street || '',
+        { stripHyphens: false, stripSpaces: false }
+      ).replace(/\s*-\s*/g, '-');
+
+      // 7. 日本國內聯絡電話（純半形數字，無連字號或空白，如 0924513131）
+      const vjwPhone = sanitizeVjwValue(
+        firstHotel?.phone || vaultMatch?.phone || saved.hotelPhone || '',
+        { stripHyphens: true, stripSpaces: true }
+      ).replace(/[()+]/g, '');
+
+      // 8. 住宿處／飯店名稱（純半形全大寫英文，無連字號）
+      const rawHotelName = firstHotel?.englishName || vaultMatch?.englishName || saved.hotelName || firstHotel?.name || '';
+      const vjwHotelName = sanitizeVjwValue(rawHotelName, { stripHyphens: true, stripSpaces: false });
+      const hasNonAsciiHotelName = Boolean(vjwHotelName) && /[^\x20-\x7E]/.test(vjwHotelName);
+
+      return {
+        visaChecked: Boolean(saved.visaChecked),
+        vjwRegistered: Boolean(saved.vjwRegistered),
+        qrSaved: Boolean(saved.qrSaved),
+        depDate: vjwDepDate,
+        depOrigin: vjwDepOrigin,
+        airline: vjwAirline,
+        hasNonAsciiAirline,
+        flightNo: vjwFlightNo,
+        postalCode: vjwPostal,
+        street: vjwStreet,
+        hotelName: vjwHotelName,
+        hasNonAsciiHotelName,
+        hotelPhone: vjwPhone,
+        firstHotelId: firstHotel?.id || '',
+        outboundFlightId: outboundFlight?.id || ''
+      };
+    }
+
+    
+    // 記憶使用者在當前頁面手動切換卡片展開/收合的狀態（未手動操作前依完成度自動決定）
+    const prepSectionToggleState = {};
+
+    function togglePrepSectionCard(sectionKey) {
+      const el = document.getElementById(`prepSection_${sectionKey}`);
+      if (!el) return;
+      const nextOpen = !el.open;
+      el.open = nextOpen;
+      prepSectionToggleState[sectionKey] = nextOpen;
+    }
+
+    function renderVjwAndVisaCard(trip) {
+      const vjw = getResolvedVjwData(trip);
+
+      const copyFields = [
+        { label: '出發日期', val: vjw.depDate, source: 'flight' },
+        { label: '出發地', val: vjw.depOrigin, source: 'flight' },
+        { label: '航空公司名稱', val: vjw.airline, source: 'flight', warnNonAscii: vjw.hasNonAsciiAirline },
+        { label: '航班號', val: vjw.flightNo, source: 'flight' },
+        { label: '郵遞區號', val: vjw.postalCode, source: 'hotel' },
+        { label: '番地', val: vjw.street, source: 'hotel' },
+        { label: '飯店電話（日本國內聯絡電話）', val: vjw.hotelPhone, source: 'hotel', fullWidth: true },
+        { label: '飯店名稱', val: vjw.hotelName, source: 'hotel', warnNonAscii: vjw.hasNonAsciiHotelName, fullWidth: true }
+      ];
+
+      const filledCount = copyFields.filter(f => Boolean(f.val) && !f.warnNonAscii).length;
+      const isAllReady = filledCount === copyFields.length;
+
+      // 預設：尚未備妥時展開方便參照；全部備妥（或已填完）時自動收合
+      const stateKey = `vjw_${trip.id}`;
+      const isOpen = Object.prototype.hasOwnProperty.call(prepSectionToggleState, stateKey)
+        ? prepSectionToggleState[stateKey]
+        : !isAllReady;
+
+      return `
+        <details id="prepSection_${escapeAttr(stateKey)}" ${isOpen ? 'open' : ''}
+          ontoggle="prepSectionToggleState['${escapeAttr(stateKey)}'] = this.open"
+          class="muji-card p-3.5 group border-[#8C7A6B]/30">
+          <summary class="flex items-center justify-between gap-2 cursor-pointer list-none select-none">
+            <div class="flex items-center gap-2 min-w-0">
+              <i class="fa-solid fa-passport text-[#8C7A6B] text-xs shrink-0"></i>
+              <h2 class="text-sm font-semibold text-[#3A3734] truncate">Visit Japan Web</h2>
+              ${isAllReady ? `
+                <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#E9EFEA] text-[#5E7867] shrink-0">
+                  已完成
+                </span>
+              ` : `
+                <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#EFECE6] text-[#8C7A6B] shrink-0">
+                  待補
+                </span>
+              `}
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="event.preventDefault(); event.stopPropagation(); copyVjwFullSummary('${escapeAttr(trip.id)}')"
+                class="px-2 py-1 rounded-lg border border-[#EAE6DF] bg-[#F7F6F2] hover:bg-[#EFECE6] text-[11px] font-medium text-[#7D766D] hover:text-[#3A3734] inline-flex items-center gap-1 cursor-pointer">
+                <i class="fa-regular fa-copy text-[10px] text-[#8C7A6B]"></i>
+                <span>複製</span>
+              </button>
+              <a href="https://services.digital.go.jp/zh-cmn-hant/visit-japan-web/" target="_blank" rel="noopener noreferrer"
+                onclick="event.stopPropagation()"
+                class="bg-[#E9EFEA] text-[#5E7867] hover:bg-[#DCE6DF] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap inline-flex items-center gap-1 transition-colors">
+                <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                <span>VJW</span>
+              </a>
+              <span class="px-2 py-1 rounded-lg border border-[#EAE6DF] bg-[#F7F6F2] text-[#7D766D] text-[10px] inline-flex items-center justify-center">
+                <i class="fa-solid fa-chevron-down transition-transform group-open:rotate-180"></i>
+              </span>
+            </div>
+          </summary>
+
+          <div class="pt-3 mt-2.5 border-t border-[#EAE6DF] space-y-2.5 text-xs">
+            ${vjw.hasNonAsciiAirline ? `
+              <div class="bg-[#FDF8EE] border border-[#E6D4AA] rounded-xl px-2.5 py-1.5 text-[11px] text-[#7D663E]">
+                航空公司名稱需為<strong>英文代碼/名稱</strong>（目前航班資料為「${escapeHtml(vjw.airline)}」，請至航班分頁補充）
+              </div>
+            ` : ''}
+
+            ${vjw.hasNonAsciiHotelName ? `
+              <div class="bg-[#FDF8EE] border border-[#E6D4AA] rounded-xl px-2.5 py-1.5 text-[11px] text-[#7D663E]">
+                飯店名稱需填寫<strong>全大寫英文</strong>（目前住宿資料僅有「${escapeHtml(vjw.hotelName)}」，請至住宿分頁補充英文名）
+              </div>
+            ` : ''}
+
+            <div class="grid grid-cols-2 gap-1.5">
+              ${copyFields.map(f => {
+                const canCopy = Boolean(f.val) && !f.warnNonAscii;
+
+                return canCopy ? `
+                  <button type="button"
+                    data-copy-val="${escapeHtml(f.val)}"
+                    onclick="copySingleVjwField(this, '${escapeAttr(f.label)}')"
+                    class="text-left bg-[#F7F6F2] hover:bg-[#EFECE6] active:scale-[0.99] border border-[#EAE6DF] rounded-xl px-2.5 py-2 transition-all cursor-pointer ${
+                      f.fullWidth ? 'col-span-2' : ''
+                    }">
+                    <div class="flex items-center justify-between text-[10px] text-[#7D766D]">
+                      <span>${escapeHtml(f.label)}</span>
+                      <span class="vjw-copy-badge inline-flex items-center gap-1">
+                        <i class="fa-regular fa-copy text-[#8C7A6B] text-[9px]"></i>
+                      </span>
+                    </div>
+                    <div class="text-xs font-semibold text-[#3A3734] truncate mt-0.5 tabular-nums">
+                      ${escapeHtml(f.val)}
+                    </div>
+                  </button>
+                ` : `
+                  <div class="text-left ${f.warnNonAscii ? 'bg-[#FDF8EE] border-[#E6D4AA]' : 'bg-[#F7F6F2]/70 border-[#EAE6DF]/80'} border rounded-xl px-2.5 py-2 ${
+                    f.fullWidth ? 'col-span-2' : ''
+                  }">
+                    <div class="flex items-center justify-between text-[10px] text-[#7D766D]">
+                      <span>${escapeHtml(f.label)}</span>
+                      <span class="text-[9px] text-[#B8B0A4]">${f.source === 'flight' ? '待補航班' : '待補住宿'}</span>
+                    </div>
+                    <div class="text-xs font-semibold ${f.warnNonAscii ? 'text-[#8A5A18]' : 'text-[#B8B0A4] italic'} truncate mt-0.5">
+                      ${f.warnNonAscii ? `${escapeHtml(f.val)}（需英文）` : '尚未填寫'}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </details>
+      `;
+    }
+
+    function copySingleVjwField(btnEl, label) {
+      const val = btnEl?.dataset?.copyVal || '';
+      if (!val) return;
+      copyText(val, `已複製${label}`);
+
+      const badge = btnEl.querySelector('.vjw-copy-badge');
+      if (badge) {
+        badge.innerHTML = '<span class="text-[9px] font-semibold text-[#5E7867]">已複製</span>';
+        btnEl.classList.add('border-[#5E7867]', 'bg-[#F4F7F5]');
+        setTimeout(() => {
+          badge.innerHTML = '<i class="fa-regular fa-copy text-[#8C7A6B] text-[9px]"></i>';
+          btnEl.classList.remove('border-[#5E7867]', 'bg-[#F4F7F5]');
+        }, 1200);
+      }
+    }
+
+    function copyVjwFullSummary(tripId = '') {
+      const trip = tripId
+        ? ((appState.trips || []).find(t => t.id === tripId) || getActiveTrip())
+        : getActiveTrip();
+      if (!trip) return;
+
+      const vjw = getResolvedVjwData(trip);
+      const lines = [
+        `[Visit Japan Web] ${trip.name || ''}`,
+        `出發日期: ${vjw.depDate || '未填'}`,
+        `出發地: ${vjw.depOrigin || '未填'}`,
+        `航空公司名稱: ${vjw.airline || '未填'}`,
+        `航班號: ${vjw.flightNo || '未填'}`,
+        `郵遞區號: ${vjw.postalCode || '未填'}`,
+        `番地門牌號碼: ${vjw.street || '未填'}`,
+        `日本國內聯絡電話: ${vjw.hotelPhone || '未填'}`,
+        `住宿飯店名稱: ${vjw.hotelName || '未填'}`
+      ];
+
+      copyText(lines.join('\n'), '已複製完整 VJW 登錄資訊');
+    }
+
+    function parseJapaneseAddressForVjw(rawAddr) {
+      const text = String(rawAddr || '')
+        .replace(/〒/g, '')
+        .replace(/[\uFF01-\uFF5E]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+        .replace(/\u3000/g, ' ')
+        .replace(/[\u2010-\u2015\u2212\u30FC\uFF0D]/g, '-')
+        .trim();
+
+      const zipMatch = text.match(/(\d{3})-?(\d{4})/);
+      const postalCode = zipMatch ? `${zipMatch[1]}${zipMatch[2]}` : '';
+
+      // 1. 優先擷取英文 Chome 完整段落（例如 "3 Chome-19-7" -> "3 CHOME-19-7"）
+      const chomeMatch = text.match(/(\d+\s*Chome(?:\s*-\s*\d+(?:-\d+)*)?)/i);
+      if (chomeMatch) {
+        const streetNumber = chomeMatch[1]
+          .replace(/\s+/g, ' ')
+          .replace(/\s*-\s*/g, '-')
+          .toUpperCase()
+          .trim();
+        return { postalCode, streetNumber };
+      }
+
+      // 2. 若為一般門牌數字格式（例如 "2-8-15" 或 "3-19-7"），排除郵遞區號後擷取
+      const withoutZip = text.replace(/\d{3}-\d{4}/g, '');
+      const numMatch = withoutZip.match(/(\d+-\d+(?:-\d+)?)/);
+      const streetNumber = numMatch ? numMatch[1] : '';
+
+      return { postalCode, streetNumber };
+    }
+
+    function applyAutoParseVjwAddress(sourceText = '') {
+      const quickInput = document.getElementById('vjwQuickParseInput');
+      const raw = String(sourceText || quickInput?.value || '').trim();
+      if (!raw) {
+        showToast('請先貼上完整日本地址');
+        return;
+      }
+
+      const parsed = parseJapaneseAddressForVjw(raw);
+      const postalEl = document.getElementById('vjwPostalInput');
+      const prefEl = document.getElementById('vjwPrefInput');
+      const cityEl = document.getElementById('vjwCityInput');
+      const streetEl = document.getElementById('vjwStreetInput');
+
+      if (postalEl && parsed.postalCode) postalEl.value = parsed.postalCode;
+      if (prefEl && parsed.prefecture) prefEl.value = parsed.prefecture;
+      if (cityEl && parsed.city) cityEl.value = parsed.city;
+      if (streetEl && parsed.street) streetEl.value = parsed.street;
+
+      showToast('已自動拆解地址欄位（請核對微調）');
+    }
+
+
     function renderPrepPackingSection(trip) {
       const locked = isTripLocked(trip);
       const rawChecklist = trip.prepChecklist || [];
@@ -2447,6 +2853,13 @@
       const totalCount = rawChecklist.length;
       const doneCount = rawChecklist.filter(i => i.done).length;
       const progressPct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+      const isChecklistAllDone = totalCount > 0 && doneCount === totalCount;
+
+      const checklistStateKey = `checklist_${trip.id}`;
+      const isChecklistOpen = (typeof prepSectionToggleState !== 'undefined' &&
+        Object.prototype.hasOwnProperty.call(prepSectionToggleState, checklistStateKey))
+        ? prepSectionToggleState[checklistStateKey]
+        : !isChecklistAllDone;
 
       const pouchItems = rawChecklist.filter(i => Array.isArray(i.subItems) && i.subItems.length > 0);
       const anyPouchExpanded = pouchItems.some(i => isPrepItemExpanded(i));
@@ -2466,7 +2879,11 @@
       const recommendedGb = hasDays ? Math.ceil(tripDaysCount * 1.3) : null;
 
       return `
-        <!-- 1. 維持原版寬敞無印風「行前建議」卡片 -->
+
+       <!-- 1. 簽證 & Visit Japan Web 申辦與自動帶入資訊卡 -->
+        ${renderVjwAndVisaCard(trip)}
+
+        <!-- 2. 維持原版寬敞無印風「行前建議」卡片 -->
         <section class="muji-card p-3.5 space-y-3 border-[#8C7A6B]/30">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#EAE6DF]">
             <div class="flex items-center gap-1.5 min-w-0 flex-1">
@@ -2545,33 +2962,46 @@
           </div>
         </section>
 
-        <!-- 2. 本趟行前清單（標題列內建「套用模板」與「全展開／全收合」＋ 進度條） -->
-        <section class="muji-card p-3.5 space-y-3">
-          <div class="space-y-2 pb-2 border-b border-[#EAE6DF]">
+
+        <!-- 3. 本趟行前清單（全部打包完自動收合，標題列可手動展開/收合） -->
+        <details id="prepSection_${escapeAttr(checklistStateKey)}" ${isChecklistOpen ? 'open' : ''}
+          ontoggle="if (typeof prepSectionToggleState !== 'undefined') prepSectionToggleState['${escapeAttr(checklistStateKey)}'] = this.open"
+          class="muji-card p-3.5 group">
+          <summary class="cursor-pointer list-none select-none space-y-2">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
                 <h2 class="text-sm font-semibold text-[#3A3734] truncate">本趟行前清單</h2>
                 ${totalCount > 0 ? `
-                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#EFECE6] text-[#8C7A6B] tabular-nums shrink-0">
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full tabular-nums shrink-0 ${
+                    isChecklistAllDone ? 'bg-[#E9EFEA] text-[#5E7867]' : 'bg-[#EFECE6] text-[#8C7A6B]'
+                  }">
                     ${doneCount} / ${totalCount}
+                  </span>
+                ` : ''}
+                ${isChecklistAllDone ? `
+                  <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#E9EFEA] text-[#5E7867] shrink-0">
+                    已完成
                   </span>
                 ` : ''}
               </div>
 
               <div class="flex items-center gap-1.5 shrink-0">
                 ${pouchItems.length > 0 ? `
-                  <button type="button" onclick="toggleAllPrepPouches(${!anyPouchExpanded})"
+                  <button type="button" onclick="event.preventDefault(); event.stopPropagation(); toggleAllPrepPouches(${!anyPouchExpanded})"
                     class="px-2 py-1 rounded-lg border border-[#EAE6DF] bg-[#F7F6F2] hover:bg-[#EFECE6] text-[11px] font-medium text-[#7D766D] hover:text-[#3A3734] cursor-pointer">
-                    ${anyPouchExpanded ? '全收合' : '全展開'}
+                    ${anyPouchExpanded ? '收合' : '展開'}
                   </button>
                 ` : ''}
                 ${!locked ? `
-                  <button type="button" onclick="openApplyTemplateDrawerModal()"
+                  <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openApplyTemplateDrawerModal()"
                     class="muji-btn bg-[#5E7867] text-white px-2.5 py-1 text-[11px] font-medium flex items-center gap-1">
                     <i class="fa-solid fa-suitcase-rolling text-[10px]"></i>
                     <span>套用模板</span>
                   </button>
                 ` : ''}
+                <span class="px-2 py-1 rounded-lg border border-[#EAE6DF] bg-[#F7F6F2] text-[#7D766D] text-[10px] inline-flex items-center justify-center">
+                  <i class="fa-solid fa-chevron-down transition-transform group-open:rotate-180"></i>
+                </span>
               </div>
             </div>
 
@@ -2580,116 +3010,118 @@
                 <div class="h-full bg-[#5E7867] transition-all duration-300 rounded-full" style="width: ${progressPct}%"></div>
               </div>
             ` : ''}
-          </div>
+          </summary>
 
-          ${!locked ? `
-            <form onsubmit="addPrepItem(event)" class="flex items-center gap-1.5 text-xs">
-              <input type="text" id="newPrepText" required placeholder="新增單品或收納包大項..."
-                class="flex-1 min-w-0 h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-3">
-              <label class="h-9 px-2.5 rounded-xl border border-[#EAE6DF] bg-[#F7F6F2] hover:bg-[#EFECE6] inline-flex items-center gap-1 text-[11px] text-[#7D766D] cursor-pointer shrink-0 select-none" title="勾選後可展開加入內部小項">
-                <input type="checkbox" id="newPrepIsPouch" class="w-3.5 h-3.5 accent-[#5E7867] rounded">
-                <span>收納包</span>
-              </label>
-              <button type="submit" class="muji-btn h-9 bg-[#8C7A6B] text-white px-3 text-xs font-medium shrink-0">
-                加入
-              </button>
-            </form>
-          ` : ''}
+          <div class="pt-3 mt-2.5 border-t border-[#EAE6DF] space-y-3">
+            ${!locked ? `
+              <form onsubmit="addPrepItem(event)" class="flex items-center gap-1.5 text-xs">
+                <input type="text" id="newPrepText" required placeholder="新增單品或收納包大項..."
+                  class="flex-1 min-w-0 h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-3">
+                <label class="h-9 px-2.5 rounded-xl border border-[#EAE6DF] bg-[#F7F6F2] hover:bg-[#EFECE6] inline-flex items-center gap-1 text-[11px] text-[#7D766D] cursor-pointer shrink-0 select-none" title="勾選後可展開加入內部小項">
+                  <input type="checkbox" id="newPrepIsPouch" class="w-3.5 h-3.5 accent-[#5E7867] rounded">
+                  <span>收納包</span>
+                </label>
+                <button type="submit" class="muji-btn h-9 bg-[#8C7A6B] text-white px-3 text-xs font-medium shrink-0">
+                  加入
+                </button>
+              </form>
+            ` : ''}
 
-          <div class="space-y-2">
-            ${sortedChecklist.length === 0 ? `
-              <div class="bg-[#F7F6F2] border border-dashed border-[#EAE6DF] rounded-xl p-4 text-center text-xs text-[#7D766D] space-y-2">
-                <p>尚無行前清單項目</p>
-                ${!locked ? `
-                  <button type="button" onclick="openApplyTemplateDrawerModal()"
-                    class="inline-flex items-center gap-1 bg-white border border-[#EAE6DF] hover:border-[#5E7867] text-[#5E7867] px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
-                    <i class="fa-solid fa-suitcase-rolling text-[11px]"></i>
-                    <span>從季節打包模板一鍵匯入</span>
-                  </button>
-                ` : ''}
-              </div>
-            ` : sortedChecklist.map(item => {
-              const hasSub = Array.isArray(item.subItems) && item.subItems.length > 0;
-              const subDoneCount = hasSub ? item.subItems.filter(s => s.done).length : 0;
-              const isExpanded = isPrepItemExpanded(item);
-
-              const sortedSubs = hasSub
-                ? [
-                    ...item.subItems.filter(s => !s.done),
-                    ...item.subItems.filter(s => s.done)
-                  ]
-                : [];
-
-              return `
-                <div class="rounded-xl border transition-colors ${
-                  item.done ? 'bg-[#F7F6F2]/75 border-[#EAE6DF]/80 opacity-80' : 'bg-[#F7F6F2] border-[#EAE6DF]'
-                } p-2.5 space-y-2">
-                  <div class="flex items-start sm:items-center justify-between gap-2">
-                    <label class="flex items-start sm:items-center gap-2.5 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'} text-xs">
-                      <input type="checkbox" ${item.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="togglePrepItem('${escapeAttr(item.id)}')"`}
-                        class="w-4 h-4 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
-                      <span class="break-words ${item.done ? 'line-through text-[#7D766D]' : 'text-[#3A3734] font-semibold'}">
-                        ${escapeHtml(item.text)}
-                      </span>
-                      ${hasSub ? `
-                        <span class="text-[10px] px-1.5 py-0.5 rounded-md font-medium shrink-0 tabular-nums ${
-                          item.done ? 'bg-[#E9EFEA] text-[#5E7867]' : 'bg-white border border-[#EAE6DF] text-[#8C7A6B]'
-                        }">
-                          包內 ${subDoneCount}/${item.subItems.length}
-                        </span>
-                      ` : ''}
-                    </label>
-
-                    <div class="flex items-center gap-1 shrink-0">
-                      <button type="button" onclick="togglePrepExpand('${escapeAttr(item.id)}')"
-                        class="text-[11px] px-2 py-0.5 rounded-md border border-[#EAE6DF] bg-white text-[#7D766D] hover:text-[#3A3734] cursor-pointer flex items-center gap-1">
-                        <i class="fa-solid ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px] text-[#8C7A6B]"></i>
-                        <span>${isExpanded ? '收合' : '展開'}</span>
-                      </button>
-                      ${!locked ? `
-                        <button type="button" onclick="deletePrepItem('${escapeAttr(item.id)}')" title="刪除"
-                          class="text-[#7D766D] hover:text-[#9C4646] text-xs p-1 cursor-pointer">
-                          <i class="fa-solid fa-xmark"></i>
-                        </button>
-                      ` : ''}
-                    </div>
-                  </div>
-
-                  ${isExpanded ? `
-                    <div class="ml-4 pl-2.5 border-l-2 border-[#EAE6DF] space-y-1.5 pt-0.5">
-                      ${!locked ? `
-                        <div class="flex items-center justify-between text-[10px] text-[#7D766D]">
-                          <button type="button" onclick="openAddPrepSubItemModal('${escapeAttr(item.id)}')"
-                            class="text-[#5E7867] font-semibold hover:underline cursor-pointer">
-                            ＋ 加小項
-                          </button>
-                        </div>
-                      ` : ''}
-
-                      ${sortedSubs.length === 0 ? `
-                        <div class="text-[11px] text-[#7D766D] py-1">此收納包尚未填入固定小項${!locked ? '，點右上方「＋ 加小項」' : ''}。</div>
-                      ` : sortedSubs.map(sub => `
-                        <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-[#EAE6DF]">
-                          <label class="flex items-center gap-2 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'} text-xs">
-                            <input type="checkbox" ${sub.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="togglePrepSubItem('${escapeAttr(item.id)}', '${escapeAttr(sub.id)}')"`}
-                              class="w-3.5 h-3.5 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
-                            <span class="break-words ${sub.done ? 'line-through text-[#7D766D]' : 'text-[#3A3734]'}">${escapeHtml(sub.text)}</span>
-                          </label>
-                          ${!locked ? `
-                            <button type="button" onclick="deletePrepSubItem('${escapeAttr(item.id)}', '${escapeAttr(sub.id)}')"
-                              class="text-[#7D766D] hover:text-[#9C4646] text-[10px] p-0.5 cursor-pointer shrink-0">
-                              <i class="fa-solid fa-xmark"></i>
-                            </button>
-                          ` : ''}
-                        </div>
-                      `).join('')}
-                    </div>
+            <div class="space-y-2">
+              ${sortedChecklist.length === 0 ? `
+                <div class="bg-[#F7F6F2] border border-dashed border-[#EAE6DF] rounded-xl p-4 text-center text-xs text-[#7D766D] space-y-2">
+                  <p>尚無行前清單項目</p>
+                  ${!locked ? `
+                    <button type="button" onclick="openApplyTemplateDrawerModal()"
+                      class="inline-flex items-center gap-1 bg-white border border-[#EAE6DF] hover:border-[#5E7867] text-[#5E7867] px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
+                      <i class="fa-solid fa-suitcase-rolling text-[11px]"></i>
+                      <span>從季節打包模板一鍵匯入</span>
+                    </button>
                   ` : ''}
                 </div>
-              `;
-            }).join('')}
+              ` : sortedChecklist.map(item => {
+                const hasSub = Array.isArray(item.subItems) && item.subItems.length > 0;
+                const subDoneCount = hasSub ? item.subItems.filter(s => s.done).length : 0;
+                const isExpanded = isPrepItemExpanded(item);
+
+                const sortedSubs = hasSub
+                  ? [
+                      ...item.subItems.filter(s => !s.done),
+                      ...item.subItems.filter(s => s.done)
+                    ]
+                  : [];
+
+                return `
+                  <div class="rounded-xl border transition-colors ${
+                    item.done ? 'bg-[#F7F6F2]/75 border-[#EAE6DF]/80 opacity-80' : 'bg-[#F7F6F2] border-[#EAE6DF]'
+                  } p-2.5 space-y-2">
+                    <div class="flex items-start sm:items-center justify-between gap-2">
+                      <label class="flex items-start sm:items-center gap-2.5 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'} text-xs">
+                        <input type="checkbox" ${item.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="togglePrepItem('${escapeAttr(item.id)}')"`}
+                          class="w-4 h-4 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
+                        <span class="break-words ${item.done ? 'line-through text-[#7D766D]' : 'text-[#3A3734] font-semibold'}">
+                          ${escapeHtml(item.text)}
+                        </span>
+                        ${hasSub ? `
+                          <span class="text-[10px] px-1.5 py-0.5 rounded-md font-medium shrink-0 tabular-nums ${
+                            item.done ? 'bg-[#E9EFEA] text-[#5E7867]' : 'bg-white border border-[#EAE6DF] text-[#8C7A6B]'
+                          }">
+                            包內 ${subDoneCount}/${item.subItems.length}
+                          </span>
+                        ` : ''}
+                      </label>
+
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="togglePrepExpand('${escapeAttr(item.id)}')"
+                          class="text-[11px] px-2 py-0.5 rounded-md border border-[#EAE6DF] bg-white text-[#7D766D] hover:text-[#3A3734] cursor-pointer flex items-center gap-1">
+                          <i class="fa-solid ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px] text-[#8C7A6B]"></i>
+                          <span>${isExpanded ? '收合' : '展開'}</span>
+                        </button>
+                        ${!locked ? `
+                          <button type="button" onclick="deletePrepItem('${escapeAttr(item.id)}')" title="刪除"
+                            class="text-[#7D766D] hover:text-[#9C4646] text-xs p-1 cursor-pointer">
+                            <i class="fa-solid fa-xmark"></i>
+                          </button>
+                        ` : ''}
+                      </div>
+                    </div>
+
+                    ${isExpanded ? `
+                      <div class="ml-4 pl-2.5 border-l-2 border-[#EAE6DF] space-y-1.5 pt-0.5">
+                        ${!locked ? `
+                          <div class="flex items-center justify-between text-[10px] text-[#7D766D]">
+                            <button type="button" onclick="openAddPrepSubItemModal('${escapeAttr(item.id)}')"
+                              class="text-[#5E7867] font-semibold hover:underline cursor-pointer">
+                              ＋ 加小項
+                            </button>
+                          </div>
+                        ` : ''}
+
+                        ${sortedSubs.length === 0 ? `
+                          <div class="text-[11px] text-[#7D766D] py-1">此收納包尚未填入固定小項${!locked ? '，點右上方「＋ 加小項」' : ''}。</div>
+                        ` : sortedSubs.map(sub => `
+                          <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-[#EAE6DF]">
+                            <label class="flex items-center gap-2 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'} text-xs">
+                              <input type="checkbox" ${sub.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="togglePrepSubItem('${escapeAttr(item.id)}', '${escapeAttr(sub.id)}')"`}
+                                class="w-3.5 h-3.5 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
+                              <span class="break-words ${sub.done ? 'line-through text-[#7D766D]' : 'text-[#3A3734]'}">${escapeHtml(sub.text)}</span>
+                            </label>
+                            ${!locked ? `
+                              <button type="button" onclick="deletePrepSubItem('${escapeAttr(item.id)}', '${escapeAttr(sub.id)}')"
+                                class="text-[#7D766D] hover:text-[#9C4646] text-[10px] p-0.5 cursor-pointer shrink-0">
+                                <i class="fa-solid fa-xmark"></i>
+                              </button>
+                            ` : ''}
+                          </div>
+                        `).join('')}
+                      </div>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
           </div>
-        </section>
+        </details>
       `;
     }
 
@@ -3995,13 +4427,15 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">航空公司</label>
-                <input type="text" id="flAirline" value="${escapeHtml(fl.airline || '')}" placeholder="中華航空"
+                <input type="text" id="flAirline" value="${escapeHtml(fl.airline || '')}"
+                  oninput="delete this.dataset.autoFilled" placeholder="中華航空"
                   class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
               </div>
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">班機代號 *</label>
-                <input type="text" id="flNo" required value="${escapeHtml(fl.flightNo || '')}" placeholder="CI102"
-                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
+                <input type="text" id="flNo" required value="${escapeHtml(fl.flightNo || '')}"
+                  oninput="handleFlightNoAutoFill(this)" placeholder="CI102"
+                  class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium uppercase">
               </div>
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">訂位代號 PNR</label>
@@ -4285,6 +4719,36 @@
 
       bindStartEndDateConstraints('rtOutDate', 'rtBackDate', trip);
     }
+
+    function handleFlightNoAutoFill(inputEl) {
+      if (!inputEl) return;
+      inputEl.value = inputEl.value.toUpperCase();
+
+      const airlineInput = document.getElementById('flAirline');
+      if (!airlineInput) return;
+
+      const currentAirline = airlineInput.value.trim();
+      const isAutoFilled = airlineInput.dataset.autoFilled === '1';
+      // 只有當航空公司欄位為空，或是由前一次自動帶入時，才自動更新（避免蓋掉手動修改的名稱）
+      if (currentAirline && !isAutoFilled) return;
+
+      const codeMatch = inputEl.value.trim().match(/^([A-Z0-9]{2})/);
+      if (!codeMatch) {
+        if (isAutoFilled) {
+          airlineInput.value = '';
+          delete airlineInput.dataset.autoFilled;
+        }
+        return;
+      }
+
+      const iata = codeMatch[1];
+      const hit = AIRLINE_CODE_CATALOG.find(item => item.keys.includes(iata));
+      if (hit) {
+        airlineInput.value = hit.zh;
+        airlineInput.dataset.autoFilled = '1';
+      }
+    }
+
 
     function saveFlight(e, flightId) {
       e.preventDefault();
@@ -4728,6 +5192,12 @@
       if (!Array.isArray(appState.hotelVault)) {
         appState.hotelVault = [];
       }
+      appState.hotelVault.forEach(v => {
+        if (typeof v.phone !== 'string') v.phone = '';
+        if (typeof v.englishName !== 'string') v.englishName = '';
+        if (typeof v.postalCode !== 'string') v.postalCode = '';
+        if (typeof v.street !== 'string') v.street = '';
+      });
       return appState.hotelVault;
     }
 
@@ -4984,7 +5454,6 @@
       return {
         rangeText: rangeParts.join(' ／ '),
         latestText: `最近：${latestParts.join(' · ')}`,
-        disclaimer: '實際房價會受平假日與季節波動影響，僅供參考'
       };
     }
 
@@ -5006,38 +5475,38 @@
 
       const listHtml = vault.length === 0
         ? `<div class="bg-white border border-[#EAE6DF] rounded-xl p-4 text-xs text-[#7D766D] text-center">尚無常用飯店。在「新增住宿飯店」時勾選「存入常用飯店」，即可自動累積。</div>`
-        : vault.map(v => `
-            <div class="bg-white border border-[#EAE6DF] rounded-xl p-3 text-xs space-y-1.5">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0 flex-1">
-                  <div class="font-semibold text-[#3A3734] truncate">${escapeHtml(v.name || '未命名飯店')}</div>
-                  <div class="text-[11px] text-[#7D766D] tabular-nums mt-0.5">
-                    入住 ${escapeHtml(v.defaultCheckInTime || '15:00')} ／ 退房 ${escapeHtml(v.defaultCheckOutTime || '11:00')}
+        : vault.map(v => {
+            const addrSplit = [v.postalCode ? `〒${v.postalCode}` : '', v.prefecture || '', v.city || '', v.street || ''].filter(Boolean).join(' ');
+            return `
+              <div class="bg-white border border-[#EAE6DF] rounded-xl p-3 text-xs space-y-1.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0 flex-1">
+                    <div class="font-semibold text-[#3A3734] truncate">${escapeHtml(v.name || '未命名飯店')}</div>
+                    <div class="text-[11px] text-[#7D766D] tabular-nums mt-0.5">
+                      入住 ${escapeHtml(v.defaultCheckInTime || '15:00')} ／ 退房 ${escapeHtml(v.defaultCheckOutTime || '11:00')}
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="openHotelVaultEditModal('${escapeAttr(v.id)}')"
+                      class="h-6 px-2 rounded-md border border-[#EAE6DF] bg-[#F7F6F2] hover:bg-[#EFECE6] text-[11px] text-[#3A3734] cursor-pointer">
+                      編輯
+                    </button>
+                    <button type="button" onclick="deleteHotelVaultItem('${escapeAttr(v.id)}')"
+                      class="h-6 px-2 rounded-md border border-[#F3D5D5] bg-white hover:bg-[#FDF4F4] text-[11px] text-[#9C4646] cursor-pointer">
+                      刪除
+                    </button>
                   </div>
                 </div>
-                <div class="flex items-center gap-1 shrink-0">
-                  <button type="button" onclick="openHotelVaultEditModal('${escapeAttr(v.id)}')"
-                    class="h-6 px-2 rounded-md border border-[#EAE6DF] bg-[#F7F6F2] hover:bg-[#EFECE6] text-[11px] text-[#3A3734] cursor-pointer">
-                    編輯
-                  </button>
-                  <button type="button" onclick="deleteHotelVaultItem('${escapeAttr(v.id)}')"
-                    class="h-6 px-2 rounded-md border border-[#F3D5D5] bg-white hover:bg-[#FDF4F4] text-[11px] text-[#9C4646] cursor-pointer">
-                    刪除
-                  </button>
-                </div>
+
+                ${renderHotelVaultPriceHintHtml(v.name)}
               </div>
-              ${v.address ? `<div class="text-[11px] text-[#7D766D] truncate">地址：${escapeHtml(v.address)}</div>` : ''}
-              ${v.mapUrl ? `<div class="text-[11px] text-[#5E7867] truncate">地圖：${escapeHtml(v.mapUrl)}</div>` : ''}
-              ${v.note ? `<div class="text-[11px] text-[#7D766D] whitespace-pre-line">備註：${escapeHtml(v.note)}</div>` : ''}
-              ${renderHotelVaultPriceHintHtml(v.name)}
-            </div>
-          `).join('');
+            `;
+          }).join('');
 
       openModal(`
         <div class="flex items-center justify-between pb-2 mb-3 border-b border-[#EAE6DF]">
           <div>
             <h3 class="text-sm font-semibold text-[#3A3734]">管理常用飯店</h3>
-            <p class="text-[11px] text-[#7D766D]">維護常住飯店的預設入退房時間、地圖與備註</p>
           </div>
           <button type="button" onclick="closeModal()" title="關閉視窗"
             class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] flex items-center justify-center cursor-pointer shrink-0">
@@ -5050,6 +5519,8 @@
         </div>
       `);
     }
+
+    
 
     function openHotelVaultEditModal(vaultId) {
       const vault = ensureHotelVault();
@@ -5065,31 +5536,81 @@
         </div>
 
         <form onsubmit="saveEditedHotelVaultItem(event, '${escapeAttr(v.id)}')" class="space-y-3 text-xs">
+          <!-- 1. 飯店名稱 -->
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">飯店名稱 *</label>
+            <label for="hvEditName" class="block font-medium text-[#7D766D] mb-1">飯店名稱 *</label>
             <input type="text" id="hvEditName" required value="${escapeHtml(v.name || '')}"
               class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium text-[#3A3734]">
           </div>
 
+          <!-- 1-2. 飯店英文名稱（VJW 專用） -->
+          <div>
+            <label for="hvEditEnglishName" class="block font-medium text-[#7D766D] mb-1">
+              飯店英文名稱 <span class="text-[10px] text-[#5E7867] font-normal">（Visit Japan Web 專用，自動轉大寫）</span>
+            </label>
+            <input type="text" id="hvEditEnglishName" value="${escapeHtml(v.englishName || '')}"
+              oninput="this.value = this.value.toUpperCase()"
+              placeholder="例如：MITSUI GARDEN HOTEL FUKUOKA GION"
+              class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium uppercase">
+          </div>
+
+          <!-- 2. 地址 ＋ 一鍵拆解 -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="hvEditAddr" class="font-medium text-[#7D766D]">地址（完整地址）</label>
+              <button type="button" onclick="autoParseHotelVaultEditAddress()"
+                class="text-[11px] font-medium text-[#5E7867] hover:underline cursor-pointer">
+                智慧拆解郵遞區號與番地
+              </button>
+            </div>
+            <input type="text" id="hvEditAddr" value="${escapeHtml(v.address || '')}"
+              class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3">
+          </div>
+
+          <!-- VJW 郵遞區號 ＋ 番地門牌（並排一列） -->
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="hvEditPostal" class="block font-medium text-[#7D766D] mb-1">郵遞區號</label>
+              <input type="text" id="hvEditPostal" inputmode="numeric" value="${escapeHtml(v.postalCode || '')}"
+                placeholder="例如：2200012"
+                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium tabular-nums">
+            </div>
+            <div>
+              <label for="hvEditStreet" class="block font-medium text-[#7D766D] mb-1">番地</label>
+              <input type="text" id="hvEditStreet" value="${escapeHtml(v.street || '')}"
+                oninput="this.value = this.value.toUpperCase()" placeholder="例如：3-3-3"
+                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium uppercase tabular-nums">
+            </div>
+          </div>
+
+          <!-- 飯店電話 -->
+          <div>
+            <label for="hvEditPhone" class="block font-medium text-[#7D766D] mb-1">飯店電話（日本國內聯絡電話）</label>
+            <input type="tel" id="hvEditPhone" value="${escapeHtml(v.phone || '')}" placeholder="例如：092-451-3131"
+              class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium tabular-nums">
+          </div>
+
+          <!-- Google Maps 連結 -->
+          <div>
+            <label for="hvEditMapUrl" class="block font-medium text-[#7D766D] mb-1">Google Maps 連結</label>
+            <input type="url" id="hvEditMapUrl" value="${escapeHtml(v.mapUrl || '')}" placeholder="https://maps.google.com/..."
+              class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3">
+          </div>
+
+          <!-- 預設入退房時間 -->
           <div class="grid grid-cols-2 gap-2">
             ${renderTimeInputHtml({ id: 'hvEditInTime', label: '預設入住時間', value: v.defaultCheckInTime || '15:00' })}
             ${renderTimeInputHtml({ id: 'hvEditOutTime', label: '預設退房時間', value: v.defaultCheckOutTime || '11:00' })}
           </div>
 
+          <!-- 相關網頁 URL -->
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">地址</label>
-            <input type="text" id="hvEditAddr" value="${escapeHtml(v.address || '')}"
+            <label for="hvEditWebUrl" class="block font-medium text-[#7D766D] mb-1">相關網頁 URL（飯店官網 / 訂房訂單頁）</label>
+            <input type="url" id="hvEditWebUrl" value="${escapeHtml(v.webUrl || '')}" placeholder="https://..."
               class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3">
           </div>
 
-          ${renderUrlInputsHtml({
-            webId: 'hvEditWebUrl',
-            webValue: v.webUrl || '',
-            webLabel: '相關網頁 URL',
-            mapId: 'hvEditMapUrl',
-            mapValue: v.mapUrl || ''
-          })}
-
+          <!-- 備註 -->
           ${renderNoteFieldHtml({
             id: 'hvEditNote',
             label: '備註',
@@ -5110,6 +5631,18 @@
       `);
     }
 
+    function autoParseHotelVaultEditAddress() {
+      const raw = document.getElementById('hvEditAddr')?.value || '';
+      if (!raw.trim()) {
+        showToast('請先輸入完整日本地址');
+        return;
+      }
+      const parsed = parseJapaneseAddressForVjw(raw);
+      if (parsed.postalCode) document.getElementById('hvEditPostal').value = parsed.postalCode;
+      if (parsed.streetNumber) document.getElementById('hvEditStreet').value = parsed.streetNumber;
+      showToast('已自動拆解郵遞區號與番地');
+    }
+
     function saveEditedHotelVaultItem(e, vaultId) {
       e.preventDefault();
       const vault = ensureHotelVault();
@@ -5119,15 +5652,20 @@
       const name = document.getElementById('hvEditName').value.trim();
       if (!name) return;
 
+      const englishName = (document.getElementById('hvEditEnglishName')?.value || '').trim().toUpperCase();
       const checkInTime = normalize24hTimeInput(document.getElementById('hvEditInTime').value, true) || '15:00';
       const checkOutTime = normalize24hTimeInput(document.getElementById('hvEditOutTime').value, true) || '11:00';
 
       vault[idx] = {
         ...vault[idx],
         name,
+        englishName,
         defaultCheckInTime: checkInTime,
         defaultCheckOutTime: checkOutTime,
         address: document.getElementById('hvEditAddr').value.trim(),
+        postalCode: (document.getElementById('hvEditPostal')?.value || '').trim().replace(/-/g, ''),
+        street: (document.getElementById('hvEditStreet')?.value || '').trim().toUpperCase(),
+        phone: (document.getElementById('hvEditPhone')?.value || '').trim(),
         webUrl: document.getElementById('hvEditWebUrl').value.trim(),
         mapUrl: document.getElementById('hvEditMapUrl').value.trim(),
         note: document.getElementById('hvEditNote').value.trim()
@@ -5137,6 +5675,7 @@
       openHotelVaultManagerModal();
       showToast('已更新常用飯店');
     }
+
 
     function deleteHotelVaultItem(vaultId) {
       const vault = ensureHotelVault();
@@ -5158,38 +5697,43 @@
 
     function applyHotelVaultPreset(vaultId) {
       const vault = ensureHotelVault();
-      const preset = vault.find(h => h.id === vaultId);
-      if (!preset) return;
-
-      const nameEl = document.getElementById('htName');
-      const inTimeEl = document.getElementById('htInTime');
-      const outTimeEl = document.getElementById('htOutTime');
-      const addrEl = document.getElementById('htAddr');
-      const webEl = document.getElementById('htWebUrl');
-      const mapEl = document.getElementById('htMap');
-      const noteEl = document.getElementById('htNote');
-
-      if (nameEl) nameEl.value = preset.name || '';
-      if (inTimeEl) inTimeEl.value = preset.defaultCheckInTime || '15:00';
-      if (outTimeEl) outTimeEl.value = preset.defaultCheckOutTime || '11:00';
-      if (addrEl) addrEl.value = preset.address || '';
-      if (webEl) webEl.value = preset.webUrl || '';
-      if (mapEl) mapEl.value = preset.mapUrl || '';
-      if (noteEl) noteEl.value = preset.note || '';
-
+      const v = vault.find(item => item.id === vaultId);
       const hintBox = document.getElementById('htVaultPriceHint');
-      if (hintBox) {
-        const hintHtml = renderHotelVaultPriceHintHtml(preset.name);
-        if (hintHtml) {
-          hintBox.classList.remove('hidden');
-          hintBox.innerHTML = hintHtml;
-        } else {
-          hintBox.classList.add('hidden');
-          hintBox.innerHTML = '';
-        }
+
+      if (!v) {
+        if (hintBox) hintBox.classList.add('hidden');
+        return;
       }
 
-      showToast(`已帶入常用飯店「${preset.name}」`);
+      if (document.getElementById('htName')) document.getElementById('htName').value = v.name || '';
+      if (document.getElementById('htEnglishName')) {
+        document.getElementById('htEnglishName').value = (v.englishName || '').toUpperCase();
+      }
+      if (document.getElementById('htInTime')) document.getElementById('htInTime').value = v.defaultCheckInTime || '15:00';
+      if (document.getElementById('htOutTime')) document.getElementById('htOutTime').value = v.defaultCheckOutTime || '11:00';
+      if (document.getElementById('htAddr')) document.getElementById('htAddr').value = v.address || '';
+      if (document.getElementById('htPostal')) document.getElementById('htPostal').value = v.postalCode || '';
+      if (document.getElementById('htStreet')) {
+        document.getElementById('htStreet').value = (v.street || '').toUpperCase();
+      }
+      if (document.getElementById('htPhone')) document.getElementById('htPhone').value = v.phone || '';
+      if (document.getElementById('htWebUrl')) document.getElementById('htWebUrl').value = v.webUrl || '';
+      if (document.getElementById('htMap')) document.getElementById('htMap').value = v.mapUrl || '';
+      if (document.getElementById('htNote')) document.getElementById('htNote').value = v.note || '';
+
+      if (hintBox) {
+        if (typeof renderHotelVaultPriceHintHtml === 'function') {
+          const hintHtml = renderHotelVaultPriceHintHtml(v.name);
+          if (hintHtml) {
+            hintBox.innerHTML = hintHtml;
+            hintBox.classList.remove('hidden');
+          } else {
+            hintBox.classList.add('hidden');
+          }
+        } else {
+          hintBox.classList.add('hidden');
+        }
+      }
     }
 
     function updateHotelPricePreview() {
@@ -5263,11 +5807,16 @@
         ? String(ht.fxRate)
         : '';
 
+      const inputBaseCls = 'block w-full min-w-0 max-w-full h-9 bg-white border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-3';
+
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">${ht ? '編輯住宿飯店' : '新增住宿飯店'}</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="text-[#7D766D] hover:text-[#3A3734] p-1 cursor-pointer">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
         </div>
+
         <form onsubmit="saveHotel(event, '${escapeAttr(hotelId || '')}')" class="space-y-3 text-xs">
           ${vault.length > 0 ? `
             <div class="bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl p-2.5 space-y-1.5">
@@ -5281,7 +5830,7 @@
                 </button>
               </div>
               <select id="htVaultSelect" onchange="applyHotelVaultPreset(this.value)"
-                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium text-[#3A3734]">
+                class="${inputBaseCls} font-medium text-[#3A3734]">
                 <option value="">— 選擇常用飯店帶入 —</option>
                 ${vault.map(v => `
                   <option value="${escapeAttr(v.id)}">
@@ -5293,45 +5842,128 @@
             </div>
           ` : ''}
 
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">飯店名稱 *</label>
-            <input type="text" id="htName" required value="${ht ? escapeHtml(ht.name) : ''}" placeholder="例如：東京汐留皇家花園酒店"
-              class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium">
-          </div>
-          <div class="grid grid-cols-2 gap-2">
+          <!-- 1. 飯店基本名稱與地址 -->
+          <div class="space-y-2.5">
             <div>
-              <label class="block font-medium text-[#7D766D] mb-1">入住日期 *</label>
+              <label for="htName" class="block text-[11px] font-medium text-[#7D766D] mb-1">飯店名稱 *</label>
+              <input type="text" id="htName" required value="${ht ? escapeHtml(ht.name) : ''}"
+                placeholder="例如：三井花園飯店福岡祇園"
+                class="${inputBaseCls} font-medium">
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="htAddr" class="text-[11px] font-medium text-[#7D766D]">完整地址</label>
+                <button type="button" onclick="autoParseHotelModalAddress()"
+                  class="text-[11px] font-medium text-[#5E7867] hover:underline cursor-pointer">
+                  智慧拆解郵遞區號與番地
+                </button>
+              </div>
+              <input type="text" id="htAddr" value="${ht ? escapeHtml(ht.address || '') : ''}"
+                placeholder="例如：〒812-0011 福岡県福岡市博多区博多駅前2-8-15"
+                class="${inputBaseCls}">
+            </div>
+          </div>
+
+          <!-- 2. Visit Japan Web 登錄專用資訊群組（與金額區塊同規格收納） -->
+          <div class="bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-[#5E7867]">
+                <i class="fa-solid fa-passport mr-1 text-[10px]"></i>Visit Japan Web 登錄資訊
+              </span>
+              <span class="text-[10px] text-[#7D766D]">自動同步至行前 VJW 卡片</span>
+            </div>
+
+            <div>
+              <label for="htEnglishName" class="block text-[11px] font-medium text-[#7D766D] mb-1">
+                飯店英文名稱 * <span class="text-[10px] font-normal">（自動轉全大寫）</span>
+              </label>
+              <input type="text" id="htEnglishName" required value="${ht ? escapeHtml(ht.englishName || '') : ''}"
+                oninput="this.value = this.value.toUpperCase()"
+                placeholder="例如：MITSUI GARDEN HOTEL FUKUOKA GION"
+                class="${inputBaseCls} font-medium uppercase">
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div class="min-w-0">
+                <label for="htPostal" class="block text-[11px] font-medium text-[#7D766D] mb-1">郵遞區號 *</label>
+                <input type="text" id="htPostal" inputmode="numeric" required value="${ht ? escapeHtml(ht.postalCode || '') : ''}"
+                  oninput="this.value = this.value.replace(/[-\\s]/g, '')"
+                  placeholder="例如：8120011"
+                  class="${inputBaseCls} font-medium tabular-nums">
+              </div>
+              <div class="min-w-0">
+                <label for="htStreet" class="block text-[11px] font-medium text-[#7D766D] mb-1">番地 *</label>
+                <input type="text" id="htStreet" required value="${ht ? escapeHtml(ht.street || '') : ''}"
+                  oninput="this.value = this.value.toUpperCase()"
+                  placeholder="例如：3 CHOME-19-7"
+                  class="${inputBaseCls} font-medium uppercase tabular-nums">
+              </div>
+            </div>
+
+            <div>
+              <label for="htPhone" class="block text-[11px] font-medium text-[#7D766D] mb-1">日本國內聯絡電話 *</label>
+              <input type="tel" id="htPhone" required value="${ht ? escapeHtml(ht.phone || '') : ''}"
+                placeholder="例如：092-451-3131"
+                class="${inputBaseCls} font-medium tabular-nums">
+            </div>
+          </div>
+
+          <!-- 3. 入住與退房日期時間 -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="min-w-0">
+              <label for="htInDate" class="block text-[11px] font-medium text-[#7D766D] mb-1">入住日期 *</label>
               <input type="date" id="htInDate" required ${getTripDateBoundsAttr(trip, defaultIn)} value="${escapeHtml(defaultIn)}"
                 onchange="updateHotelPricePreview()"
-                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5">
+                class="block w-full min-w-0 max-w-full h-9 bg-white border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-2.5">
             </div>
             ${renderTimeInputHtml({ id: 'htInTime', label: '入住時間', value: ht?.checkInTime || '15:00' })}
           </div>
+
           <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">退房日期 *</label>
+            <div class="min-w-0">
+              <label for="htOutDate" class="block text-[11px] font-medium text-[#7D766D] mb-1">退房日期 *</label>
               <input type="date" id="htOutDate" required ${getTripDateBoundsAttr(trip, defaultOut)} value="${escapeHtml(defaultOut)}"
                 onchange="updateHotelPricePreview()"
-                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5">
+                class="block w-full min-w-0 max-w-full h-9 bg-white border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-2.5">
             </div>
             ${renderTimeInputHtml({ id: 'htOutTime', label: '退房時間', value: ht?.checkOutTime || '11:00' })}
           </div>
 
+          <!-- 4. 訂房編號與房號 -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="min-w-0">
+              <label for="htCode" class="block text-[11px] font-medium text-[#7D766D] mb-1">訂房編號</label>
+              <input type="text" id="htCode" value="${ht ? escapeHtml(ht.bookingCode || '') : ''}"
+                placeholder="例如：AGO-55210"
+                class="${inputBaseCls} font-medium">
+            </div>
+            <div class="min-w-0">
+              <label for="htRoomNumber" class="block text-[11px] font-medium text-[#7D766D] mb-1">
+                <i class="fa-solid fa-key mr-1 text-[10px]"></i>房號（可現場再填）
+              </label>
+              <input type="text" id="htRoomNumber" value="${ht ? escapeHtml(ht.roomNumber || '') : ''}"
+                placeholder="例如：1205"
+                class="${inputBaseCls} font-medium">
+            </div>
+          </div>
+
+          <!-- 5. 金額（日幣／台幣雙金額與匯率試算） -->
           <div class="bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl p-3 space-y-2.5">
             <div class="grid grid-cols-2 gap-2">
-              <div>
+              <div class="min-w-0">
                 <label for="htJpyTotal" class="block text-[11px] font-medium text-[#7D766D] mb-1">日幣總金額 (JPY)</label>
                 <input type="number" inputmode="decimal" step="any" min="0" id="htJpyTotal"
                   value="${escapeHtml(initJpy)}" placeholder="例如 45000"
                   oninput="updateHotelPricePreview()"
-                  class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-semibold text-[#3A3734] tabular-nums">
+                  class="${inputBaseCls} font-semibold text-[#3A3734] tabular-nums">
               </div>
-              <div>
+              <div class="min-w-0">
                 <label for="htTwdTotal" class="block text-[11px] font-medium text-[#7D766D] mb-1">台幣總金額 (TWD)</label>
                 <input type="number" inputmode="decimal" step="any" min="0" id="htTwdTotal"
                   value="${escapeHtml(initTwd)}" placeholder="例如 9540"
                   oninput="updateHotelPricePreview()"
-                  class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-semibold text-[#3A3734] tabular-nums">
+                  class="${inputBaseCls} font-semibold text-[#3A3734] tabular-nums">
               </div>
             </div>
 
@@ -5342,31 +5974,30 @@
               <input type="number" inputmode="decimal" step="any" min="0" id="htFxRate"
                 value="${escapeHtml(initFx)}" placeholder="例如 0.212"
                 oninput="updateHotelPricePreview()"
-                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 text-[#3A3734] tabular-nums">
+                class="${inputBaseCls} text-[#3A3734] tabular-nums">
             </div>
 
             <div id="htPricePreviewBox" class="pt-2 border-t border-[#EAE6DF] text-[11px] text-[#7D766D]"></div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2">
+          <!-- 6. 連結與備註 -->
+          <div class="space-y-2.5">
             <div>
-              <label class="block font-medium text-[#7D766D] mb-1">訂房編號</label>
-              <input type="text" id="htCode" value="${ht ? escapeHtml(ht.bookingCode || '') : ''}" placeholder="例如：AGO-55210"
-                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium">
+              <label for="htMap" class="block text-[11px] font-medium text-[#7D766D] mb-1">Google Maps 連結</label>
+              <input type="url" id="htMap" value="${escapeHtml(ht?.mapUrl || '')}"
+                placeholder="https://maps.google.com/..."
+                class="${inputBaseCls}">
             </div>
+
             <div>
-              <label class="block font-medium text-[#7D766D] mb-1"><i class="fa-solid fa-key mr-1"></i>房號（可現場再填）</label>
-              <input type="text" id="htRoomNumber" value="${ht ? escapeHtml(ht.roomNumber || '') : ''}" placeholder="例如：1205"
-                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium">
+              <label for="htWebUrl" class="block text-[11px] font-medium text-[#7D766D] mb-1">相關網頁 URL（飯店官網 / 訂房訂單頁）</label>
+              <input type="url" id="htWebUrl" value="${escapeHtml(ht?.webUrl || '')}"
+                placeholder="https://..."
+                class="${inputBaseCls}">
             </div>
+
+            ${renderNoteFieldHtml({ id: 'htNote', label: '備註', value: ht?.note || '', placeholder: '可寄放行李、大浴場開放時間...' })}
           </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">地址</label>
-            <input type="text" id="htAddr" value="${ht ? escapeHtml(ht.address || '') : ''}" placeholder="飯店地址"
-              class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3">
-          </div>
-          ${renderUrlInputsHtml({ webId: 'htWebUrl', webValue: ht?.webUrl || '', webLabel: '相關網頁 URL（飯店官網 / 訂房訂單頁）', mapId: 'htMap', mapValue: ht?.mapUrl || '' })}
-          ${renderNoteFieldHtml({ id: 'htNote', label: '備註', value: ht?.note || '', placeholder: '可寄放行李、大浴場開放時間...' })}
 
           <label class="flex items-center gap-2 bg-[#EFECE6] p-2.5 rounded-xl cursor-pointer">
             <input type="checkbox" id="htSaveToVault" ${!ht ? 'checked' : ''} class="w-4 h-4 accent-[#5E7867] rounded">
@@ -5383,84 +6014,151 @@
       updateHotelPricePreview();
     }
 
+    function autoParseHotelModalAddress() {
+      const raw = document.getElementById('htAddr')?.value || '';
+      if (!raw.trim()) {
+        showToast('請先輸入完整日本地址');
+        return;
+      }
+      const parsed = parseJapaneseAddressForVjw(raw);
+      if (parsed.postalCode) document.getElementById('htPostal').value = parsed.postalCode;
+      if (parsed.streetNumber) document.getElementById('htStreet').value = parsed.streetNumber;
+      showToast('已自動拆解郵遞區號與番地');
+    }
+
+    function fillHotelFromVault(vaultId) {
+      const v = ensureHotelVault().find(item => item.id === vaultId);
+      if (!v) return;
+      document.getElementById('htNameInput').value = v.name || '';
+      document.getElementById('htInTimeInput').value = v.defaultCheckInTime || '15:00';
+      document.getElementById('htOutTimeInput').value = v.defaultCheckOutTime || '11:00';
+      document.getElementById('htAddrInput').value = v.address || '';
+      if (document.getElementById('htPhoneInput')) document.getElementById('htPhoneInput').value = v.phone || '';
+      if (document.getElementById('htPostalInput')) document.getElementById('htPostalInput').value = v.postalCode || '';
+      if (document.getElementById('htPrefInput')) document.getElementById('htPrefInput').value = v.prefecture || '';
+      if (document.getElementById('htCityInput')) document.getElementById('htCityInput').value = v.city || '';
+      if (document.getElementById('htStreetInput')) document.getElementById('htStreetInput').value = v.street || '';
+      if (v.postalCode || v.prefecture || v.city || v.street) {
+        const detailsEl = document.getElementById('htVjwSplitDetails');
+        if (detailsEl) detailsEl.open = true;
+      }
+      document.getElementById('htWebUrlInput').value = v.webUrl || '';
+      document.getElementById('htMapUrlInput').value = v.mapUrl || '';
+      document.getElementById('htNoteInput').value = v.note || '';
+    }
+
     function saveHotel(e, hotelId) {
       e.preventDefault();
-      if (!lockSubmitButton(e)) return;
-
       const trip = getActiveTrip();
-      if (!guardTripUnlocked(trip)) {
-        unlockSubmitButton(e);
-        return;
-      }
+      if (!guardTripUnlocked(trip)) return;
 
-      const inDate = document.getElementById('htInDate').value;
-      const outDate = document.getElementById('htOutDate').value;
-      if (inDate && outDate && outDate < inDate) {
-        showToast('退房日期不可早於入住日期');
-        unlockSubmitButton(e);
-        return;
-      }
-
-      const checkInTime = normalize24hTimeInput(document.getElementById('htInTime').value, true) || '15:00';
-      const checkOutTime = normalize24hTimeInput(document.getElementById('htOutTime').value, true) || '11:00';
       const name = document.getElementById('htName').value.trim();
-      const address = document.getElementById('htAddr').value.trim();
-      const webUrl = document.getElementById('htWebUrl').value.trim();
-      const mapUrl = document.getElementById('htMap').value.trim();
-      const note = document.getElementById('htNote').value.trim();
+      const englishName = (document.getElementById('htEnglishName')?.value || '').trim().toUpperCase();
+      const checkInDate = document.getElementById('htInDate').value;
+      const checkInTime = normalize24hTimeInput(document.getElementById('htInTime').value, true) || '15:00';
+      const checkOutDate = document.getElementById('htOutDate').value;
+      const checkOutTime = normalize24hTimeInput(document.getElementById('htOutTime').value, true) || '11:00';
 
-      const rawJpy = document.getElementById('htJpyTotal')?.value?.trim() || '';
-      const rawTwd = document.getElementById('htTwdTotal')?.value?.trim() || '';
-      const rawFx = document.getElementById('htFxRate')?.value?.trim() || '';
+      const jpyRaw = document.getElementById('htJpyTotal')?.value ?? '';
+      const twdRaw = document.getElementById('htTwdTotal')?.value ?? '';
+      const fxRaw = document.getElementById('htFxRate')?.value ?? '';
+      const jpyNum = parseFloat(jpyRaw);
+      const twdNum = parseFloat(twdRaw);
+      const fxNum = parseFloat(fxRaw);
 
-      const jpyTotal = rawJpy !== '' && !Number.isNaN(Number(rawJpy)) && Number(rawJpy) > 0 ? Number(rawJpy) : '';
-      const twdTotal = rawTwd !== '' && !Number.isNaN(Number(rawTwd)) && Number(rawTwd) > 0 ? Number(rawTwd) : '';
-      let fxRate = rawFx !== '' && !Number.isNaN(Number(rawFx)) && Number(rawFx) > 0 ? Number(rawFx) : '';
-
-      if (jpyTotal !== '' && twdTotal !== '') {
-        fxRate = Number((twdTotal / jpyTotal).toFixed(4));
+      let resolvedFx = Number.isFinite(fxNum) && fxNum > 0 ? fxNum : null;
+      if (!resolvedFx && Number.isFinite(jpyNum) && jpyNum > 0 && Number.isFinite(twdNum) && twdNum > 0) {
+        resolvedFx = Number((twdNum / jpyNum).toFixed(5));
       }
 
-      const currency = jpyTotal !== '' ? 'JPY' : 'TWD';
-      const totalAmount = jpyTotal !== '' ? jpyTotal : twdTotal;
+      const currency = (Number.isFinite(jpyNum) && jpyNum > 0)
+        ? 'JPY'
+        : ((Number.isFinite(twdNum) && twdNum > 0) ? 'TWD' : 'JPY');
+      const totalAmount = currency === 'JPY'
+        ? (Number.isFinite(jpyNum) && jpyNum > 0 ? jpyNum : '')
+        : (Number.isFinite(twdNum) && twdNum > 0 ? twdNum : '');
 
-      const payload = {
-        id: hotelId || ('ht_' + Date.now()),
+      const bookingCode = document.getElementById('htCode')?.value.trim() || '';
+      const roomNumber = document.getElementById('htRoomNumber')?.value.trim() || '';
+      const address = document.getElementById('htAddr')?.value.trim() || '';
+      const postalCode = (document.getElementById('htPostal')?.value || '').trim().replace(/-/g, '');
+      const street = (document.getElementById('htStreet')?.value || '').trim().toUpperCase();
+      const phone = document.getElementById('htPhone')?.value.trim() || '';
+      const webUrl = document.getElementById('htWebUrl')?.value.trim() || '';
+      const mapUrl = document.getElementById('htMap')?.value.trim() || '';
+      const note = document.getElementById('htNote')?.value.trim() || '';
+
+      const hotelPayload = {
         name,
-        checkInDate: inDate,
+        englishName,
+        checkInDate,
         checkInTime,
-        checkOutDate: outDate,
+        checkOutDate,
         checkOutTime,
-        jpyTotal,
-        twdTotal,
+        jpyTotal: Number.isFinite(jpyNum) && jpyNum > 0 ? jpyNum : '',
+        twdTotal: Number.isFinite(twdNum) && twdNum > 0 ? twdNum : '',
+        fxRate: resolvedFx || '',
         currency,
         totalAmount,
-        fxRate,
-        bookingCode: document.getElementById('htCode').value.trim(),
-        roomNumber: (document.getElementById('htRoomNumber')?.value || '').trim(),
+        bookingCode,
+        roomNumber,
         address,
+        postalCode,
+        street,
+        phone,
         webUrl,
         mapUrl,
         note
       };
 
-      if (document.getElementById('htSaveToVault')?.checked) {
-        upsertHotelToVault({ name, checkInTime, checkOutTime, address, webUrl, mapUrl, note });
-      }
-
       if (hotelId) {
-        const idx = trip.hotels.findIndex(h => h.id === hotelId);
-        if (idx !== -1) trip.hotels[idx] = payload;
+        const idx = (trip.hotels || []).findIndex(h => h.id === hotelId);
+        if (idx !== -1) {
+          trip.hotels[idx] = { ...trip.hotels[idx], ...hotelPayload };
+        }
       } else {
-        trip.hotels.push(payload);
+        if (!Array.isArray(trip.hotels)) trip.hotels = [];
+        trip.hotels.push({ id: `ht_${Date.now()}`, ...hotelPayload });
       }
 
-      syncAllBookingsToDays(trip);
+      // 若勾選存入常用飯店，同步更新常用飯店庫
+      const saveToVault = document.getElementById('htSaveToVault')?.checked;
+      if (saveToVault && name) {
+        const vault = ensureHotelVault();
+        const vIdx = vault.findIndex(v => String(v.name || '').trim().toLowerCase() === name.toLowerCase());
+        const vaultData = {
+          name,
+          englishName,
+          defaultCheckInTime: checkInTime,
+          defaultCheckOutTime: checkOutTime,
+          address,
+          postalCode,
+          street,
+          phone,
+          webUrl,
+          mapUrl,
+          note
+        };
+        if (vIdx !== -1) {
+          vault[vIdx] = { ...vault[vIdx], ...vaultData };
+        } else {
+          vault.push({ id: `hv_${Date.now()}`, ...vaultData });
+        }
+      }
+
+      // 同步入住／退房時間軸事件（兼容專案內現有時間軸同步函式）
+      if (typeof syncHotelTimelineEvents === 'function') {
+        syncHotelTimelineEvents(trip);
+      } else if (typeof syncHotelsToTimeline === 'function') {
+        syncHotelsToTimeline(trip);
+      }
+
       saveState();
       closeModal();
       renderMainContent(true);
-      showToast('已儲存住宿並同步入住／退房時間軸');
+      showToast('已儲存住宿飯店並同步至 VJW');
     }
+
 
     function deleteHotel(hotelId) {
       const trip = getActiveTrip();
