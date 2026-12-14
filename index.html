@@ -3981,10 +3981,12 @@
             <div class="space-y-1.5">
               ${quickItems.map(item => `
                 <div class="flex items-center justify-between gap-2 bg-white/90 hover:bg-white transition-colors px-2.5 py-1.5 rounded-lg border border-[#EFE3C2]">
-                  <label class="flex items-center gap-2 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'} text-xs">
-                    <input type="checkbox" ${locked ? 'disabled' : `onchange="toggleQuickShopNote('${escapeAttr(item.id)}')"`}
-                      class="w-3.5 h-3.5 accent-[#B57C2E] rounded shrink-0 disabled:opacity-60">
-                    <span class="font-medium text-[#3A3734] truncate">${escapeHtml(item.name)}</span>
+                  <label class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-[#EAE6DF] text-xs cursor-pointer">
+                    <span class="flex items-center gap-2 min-w-0">
+                      <input type="checkbox" onchange="toggleQuickShopNote('${escapeAttr(item.id)}'); closeModal();" class="w-3.5 h-3.5 accent-[#B57C2E] rounded shrink-0">
+                      <span class="font-medium text-[#3A3734] truncate">${escapeHtml(item.name)}</span>
+                    </span>
+                    ${item.note ? `<span class="text-[10px] text-[#7D766D] shrink-0">${escapeHtml(item.note)}</span>` : ''}
                   </label>
                   ${item.note ? `<span class="text-[10px] text-[#7D766D] truncate max-w-[110px]">${escapeHtml(item.note)}</span>` : ''}
                 </div>
@@ -5968,7 +5970,7 @@
 
     function togglePostTripTaxExpand() {
       postTripTaxExpanded = !postTripTaxExpanded;
-      if (typeof renderApp === 'function') renderApp();
+      if (typeof renderMainContent === 'function') renderMainContent(true);
     }
 
     function getTaxMethodPriority(methodName) {
@@ -6029,8 +6031,9 @@
       const trimmed = String(val ?? '').trim();
       settlements[groupKey] = trimmed === '' ? '' : Math.max(0, Number(trimmed) || 0);
       if (typeof saveState === 'function') saveState();
-      if (typeof renderApp === 'function') renderApp();
+      if (typeof renderMainContent === 'function') renderMainContent(true);
     }
+
 
     function openTaxCompanyManagerModal() {
       const trip = getActiveTrip();
@@ -6940,7 +6943,7 @@
       });
       saveState();
       renderMainContent(true);
-      showToast(added > 0 ? `已轉存 ${added} 項至購物靈感` : '未買項目皆已在靈感庫中');
+      showToast(added > 0 ? `已轉存 ${added} 項至購物靈感` : '未買項目皆已在購物靈感中');
     }
 
     function duplicateTripAsTemplate() {
@@ -6949,7 +6952,6 @@
       copy.id = 'trip_' + Date.now();
       copy.name = `${trip.name}（複製）`;
       copy.isLocked = false;
-      copy.postTripSummary = '';
       copy.postTripSummary = '';
       copy.taxRefunds = [];
       copy.taxSettlements = {};
@@ -6982,7 +6984,6 @@
       renderApp();
       showToast('已複製為新旅程範本（預設已解鎖）');
     }
-
 
     // =========================================================================
     // 10. Modal Engine & CRUD Actions
@@ -7191,7 +7192,7 @@
           <h3 class="text-sm font-semibold text-[#3A3734]">編輯旅程基本資料</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="saveEditedTrip(event, '${trip.id}')" class="space-y-3 text-xs">
+        <form onsubmit="saveEditedTrip(event, '${escapeAttr(trip.id)}')" class="space-y-3 text-xs">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">旅程名稱 *</label>
             <input type="text" id="editTripName" required value="${escapeHtml(trip.name)}"
@@ -7211,7 +7212,7 @@
           </div>
           <p class="text-[11px] text-[#7D766D]">調整日期區間時，既有相同日期的行程、預訂與天氣筆記會自動保留。</p>
           <div class="flex gap-2">
-            <button type="button" onclick="deleteTripById('${trip.id}')"
+            <button type="button" onclick="deleteTripById('${escapeAttr(trip.id)}')"
               class="muji-btn bg-white border border-[#E8C5C5] text-[#9C4646] px-3 py-2.5 font-medium text-xs">
               刪除旅程
             </button>
@@ -7404,7 +7405,7 @@
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">轉入正式預訂：${escapeHtml(pb.name)}</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="confirmConvertPendingBooking(event, '${pb.id}')" class="space-y-3 text-xs">
+        <form onsubmit="confirmConvertPendingBooking(event, '${escapeAttr(pendingId)}')" class="space-y-3 text-xs">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">轉入正式預訂分類</label>
             <select id="convPbTargetType" onchange="toggleConvertPendingFields(this.value)"
@@ -7786,7 +7787,7 @@
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">在「${escapeHtml(item.text)}」新增內部小項</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="savePrepSubItems(event, '${prepId}')" class="space-y-3 text-xs">
+        <form onsubmit="savePrepSubItems(event, '${escapeAttr(prepId)}')" class="space-y-3 text-xs">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">小項名稱（可一次多筆，用「、」或換行分隔）*</label>
             <textarea id="prepSubItemsInput" rows="3" required placeholder="例如：充電頭、手機充電線、行動電源充電線"
@@ -8703,7 +8704,7 @@
       if (attachedMessage) {
         showToast(`已加入清單${attachedMessage}`);
       } else {
-        showToast(saveVault ? '已加入清單並同步至購物靈感庫' : '已加入本趟購物清單');
+        showToast(saveVault ? '已加入清單並同步至購物靈感' : '已加入本趟購物清單');
       }
     }
 
@@ -8726,10 +8727,10 @@
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">排入行程：${escapeHtml(item.name)}</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="confirmAssignShopToEvent(event, '${shopId}')" class="space-y-3 text-xs">
+        <form onsubmit="confirmAssignShopToEvent(event, '${escapeAttr(shopId)}')" class="space-y-3 text-xs">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">第 1 步：選擇日期 *</label>
-            <select id="assignShopDaySelect" onchange="refreshAssignShopEventsForDay(this.value, '${escapeHtml(item.eventId || '')}')"
+            <select id="assignShopDaySelect" onchange="refreshAssignShopEventsForDay(this.value, '${escapeAttr(item.eventId || '')}')"
               class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-semibold text-[#3A3734]">
               ${days.map((d, dIdx) => `
                 <option value="${dIdx}" ${dIdx === defaultDayIdx ? 'selected' : ''}>
@@ -9072,7 +9073,7 @@
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">轉入行程：${escapeHtml(stripLeadingVisualIcons(cand.name))}</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="confirmTransferCandidate(event, '${candId}', '${mode}')" class="space-y-3 text-xs">
+        <form onsubmit="confirmTransferCandidate(event, '${escapeAttr(candId)}', '${escapeAttr(mode)}')" class="space-y-3 text-xs">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">選擇目標日期 *</label>
             <select id="trDayIdx" class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-semibold text-[#3A3734]">
@@ -9243,38 +9244,44 @@
       }
     }
 
-    async function pullDataFromGoogleSheet() {
+    function pullDataFromGoogleSheet() {
       const url = saveCloudWebhookFromInput();
       if (!validateAppsScriptWebhookUrl(url)) return;
-      if (!confirm('確定要用雲端資料覆蓋目前本機的所有資料嗎？')) return;
 
-      showToast('正在從 Google Sheets 讀取...');
-      try {
-        const sep = url.includes('?') ? '&' : '?';
-        const res = await fetch(`${url}${sep}action=loadBackup&t=${Date.now()}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const remoteState = data?.state || data;
-        if (remoteState && Array.isArray(remoteState.trips) && remoteState.trips.length > 0) {
-          remoteState.trips.forEach(t => {
-            normalizeTrip(t);
-            syncAllBookingsToDays(t);
-          });
-          appState = remoteState;
-          if (!appState.cloudSettings) appState.cloudSettings = { webhookUrl: url, lastSyncedAt: '' };
-          appState.cloudSettings.webhookUrl = url;
-          appState.cloudSettings.lastSyncedAt = new Date().toLocaleString('zh-TW', { hour12: false });
-          applyAutoDateDetection(appState);
-          saveState();
-          closeModal();
-          renderApp();
-          showToast('已從 Google Sheets 還原最新資料');
-        } else {
-          showToast('雲端尚未有有效備份資料');
+      openConfirmModal({
+        title: '從 Google Sheets 還原',
+        message: '確定要用雲端備份資料覆蓋目前本機的所有資料嗎？\n若本機有尚未上傳的最新修改，建議先點「上傳到雲端」或匯出 JSON 備份。',
+        confirmText: '確認還原覆蓋',
+        onConfirm: async () => {
+          showToast('正在從 Google Sheets 讀取...');
+          try {
+            const sep = url.includes('?') ? '&' : '?';
+            const res = await fetch(`${url}${sep}action=loadBackup&t=${Date.now()}`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            const remoteState = data?.state || data;
+            if (remoteState && Array.isArray(remoteState.trips) && remoteState.trips.length > 0) {
+              remoteState.trips.forEach(t => {
+                normalizeTrip(t);
+                syncAllBookingsToDays(t);
+              });
+              appState = remoteState;
+              if (!appState.cloudSettings) appState.cloudSettings = { webhookUrl: url, lastSyncedAt: '' };
+              appState.cloudSettings.webhookUrl = url;
+              appState.cloudSettings.lastSyncedAt = new Date().toLocaleString('zh-TW', { hour12: false });
+              applyAutoDateDetection(appState);
+              saveState();
+              closeModal();
+              renderApp();
+              showToast('已從 Google Sheets 還原最新資料');
+            } else {
+              showToast('雲端尚未有有效備份資料');
+            }
+          } catch (err) {
+            showToast('讀取失敗，請確認 Apps Script 部署權限設為「所有人」');
+          }
         }
-      } catch (err) {
-        showToast('讀取失敗，請確認 Apps Script 部署權限設為「所有人」');
-      }
+      });
     }
 
     function openSyncModal() {
