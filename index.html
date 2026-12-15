@@ -164,6 +164,19 @@
       border-top: 2px solid var(--muji-sage) !important;
     }
 
+    .fa-solid,
+    .fas {
+      font-family: "Font Awesome 6 Free" !important;
+      font-weight: 900 !important;
+    }
+
+    .fa-regular,
+    .far {
+      font-family: "Font Awesome 6 Free" !important;
+      font-weight: 400 !important;
+    }
+
+    
     /* =========================================================================
        UI/UX 統一設計規範 (Design Tokens & Unified Components)
        ========================================================================= */
@@ -1362,7 +1375,7 @@
             class="flex flex-col items-center py-1.5 px-1 rounded-xl transition-all cursor-pointer ${
               ovTab === 'candidates' ? 'bg-[#EFECE6] text-[#5E7867] font-semibold' : 'text-[#7D766D]'
             }">
-            <i class="fa-solid fa-map-pin text-sm mb-0.5"></i>
+            <i class="fa-solid fa-bookmark text-sm mb-0.5"></i>
             <span class="text-[11px] font-medium truncate max-w-full">踩點靈感庫${candVaultCount > 0 ? ` (${candVaultCount})` : ''}</span>
           </button>
           <button type="button" onclick="switchOverviewTab('ideas')"
@@ -1662,58 +1675,305 @@
     // =========================================================================
     // BLOCK 5. 旅程總覽首頁、旅程建立／編輯與日常購物靈感庫
     // =========================================================================
-    
-    // =========================================================================
-    // 日本地區／商圈自動解析與歸戶（支援 Google Maps 網址、座標與單詞自動補齊城市）
-    // =========================================================================
+
+    // 支援中文、日文、英文羅馬拼音（優先比對具體商圈/區名，統一輸出繁體「城市 · 區域」）
     const JP_AREA_HIERARCHY = [
-      { city: '東京', subs: ['澀谷', '渋谷', '新宿', '銀座', '上野', '淺草', '浅草', '原宿', '表參道', '表参道', '青山', '代官山', '中目黑', '中目黒', '惠比壽', '恵比寿', '六本木', '東京車站', '丸之內', '丸の内', '日本橋', '秋葉原', '池袋', '吉祥寺', '下北澤', '下北沢', '自由之丘', '自由が丘', '品川', '台場', '豐洲', '豊洲', '築地', '押上', '晴空塔', '蔵前', '清澄白河', '神樂坂', '麻布', '赤坂', '有樂町', '有楽町', '新橋', '目黑', '目黒', '世田谷', '港区', '港區', '中央区', '中央區', '千代田区', '千代田區', '台東区', '台東區', '墨田区', '墨田區', '江東区', '江東區', '豊島区', '豐島區'] },
-      { city: '神奈川', subs: ['橫濱', '横浜', '港未來', 'みなとみらい', '中華街', '鎌倉', '江之島', '江の島', '箱根', '川崎', '藤澤', '藤沢', '小田原'] },
-      { city: '千葉', subs: ['千葉', '舞濱', '舞浜', '迪士尼', '成田', '幕張', '船橋', '柏'] },
-      { city: '埼玉', subs: ['埼玉', 'さいたま', '川越', '大宮', '所澤', '秩父'] },
-      { city: '宮城・仙台', subs: ['仙台', '宮城', '松島', '塩竈', '蔵王', '秋保'] },
-      { city: '大阪', subs: ['大阪', '梅田', '難波', '心齋橋', '心斎橋', '道頓堀', '天王寺', '阿倍野', '新世界', '環球影城', 'USJ', '中之島', '北濱', '北浜', '堀江', '鶴橋', '臨空城', '北区', '中央区'] },
-      { city: '京都', subs: ['京都', '河原町', '四條', '四条', '祇園', '嵐山', '清水寺', '京都車站', '烏丸', '二條', '二条', '伏見', '宇治'] },
-      { city: '兵庫・神戶', subs: ['神戶', '神戸', '三宮', '元町', '北野', '有馬溫泉', '有馬温泉', '姬路', '姫路', '兵庫'] },
-      { city: '奈良', subs: ['奈良', '近鐵奈良', '生駒', '吉野'] },
-      { city: '福岡', subs: ['福岡', '博多', '天神', '中洲', '藥院', '薬院', '大名', '太宰府', '糸島', '門司港', '小倉', '北九州'] },
-      { city: '熊本', subs: ['熊本', '阿蘇', '黑川溫泉', '黒川温泉', '天草'] },
-      { city: '大分', subs: ['由布院', '湯布院', '別府', '大分', '日田'] },
-      { city: '鹿兒島', subs: ['鹿兒島', '鹿児島', '指宿', '霧島', '屋久島'] },
-      { city: '北海道', subs: ['札幌', '小樽', '函館', '旭川', '富良野', '美瑛', '登別', '洞爺湖', '新千歲', '新千歳', '北海道'] },
-      { city: '愛知・名古屋', subs: ['名古屋', '榮', '栄', '愛知', '犬山', '常滑'] },
-      { city: '沖繩', subs: ['沖繩', '沖縄', '那霸', '那覇', '國際通', '国際通り', '美國村', '北谷', '恩納', '名護', '石垣島', '宮古島'] }
+      {
+        city: '東京',
+        cityAliases: ['東京', 'tokyo'],
+        subs: [
+          { label: '澀谷', keys: ['澀谷', '渋谷', 'shibuya'] },
+          { label: '原宿', keys: ['原宿', 'harajuku', 'jingumae', '神宮前'] },
+          { label: '表參道', keys: ['表參道', '表参道', 'omotesando'] },
+          { label: '青山', keys: ['青山', 'aoyama'] },
+          { label: '新宿', keys: ['新宿', 'shinjuku', 'kabukicho', '歌舞伎町'] },
+          { label: '銀座', keys: ['銀座', 'ginza'] },
+          { label: '上野', keys: ['上野', 'ueno'] },
+          { label: '淺草', keys: ['淺草', '浅草', 'asakusa'] },
+          { label: '代官山', keys: ['代官山', 'daikanyama'] },
+          { label: '中目黑', keys: ['中目黑', '中目黒', 'nakameguro'] },
+          { label: '惠比壽', keys: ['惠比壽', '恵比寿', 'ebisu'] },
+          { label: '六本木', keys: ['六本木', 'roppongi'] },
+          { label: '東京車站', keys: ['東京車站', 'tokyo station'] },
+          { label: '丸之內', keys: ['丸之內', '丸の内', 'marunouchi'] },
+          { label: '日本橋', keys: ['日本橋', 'nihonbashi', 'nihombashi'] },
+          { label: '秋葉原', keys: ['秋葉原', 'akihabara'] },
+          { label: '池袋', keys: ['池袋', 'ikebukuro'] },
+          { label: '吉祥寺', keys: ['吉祥寺', 'kichijoji'] },
+          { label: '下北澤', keys: ['下北澤', '下北沢', 'shimokitazawa'] },
+          { label: '自由之丘', keys: ['自由之丘', '自由が丘', 'jiyugaoka'] },
+          { label: '品川', keys: ['品川', 'shinagawa'] },
+          { label: '台場', keys: ['台場', 'odaiba'] },
+          { label: '豐洲', keys: ['豐洲', '豊洲', 'toyosu'] },
+          { label: '築地', keys: ['築地', 'tsukiji'] },
+          { label: '押上', keys: ['押上', '晴空塔', 'oshiage', 'skytree'] },
+          { label: '藏前', keys: ['藏前', '蔵前', 'kuramae'] },
+          { label: '清澄白河', keys: ['清澄白河', 'kiyosumi'] },
+          { label: '神樂坂', keys: ['神樂坂', '神楽坂', 'kagurazaka'] },
+          { label: '麻布', keys: ['麻布', 'azabu'] },
+          { label: '赤坂', keys: ['赤坂', 'akasaka'] },
+          { label: '有樂町', keys: ['有樂町', '有楽町', 'yurakucho'] },
+          { label: '新橋', keys: ['新橋', 'shimbashi', 'shinbashi'] },
+          { label: '目黑區', keys: ['目黑', '目黒', 'meguro'] },
+          { label: '世田谷區', keys: ['世田谷', 'setagaya'] },
+          { label: '港區', keys: ['港区', '港區', 'minato'] },
+          { label: '中央區', keys: ['中央区', '中央區', 'chuo'] },
+          { label: '千代田區', keys: ['千代田区', '千代田區', 'chiyoda'] },
+          { label: '台東區', keys: ['台東区', '台東區', 'taito'] },
+          { label: '墨田區', keys: ['墨田区', '墨田區', 'sumida'] },
+          { label: '江東區', keys: ['江東区', '江東區', 'koto'] },
+          { label: '豐島區', keys: ['豊島区', '豐島區', 'toshima'] }
+        ]
+      },
+      {
+        city: '神奈川',
+        cityAliases: ['神奈川', 'kanagawa'],
+        subs: [
+          { label: '橫濱', keys: ['橫濱', '横浜', 'yokohama'] },
+          { label: '港未來', keys: ['港未來', 'みなとみらい', 'minatomirai'] },
+          { label: '中華街', keys: ['中華街', 'chinatown'] },
+          { label: '鎌倉', keys: ['鎌倉', 'kamakura'] },
+          { label: '江之島', keys: ['江之島', '江の島', 'enoshima'] },
+          { label: '箱根', keys: ['箱根', 'hakone'] },
+          { label: '川崎', keys: ['川崎', 'kawasaki'] },
+          { label: '藤澤', keys: ['藤澤', '藤沢', 'fujisawa'] },
+          { label: '小田原', keys: ['小田原', 'odawara'] }
+        ]
+      },
+      {
+        city: '千葉',
+        cityAliases: ['千葉', 'chiba'],
+        subs: [
+          { label: '舞濱', keys: ['舞濱', '舞浜', 'maihama', '迪士尼', 'disney'] },
+          { label: '成田', keys: ['成田', 'narita'] },
+          { label: '幕張', keys: ['幕張', 'makuhari'] },
+          { label: '船橋', keys: ['船橋', 'funabashi'] }
+        ]
+      },
+      {
+        city: '埼玉',
+        cityAliases: ['埼玉', 'saitama'],
+        subs: [
+          { label: '川越', keys: ['川越', 'kawagoe'] },
+          { label: '大宮', keys: ['大宮', 'omiya'] },
+          { label: '所澤', keys: ['所澤', 'tokorozawa'] }
+        ]
+      },
+      {
+        city: '宮城・仙台',
+        cityAliases: ['宮城', 'miyagi'],
+        subs: [
+          { label: '仙台', keys: ['仙台', 'sendai'] },
+          { label: '松島', keys: ['松島', 'matsushima'] },
+          { label: '秋保', keys: ['秋保', 'akiu'] }
+        ]
+      },
+      {
+        city: '大阪',
+        cityAliases: ['大阪', 'osaka'],
+        subs: [
+          { label: '梅田', keys: ['梅田', 'umeda'] },
+          { label: '難波', keys: ['難波', 'namba'] },
+          { label: '心齋橋', keys: ['心齋橋', '心斎橋', 'shinsaibashi'] },
+          { label: '道頓堀', keys: ['道頓堀', 'dotonbori'] },
+          { label: '天王寺', keys: ['天王寺', 'tennoji', '阿倍野', 'abeno'] },
+          { label: '環球影城', keys: ['環球影城', 'usj', 'universal studios'] },
+          { label: '中之島', keys: ['中之島', 'nakanoshima'] },
+          { label: '北濱', keys: ['北濱', '北浜', 'kitahama'] },
+          { label: '堀江', keys: ['堀江', 'horie'] },
+          { label: '臨空城', keys: ['臨空城', 'rinku'] }
+        ]
+      },
+      {
+        city: '京都',
+        cityAliases: ['京都', 'kyoto'],
+        subs: [
+          { label: '河原町', keys: ['河原町', 'kawaramachi'] },
+          { label: '四條', keys: ['四條', '四条', 'shijo'] },
+          { label: '祇園', keys: ['祇園', 'gion'] },
+          { label: '嵐山', keys: ['嵐山', 'arashiyama'] },
+          { label: '清水寺', keys: ['清水寺', 'kiyomizu'] },
+          { label: '烏丸', keys: ['烏丸', 'karasuma'] },
+          { label: '伏見', keys: ['伏見', 'fushimi'] },
+          { label: '宇治', keys: ['宇治', 'uji'] }
+        ]
+      },
+      {
+        city: '兵庫・神戶',
+        cityAliases: ['兵庫', 'hyogo'],
+        subs: [
+          { label: '神戶', keys: ['神戶', '神戸', 'kobe'] },
+          { label: '三宮', keys: ['三宮', 'sannomiya'] },
+          { label: '元町', keys: ['元町', 'motomachi'] },
+          { label: '有馬溫泉', keys: ['有馬溫泉', '有馬温泉', 'arima'] },
+          { label: '姬路', keys: ['姬路', '姫路', 'himeji'] }
+        ]
+      },
+      {
+        city: '奈良',
+        cityAliases: ['奈良', 'nara'],
+        subs: [
+          { label: '奈良公園', keys: ['奈良公園', 'nara park'] },
+          { label: '吉野', keys: ['吉野', 'yoshino'] }
+        ]
+      },
+      {
+        city: '福岡',
+        cityAliases: ['福岡', 'fukuoka'],
+        subs: [
+          { label: '博多', keys: ['博多', 'hakata'] },
+          { label: '天神', keys: ['天神', 'tenjin'] },
+          { label: '中洲', keys: ['中洲', 'nakasu'] },
+          { label: '藥院', keys: ['藥院', '薬院', 'yakuin'] },
+          { label: '大名', keys: ['大名', 'daimyo'] },
+          { label: '太宰府', keys: ['太宰府', 'dazaifu'] },
+          { label: '糸島', keys: ['糸島', 'itoshima'] },
+          { label: '門司港', keys: ['門司港', 'mojiko'] },
+          { label: '小倉', keys: ['小倉', 'kokura', '北九州', 'kitakyushu'] }
+        ]
+      },
+      {
+        city: '熊本',
+        cityAliases: ['熊本', 'kumamoto'],
+        subs: [
+          { label: '阿蘇', keys: ['阿蘇', 'aso'] },
+          { label: '黑川溫泉', keys: ['黑川溫泉', '黒川温泉', 'kurokawa'] },
+          { label: '天草', keys: ['天草', 'amakusa'] }
+        ]
+      },
+      {
+        city: '大分',
+        cityAliases: ['大分', 'oita'],
+        subs: [
+          { label: '由布院', keys: ['由布院', '湯布院', 'yufuin'] },
+          { label: '別府', keys: ['別府', 'beppu'] },
+          { label: '日田', keys: ['日田', 'hita'] }
+        ]
+      },
+      {
+        city: '鹿兒島',
+        cityAliases: ['鹿兒島', '鹿児島', 'kagoshima'],
+        subs: [
+          { label: '指宿', keys: ['指宿', 'ibusuki'] },
+          { label: '霧島', keys: ['霧島', 'kirishima'] },
+          { label: '屋久島', keys: ['屋久島', 'yakushima'] }
+        ]
+      },
+      {
+        city: '北海道',
+        cityAliases: ['北海道', 'hokkaido'],
+        subs: [
+          { label: '札幌', keys: ['札幌', 'sapporo'] },
+          { label: '小樽', keys: ['小樽', 'otaru'] },
+          { label: '函館', keys: ['函館', 'hakodate'] },
+          { label: '旭川', keys: ['旭川', 'asahikawa'] },
+          { label: '富良野', keys: ['富良野', 'furano'] },
+          { label: '美瑛', keys: ['美瑛', 'biei'] },
+          { label: '登別', keys: ['登別', 'noboribetsu'] },
+          { label: '洞爺湖', keys: ['洞爺湖', 'toyako'] },
+          { label: '新千歲', keys: ['新千歲', '新千歳', 'chitose'] }
+        ]
+      },
+      {
+        city: '愛知・名古屋',
+        cityAliases: ['愛知', 'aichi'],
+        subs: [
+          { label: '名古屋', keys: ['名古屋', 'nagoya'] },
+          { label: '榮', keys: ['榮', '栄', 'sakae'] },
+          { label: '犬山', keys: ['犬山', 'inuyama'] },
+          { label: '常滑', keys: ['常滑', 'tokoname'] }
+        ]
+      },
+      {
+        city: '沖繩',
+        cityAliases: ['沖繩', '沖縄', 'okinawa'],
+        subs: [
+          { label: '那霸', keys: ['那霸', '那覇', 'naha'] },
+          { label: '國際通', keys: ['國際通', '国際通り', 'kokusai'] },
+          { label: '美國村', keys: ['美國村', '北谷', 'chatan'] },
+          { label: '恩納', keys: ['恩納', 'onna'] },
+          { label: '名護', keys: ['名護', 'nago'] },
+          { label: '石垣島', keys: ['石垣島', 'ishigaki'] },
+          { label: '宮古島', keys: ['宮古島', 'miyako'] }
+        ]
+      }
     ];
 
-    const JP_COORD_BOUNDS = [
-      { city: '東京', minLat: 35.53, maxLat: 35.82, minLng: 139.55, maxLng: 139.92 },
-      { city: '神奈川', minLat: 35.12, maxLat: 35.53, minLng: 139.00, maxLng: 139.75 },
-      { city: '千葉', minLat: 35.30, maxLat: 35.85, minLng: 139.92, maxLng: 140.45 },
-      { city: '宮城・仙台', minLat: 38.10, maxLat: 38.45, minLng: 140.70, maxLng: 141.15 },
-      { city: '大阪', minLat: 34.55, maxLat: 34.82, minLng: 135.38, maxLng: 135.65 },
-      { city: '京都', minLat: 34.88, maxLat: 35.12, minLng: 135.65, maxLng: 135.85 },
-      { city: '兵庫・神戶', minLat: 34.62, maxLat: 34.80, minLng: 135.05, maxLng: 135.35 },
-      { city: '福岡', minLat: 33.48, maxLat: 33.70, minLng: 130.25, maxLng: 130.55 },
-      { city: '熊本', minLat: 32.70, maxLat: 33.00, minLng: 130.60, maxLng: 131.15 },
-      { city: '大分', minLat: 33.15, maxLat: 33.35, minLng: 131.30, maxLng: 131.60 },
-      { city: '北海道', minLat: 41.70, maxLat: 43.90, minLng: 140.60, maxLng: 142.60 },
-      { city: '愛知・名古屋', minLat: 35.05, maxLat: 35.28, minLng: 136.80, maxLng: 137.05 },
-      { city: '沖繩', minLat: 26.05, maxLat: 26.85, minLng: 127.60, maxLng: 128.30 }
+    // 郵遞區號前 3 碼兜底對照（當英文或冷門地名未命中字典時自動推斷）
+    const JP_POSTAL_PREFIX_MAP = [
+      { prefix: '150', area: '東京 · 澀谷' },
+      { prefix: '151', area: '東京 · 澀谷' },
+      { prefix: '160', area: '東京 · 新宿' },
+      { prefix: '104', area: '東京 · 銀座' },
+      { prefix: '100', area: '東京 · 丸之內' },
+      { prefix: '110', area: '東京 · 上野' },
+      { prefix: '111', area: '東京 · 淺草' },
+      { prefix: '106', area: '東京 · 六本木' },
+      { prefix: '107', area: '東京 · 青山' },
+      { prefix: '101', area: '東京 · 秋葉原' },
+      { prefix: '170', area: '東京 · 池袋' },
+      { prefix: '171', area: '東京 · 池袋' },
+      { prefix: '180', area: '東京 · 吉祥寺' },
+      { prefix: '155', area: '東京 · 下北澤' },
+      { prefix: '152', area: '東京 · 自由之丘' },
+      { prefix: '108', area: '東京 · 品川' },
+      { prefix: '135', area: '東京 · 豐洲' },
+      { prefix: '131', area: '東京 · 押上' },
+      { prefix: '220', area: '神奈川 · 橫濱' },
+      { prefix: '231', area: '神奈川 · 橫濱' },
+      { prefix: '248', area: '神奈川 · 鎌倉' },
+      { prefix: '250', area: '神奈川 · 箱根' },
+      { prefix: '279', area: '千葉 · 舞濱' },
+      { prefix: '980', area: '宮城・仙台 · 仙台' },
+      { prefix: '530', area: '大阪 · 梅田' },
+      { prefix: '542', area: '大阪 · 心齋橋' },
+      { prefix: '556', area: '大阪 · 難波' },
+      { prefix: '600', area: '京都' },
+      { prefix: '604', area: '京都 · 河原町' },
+      { prefix: '605', area: '京都 · 祇園' },
+      { prefix: '650', area: '兵庫・神戶 · 神戶' },
+      { prefix: '810', area: '福岡 · 天神' },
+      { prefix: '812', area: '福岡 · 博多' },
+      { prefix: '860', area: '熊本' },
+      { prefix: '879', area: '大分 · 由布院' },
+      { prefix: '874', area: '大分 · 別府' },
+      { prefix: '060', area: '北海道 · 札幌' },
+      { prefix: '047', area: '北海道 · 小樽' },
+      { prefix: '040', area: '北海道 · 函館' },
+      { prefix: '460', area: '愛知・名古屋 · 名古屋' },
+      { prefix: '900', area: '沖繩 · 那霸' }
     ];
 
     function formatNormalizedJapanLocation(rawText) {
       const text = String(rawText || '').trim();
       if (!text) return '';
+      if (text.includes('·')) return text;
 
+      const lower = text.toLowerCase();
+
+      // 1. 優先比對具體商圈／區名（例如 Tokyo, Shibuya, Jingumae 會先命中澀谷 → 東京 · 澀谷）
       for (const group of JP_AREA_HIERARCHY) {
-        if (text === group.city) return group.city;
-        const hitSub = group.subs.find(sub => text.includes(sub));
+        const hitSub = group.subs.find(sub =>
+          sub.keys.some(k => lower.includes(k.toLowerCase()))
+        );
         if (hitSub) {
-          if (text.includes('·')) return text;
-          const cleanSub = hitSub.replace(/区$/, '區');
-          return cleanSub === group.city ? group.city : `${group.city} · ${cleanSub}`;
+          return hitSub.label === group.city ? group.city : `${group.city} · ${hitSub.label}`;
         }
       }
+
+      // 2. 若有日本郵遞區號（如 〒150-0001），用前 3 碼精準反推區域
+      const postalMatch = text.match(/〒?\s*(\d{3})-\d{4}/);
+      if (postalMatch) {
+        const hitPostal = JP_POSTAL_PREFIX_MAP.find(p => p.prefix === postalMatch[1]);
+        if (hitPostal) return hitPostal.area;
+      }
+
+      // 3. 若無具體商圈，再比對大城市名稱（如僅輸入 Tokyo 或 東京都...）
+      for (const group of JP_AREA_HIERARCHY) {
+        const hitCity = group.cityAliases.some(alias => lower.includes(alias.toLowerCase()));
+        if (hitCity) return group.city;
+      }
+
       return text;
     }
 
@@ -1732,20 +1992,8 @@
         placeName = placeMatch[1].replace(/\+/g, ' ').trim();
       }
 
-      let detectedArea = formatNormalizedJapanLocation(decoded);
-      if (detectedArea === decoded) detectedArea = '';
-
-      if (!detectedArea) {
-        const coordMatch = decoded.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
-        if (coordMatch) {
-          const lat = parseFloat(coordMatch[1]);
-          const lng = parseFloat(coordMatch[2]);
-          const hitCoord = JP_COORD_BOUNDS.find(b =>
-            lat >= b.minLat && lat <= b.maxLat && lng >= b.minLng && lng <= b.maxLng
-          );
-          if (hitCoord) detectedArea = hitCoord.city;
-        }
-      }
+      const normalized = formatNormalizedJapanLocation(decoded);
+      const detectedArea = normalized !== decoded ? normalized : '';
 
       return { placeName, detectedArea };
     }
@@ -1763,6 +2011,15 @@
       }
     }
 
+    function handleQuickCandLocationInput(rawVal) {
+      const locEl = document.getElementById('ovCandLoc');
+      if (!locEl) return;
+      const formatted = formatNormalizedJapanLocation(rawVal);
+      if (formatted && formatted !== String(rawVal || '').trim() && formatted.includes('·')) {
+        locEl.value = formatted;
+      }
+    }
+
     function extractCityGroupFromLocation(rawLoc) {
       const formatted = formatNormalizedJapanLocation(rawLoc);
       if (!formatted) return '未標記區域';
@@ -1772,16 +2029,8 @@
     let overviewCandidateCityFilter = 'all';
     let overviewCandidateCatFilter = 'all';
 
-    function renderOverviewHome(container) {
-      const ovTab = appState.overviewTab || 'all';
-      const todayStr = getLocalTodayStr();
-      const sortedTrips = getTripsSortedByDate();
-      const ideas = appState.masterShoppingVault || [];
-      if (!Array.isArray(appState.candidateVault)) appState.candidateVault = [];
-      const candVault = appState.candidateVault;
-      const hotelVaultCount = ensureHotelVault().length;
-
-      const renderTripsSection = () => `
+    function renderOverviewTripsSection(sortedTrips, todayStr, hotelVaultCount) {
+      return `
         <section class="space-y-2.5">
           <div class="flex items-center justify-between gap-2 px-0.5">
             <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5">
@@ -1884,183 +2133,177 @@
           }).join('')}
         </section>
       `;
+    }
 
-      const renderCandidatesSection = () => {
-        const cats = ['all', '美食', '購物', '行程', '住宿', '交通', '備用', '連帶群組'];
+    function renderOverviewCandidatesSection() {
+      if (!Array.isArray(appState.candidateVault)) appState.candidateVault = [];
+      const candVault = appState.candidateVault;
+      const cats = ['all', '美食', '購物', '行程', '住宿', '交通', '備用', '連帶群組'];
 
-        const cityCounts = new Map();
-        candVault.forEach(c => {
-          const city = extractCityGroupFromLocation(c.location);
-          cityCounts.set(city, (cityCounts.get(city) || 0) + 1);
-        });
-        const availableCities = Array.from(cityCounts.keys());
+      const cityCounts = new Map();
+      candVault.forEach(c => {
+        const city = extractCityGroupFromLocation(c.location);
+        cityCounts.set(city, (cityCounts.get(city) || 0) + 1);
+      });
+      const availableCities = Array.from(cityCounts.keys());
 
-        const filtered = candVault.filter(c => {
-          if (overviewCandidateCityFilter !== 'all') {
-            if (extractCityGroupFromLocation(c.location) !== overviewCandidateCityFilter) return false;
-          }
-          if (overviewCandidateCatFilter !== 'all') {
-            const isBundle = Boolean(c.isBundle) || (c.category || '') === '連帶群組' || (Array.isArray(c.bundleEvents) && c.bundleEvents.length > 0);
-            if (overviewCandidateCatFilter === '連帶群組') return isBundle;
-            if ((c.category || '備用') !== overviewCandidateCatFilter) return false;
-          }
-          return true;
-        });
+      const filtered = candVault.filter(c => {
+        if (overviewCandidateCityFilter !== 'all') {
+          if (extractCityGroupFromLocation(c.location) !== overviewCandidateCityFilter) return false;
+        }
+        if (overviewCandidateCatFilter !== 'all') {
+          const isBundle = Boolean(c.isBundle) || (c.category || '') === '連帶群組' || (Array.isArray(c.bundleEvents) && c.bundleEvents.length > 0);
+          if (overviewCandidateCatFilter === '連帶群組') return isBundle;
+          if ((c.category || '備用') !== overviewCandidateCatFilter) return false;
+        }
+        return true;
+      });
 
-        return `
-          <section class="space-y-2.5">
-            <div class="flex items-center justify-between gap-2 px-0.5">
-              <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5">
-                <i class="fa-solid fa-map-pin text-[#8C7A6B] text-xs"></i>
-                <span>踩點靈感庫 (${candVault.length})</span>
-              </h2>
-              <button type="button" onclick="openCandidateModal('vault')"
-                class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-lg border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] hover:border-[#8C7A6B] text-[#3A3734] text-[11px] font-medium leading-none cursor-pointer transition-colors shrink-0">
-                <i class="fa-solid fa-sliders text-[10px] text-[#8C7A6B]"></i>
-                <span>完整新增</span>
+      return `
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2 px-0.5">
+            <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5">
+              <i class="fa-solid fa-bookmark text-[#8C7A6B] text-xs"></i>
+              <span>踩點靈感庫 (${candVault.length})</span>
+            </h2>
+            <button type="button" onclick="openCandidateModal('vault')"
+              class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-lg border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] hover:border-[#8C7A6B] text-[#3A3734] text-[11px] font-medium leading-none cursor-pointer transition-colors shrink-0">
+              <i class="fa-solid fa-sliders text-[10px] text-[#8C7A6B]"></i>
+              <span>完整新增</span>
+            </button>
+          </div>
+
+          <!-- 隨手快速記錄表單：貼上地址或寫區域，自動歸戶城市 -->
+          <form onsubmit="addOverviewCandidateQuick(event)" class="muji-card p-3 space-y-2 text-xs">
+            <div class="flex gap-1.5">
+              <select id="ovCandCat"
+                class="h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-2 font-medium text-[#3A3734] shrink-0">
+                <option value="美食">美食</option>
+                <option value="行程" selected>行程</option>
+                <option value="購物">購物</option>
+                <option value="住宿">住宿</option>
+                <option value="交通">交通</option>
+                <option value="備用">備用</option>
+              </select>
+              <input type="text" id="ovCandName" required placeholder="店名或景點名稱 *"
+                class="flex-1 min-w-0 h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-3 font-medium">
+              <button type="submit" class="muji-btn h-9 bg-[#8C7A6B] text-white px-3.5 text-xs font-medium shrink-0">
+                加入
               </button>
             </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="ovCandLoc" onchange="handleQuickCandLocationInput(this.value)"
+                placeholder="貼地址或寫區域（如 澀谷、橫濱）"
+                class="h-8 bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl px-2.5 text-[11px]">
+              <input type="text" id="ovCandNote" placeholder="備註／必點或地圖連結"
+                class="h-8 bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl px-2.5 text-[11px]">
+            </div>
+          </form>
 
-            <!-- 貼上 Google Maps 連結自動辨識店名與區域 -->
-            <form onsubmit="addOverviewCandidateQuick(event)" class="muji-card p-3 space-y-2 text-xs">
-              <div class="flex gap-1.5">
-                <input type="url" id="ovCandMapUrl" oninput="handleQuickCandMapUrlInput(this.value)"
-                  placeholder="貼上 Google Maps 連結（自動帶出區域與店名）"
-                  class="flex-1 min-w-0 h-8 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#5E7867] focus:outline-none rounded-xl px-2.5 text-[11px]">
-                <button type="button" onclick="pasteClipboardToInput('ovCandMapUrl')"
-                  class="h-8 px-2.5 rounded-xl border border-[#EAE6DF] bg-white hover:bg-[#EFECE6] text-[#5E7867] text-[11px] font-medium shrink-0 cursor-pointer inline-flex items-center gap-1">
-                  <i class="fa-regular fa-paste text-[10px]"></i>貼上
-                </button>
-              </div>
-
-              <div class="flex gap-1.5">
-                <select id="ovCandCat"
-                  class="h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-2 font-medium text-[#3A3734] shrink-0">
-                  <option value="美食">美食</option>
-                  <option value="行程" selected>行程</option>
-                  <option value="購物">購物</option>
-                  <option value="住宿">住宿</option>
-                  <option value="交通">交通</option>
-                  <option value="備用">備用</option>
-                </select>
-                <input type="text" id="ovCandName" required placeholder="店名或景點名稱 *"
-                  class="flex-1 min-w-0 h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-3 font-medium">
-                <button type="submit" class="muji-btn h-9 bg-[#8C7A6B] text-white px-3.5 text-xs font-medium shrink-0">
-                  加入
-                </button>
-              </div>
-
-              <div class="grid grid-cols-2 gap-2">
-                <input type="text" id="ovCandLoc" placeholder="區域（如 澀谷、橫濱，自動歸戶城市）"
-                  class="h-8 bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl px-2.5 text-[11px]">
-                <input type="text" id="ovCandNote" placeholder="備註／必點或想去的理由"
-                  class="h-8 bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl px-2.5 text-[11px]">
-              </div>
-            </form>
-
-            <!-- 第一排：城市／區域篩選（排行程時直接按城市撈出所有新踩點） -->
-            ${availableCities.length > 0 ? `
-              <div class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-                <button type="button" onclick="overviewCandidateCityFilter='all'; renderMainContent(true);"
-                  class="shrink-0 px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
-                    overviewCandidateCityFilter === 'all' ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
-                  }">全部地區 (${candVault.length})</button>
-                ${availableCities.map(city => `
-                  <button type="button" data-city="${escapeHtml(city)}" onclick="overviewCandidateCityFilter=this.dataset.city; renderMainContent(true);"
-                    class="shrink-0 px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
-                      overviewCandidateCityFilter === city ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
-                    }">${escapeHtml(city)} (${cityCounts.get(city)})</button>
-                `).join('')}
-              </div>
-            ` : ''}
-
-            <!-- 第二排：分類篩選 -->
+          <!-- 第一排：城市篩選（排行程時直接按城市撈出所有新踩點） -->
+          ${availableCities.length > 0 ? `
             <div class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-              ${cats.map(cat => `
-                <button type="button" onclick="overviewCandidateCatFilter='${escapeAttr(cat)}'; renderMainContent(true);"
+              <button type="button" onclick="overviewCandidateCityFilter='all'; renderMainContent(true);"
+                class="shrink-0 px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
+                  overviewCandidateCityFilter === 'all' ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
+                }">全部地區 (${candVault.length})</button>
+              ${availableCities.map(city => `
+                <button type="button" data-city="${escapeHtml(city)}" onclick="overviewCandidateCityFilter=this.dataset.city; renderMainContent(true);"
                   class="shrink-0 px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
-                    overviewCandidateCatFilter === cat ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
-                  }">${cat === 'all' ? '全部分類' : cat}</button>
+                    overviewCandidateCityFilter === city ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
+                  }">${escapeHtml(city)} (${cityCounts.get(city)})</button>
               `).join('')}
             </div>
+          ` : ''}
 
-            ${filtered.length === 0 ? `
-              <div class="muji-card p-6 text-center text-xs text-[#7D766D]">
-                ${candVault.length === 0 ? '踩點靈感庫目前還沒有項目，貼上 Google Maps 連結即可自動辨識區域並加入。' : '此篩選條件下尚無踩點項目。'}
-              </div>
-            ` : filtered.map(c => {
-              const bundleList = Array.isArray(c.bundleEvents)
-                ? c.bundleEvents
-                : (Array.isArray(c.groupItems) ? c.groupItems : []);
-              const isGroupBundle = Boolean(c.isBundle) || (c.category || '') === '連帶群組' || bundleList.length > 0;
-              const safeWebUrl = sanitizeUrl(c.webUrl);
-              const safeMapUrl = sanitizeUrl(c.mapUrl);
-              const displayLoc = formatNormalizedJapanLocation(c.location);
+          <!-- 第二排：分類篩選 -->
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+            ${cats.map(cat => `
+              <button type="button" onclick="overviewCandidateCatFilter='${escapeAttr(cat)}'; renderMainContent(true);"
+                class="shrink-0 px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
+                  overviewCandidateCatFilter === cat ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
+                }">${cat === 'all' ? '全部分類' : cat}</button>
+            `).join('')}
+          </div>
 
-              return `
-                <div class="muji-card p-3.5 space-y-2">
-                  <div class="flex items-start justify-between gap-2">
-                    <div class="min-w-0 flex-1 space-y-1">
-                      <div class="flex items-center gap-1.5 flex-wrap">
-                        ${isGroupBundle ? `
-                          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#E9EFEA] text-[#5E7867] border border-[#5E7867]/20">
-                            連帶群組${bundleList.length > 0 ? ` · ${bundleList.length} 項` : ''}
-                          </span>
-                        ` : ''}
-                        ${displayLoc ? `
-                          <span class="text-[11px] font-medium text-[#5E7867] bg-[#F4F7F5] border border-[#5E7867]/25 px-2 py-0.5 rounded-md">
-                            ${escapeHtml(displayLoc)}
-                          </span>
-                        ` : ''}
-                      </div>
-                      <h3 class="text-sm font-semibold text-[#3A3734] leading-snug">
-                        ${renderEventTitleWithCategoryIcon(c.name, c.category)}
-                      </h3>
-                    </div>
+          ${filtered.length === 0 ? `
+            <div class="muji-card p-6 text-center text-xs text-[#7D766D]">
+              ${candVault.length === 0 ? '踩點靈感庫目前還沒有項目，從上方輸入框隨時記下想去的地方。' : '此篩選條件下尚無踩點項目。'}
+            </div>
+          ` : filtered.map(c => {
+            const bundleList = Array.isArray(c.bundleEvents)
+              ? c.bundleEvents
+              : (Array.isArray(c.groupItems) ? c.groupItems : []);
+            const isGroupBundle = Boolean(c.isBundle) || (c.category || '') === '連帶群組' || bundleList.length > 0;
+            const safeWebUrl = sanitizeUrl(c.webUrl);
+            const safeMapUrl = sanitizeUrl(c.mapUrl);
+            const displayLoc = formatNormalizedJapanLocation(c.location);
 
-                    <div class="flex items-center gap-0.5 shrink-0">
-                      ${safeWebUrl ? `
-                        <a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer" title="開啟相關網頁"
-                          class="w-7 h-7 rounded-lg text-[#8C7A6B] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs transition-colors">
-                          <i class="fa-solid fa-globe"></i>
-                        </a>
+            return `
+              <div class="muji-card p-3.5 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      ${isGroupBundle ? `
+                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#E9EFEA] text-[#5E7867] border border-[#5E7867]/20">
+                          連帶群組${bundleList.length > 0 ? ` · ${bundleList.length} 項` : ''}
+                        </span>
                       ` : ''}
-                      ${safeMapUrl ? `
-                        <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖"
-                          class="w-7 h-7 rounded-lg text-[#5E7867] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs transition-colors">
-                          <i class="fa fa-location-arrow"></i>
-                        </a>
+                      ${displayLoc ? `
+                        <span class="text-[11px] font-medium text-[#5E7867] bg-[#F4F7F5] border border-[#5E7867]/25 px-2 py-0.5 rounded-md">
+                          ${escapeHtml(displayLoc)}
+                        </span>
                       ` : ''}
-                      <button type="button" onclick="openCandidateModal('vault', '${escapeAttr(c.id)}')" title="編輯"
-                        class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs cursor-pointer transition-colors">
-                        <i class="fa-solid fa-pen"></i>
-                      </button>
-                      <button type="button" onclick="deleteCandidate('vault', '${escapeAttr(c.id)}'); renderBottomNav();" title="刪除"
-                        class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center justify-center text-xs cursor-pointer transition-colors">
-                        <i class="fa-solid fa-trash-can"></i>
-                      </button>
                     </div>
+                    <h3 class="text-sm font-semibold text-[#3A3734] leading-snug">
+                      ${renderEventTitleWithCategoryIcon(c.name, c.category)}
+                    </h3>
                   </div>
 
-                  ${c.hours ? `<div class="text-[11px] text-[#7D766D]">營業時間：${escapeHtml(c.hours)}</div>` : ''}
-                  ${c.note ? `<p class="text-xs text-[#7D766D] leading-relaxed whitespace-pre-line">${escapeHtml(c.note)}</p>` : ''}
-
-                  ${appState.trips.length > 0 ? `
-                    <div class="pt-1.5 border-t border-[#EAE6DF] flex justify-end">
-                      <button type="button" onclick="openAssignVaultCandidateToTripModal('${escapeAttr(c.id)}')"
-                        class="bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer transition-colors">
-                        帶入指定旅程
-                      </button>
-                    </div>
-                  ` : ''}
+                  <div class="flex items-center gap-0.5 shrink-0">
+                    ${safeWebUrl ? `
+                      <a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer" title="開啟相關網頁"
+                        class="w-7 h-7 rounded-lg text-[#8C7A6B] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs transition-colors">
+                        <i class="fa-solid fa-globe"></i>
+                      </a>
+                    ` : ''}
+                    ${safeMapUrl ? `
+                      <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖"
+                        class="w-7 h-7 rounded-lg text-[#5E7867] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs transition-colors">
+                        <i class="fa-solid fa-location-arrow"></i>
+                      </a>
+                    ` : ''}
+                    <button type="button" onclick="openCandidateModal('vault', '${escapeAttr(c.id)}')" title="編輯"
+                      class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs cursor-pointer transition-colors">
+                      <i class="fa-solid fa-pen"></i>
+                    </button>
+                    <button type="button" onclick="deleteCandidate('vault', '${escapeAttr(c.id)}'); renderBottomNav();" title="刪除"
+                      class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center justify-center text-xs cursor-pointer transition-colors">
+                      <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                  </div>
                 </div>
-              `;
-            }).join('')}
-          </section>
-        `;
-      };
 
-      const renderIdeasSection = () => `
+                ${c.hours ? `<div class="text-[11px] text-[#7D766D]">營業時間：${escapeHtml(c.hours)}</div>` : ''}
+                ${c.note ? `<p class="text-xs text-[#7D766D] leading-relaxed whitespace-pre-line">${escapeHtml(c.note)}</p>` : ''}
+
+                ${appState.trips.length > 0 ? `
+                  <div class="pt-1.5 border-t border-[#EAE6DF] flex justify-end">
+                    <button type="button" onclick="openAssignVaultCandidateToTripModal('${escapeAttr(c.id)}')"
+                      class="bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer transition-colors">
+                      帶入指定旅程
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </section>
+      `;
+    }
+
+    function renderOverviewIdeasSection(ideas) {
+      return `
         <section class="space-y-2.5">
           <div class="flex items-center justify-between px-0.5">
             <div>
@@ -2124,27 +2367,36 @@
           `).join('')}
         </section>
       `;
+    }
+
+    function renderOverviewHome(container) {
+      const ovTab = appState.overviewTab || 'all';
+      const todayStr = getLocalTodayStr();
+      const sortedTrips = getTripsSortedByDate();
+      const ideas = appState.masterShoppingVault || [];
+      const hotelVaultCount = ensureHotelVault().length;
 
       if (ovTab === 'candidates') {
-        container.innerHTML = renderCandidatesSection();
+        container.innerHTML = renderOverviewCandidatesSection();
       } else if (ovTab === 'ideas') {
-        container.innerHTML = renderIdeasSection();
+        container.innerHTML = renderOverviewIdeasSection(ideas);
       } else {
-        container.innerHTML = renderTripsSection();
+        container.innerHTML = renderOverviewTripsSection(sortedTrips, todayStr, hotelVaultCount);
       }
     }
 
     function addOverviewCandidateQuick(e) {
       e.preventDefault();
-      const mapUrl = (document.getElementById('ovCandMapUrl')?.value || '').trim();
       const category = document.getElementById('ovCandCat')?.value || '行程';
       const name = stripLeadingVisualIcons((document.getElementById('ovCandName')?.value || '').trim());
       const rawLoc = (document.getElementById('ovCandLoc')?.value || '').trim();
-      const note = (document.getElementById('ovCandNote')?.value || '').trim();
+      const rawNote = (document.getElementById('ovCandNote')?.value || '').trim();
       if (!name) return;
 
-      const parsedFromUrl = mapUrl ? parseGoogleMapsUrlForCandidate(mapUrl) : { detectedArea: '' };
-      const location = formatNormalizedJapanLocation(rawLoc || parsedFromUrl.detectedArea || '');
+      const location = formatNormalizedJapanLocation(rawLoc);
+      const isMapUrl = /^https?:\/\/(maps\.app\.goo\.gl|(www\.)?google\.com\/maps)/i.test(rawNote);
+      const mapUrl = isMapUrl ? rawNote : '';
+      const note = isMapUrl ? '' : rawNote;
 
       if (!Array.isArray(appState.candidateVault)) appState.candidateVault = [];
       appState.candidateVault.unshift({
@@ -2163,7 +2415,7 @@
       renderMainContent(true);
       showToast(location ? `已新增「${name}」（歸類：${location}）` : `已新增「${name}」`);
     }
-   
+
     function openAssignVaultCandidateToTripModal(candId) {
       const cand = (appState.candidateVault || []).find(c => c.id === candId);
       const availableTrips = getTripsSortedByDate().filter(t => !isTripCompleted(t) && !isTripLocked(t));
@@ -3435,7 +3687,7 @@
                 <span class="text-xs font-bold text-[#3A3734] tabular-nums">建議 ¥${recommendedJpy.toLocaleString()}</span>
               </div>
               <div class="text-[11px] text-[#7D766D] leading-relaxed">
-                ¥15,000 × ${tripDaysCount} 天（¥${baseJpy.toLocaleString()}）＋偵測 <strong class="text-[#3A3734]">${shrineStats.count} 間神社/寺</strong>（× ¥5,000 = ¥${shrineJpy.toLocaleString()}）
+                ¥15,000 × ${tripDaysCount} 天（¥${baseJpy.toLocaleString()}）＋偵測 <strong class="text-[#3A3734]">${shrineStats.count} 間神社</strong>（× ¥5,000 = ¥${shrineJpy.toLocaleString()}）
                 ${recommendedGb ? `｜網卡約 <strong class="text-[#3A3734]">${recommendedGb}GB</strong>（${tripDaysCount}天×1.3G）` : ''}
               </div>
               ${shrineStats.names.length > 0 ? `
@@ -3444,7 +3696,7 @@
                 </div>
               ` : `
                 <div class="text-[10px] text-[#7D766D]">
-                  若行程加入「神社／神宮／寺」，將自動每間累加 ¥5,000 御守朱印現金
+                  若行程加入「神社」，將自動每間累加 ¥5,000 御守朱印現金
                 </div>
               `}
             </div>
@@ -4150,7 +4402,7 @@
                     ` : ''}
                     ${safeMapUrl ? `
                       <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
-                        class="text-[#5E7867] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa fa-location-arrow"></i></a>
+                        class="text-[#5E7867] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-location-arrow"></i></a>
                     ` : ''}
                     ${!locked ? `
                       <button type="button" onclick="openReservationModal('${escapeAttr(res.id)}')" title="編輯"
@@ -4242,7 +4494,7 @@
                     ` : ''}
                     ${safeMapUrl ? `
                       <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
-                        class="text-[#5E7867] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa fa-location-arrow"></i></a>
+                        class="text-[#5E7867] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-location-arrow"></i></a>
                     ` : ''}
                     ${!locked ? `
                       <button type="button" onclick="openHotelModal('${escapeAttr(ht.id)}')" title="編輯"
@@ -4398,7 +4650,7 @@
                     ` : ''}
                     ${safeMapUrl ? `
                       <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
-                        class="text-[#5E7867] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa fa-location-arrow"></i></a>
+                        class="text-[#5E7867] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-location-arrow"></i></a>
                     ` : ''}
                     ${!locked ? `
                       <button type="button" onclick="openTransitBookingModal('${escapeAttr(tb.id)}')" title="編輯"
@@ -5944,7 +6196,7 @@
       latestParts.push(`總額 ${latest.symbol}${latest.totalAmount.toLocaleString()}（${latest.symbol}${latest.perNight.toLocaleString()}/晚）`);
 
       return {
-        rangeText: rangeParts.join(' ／ '),
+        rangeText: rangeParts.join(' ▪︎ '),
         latestText: `最近：${latestParts.join(' · ')}`,
       };
     }
@@ -5967,14 +6219,13 @@
       const listHtml = vault.length === 0
         ? `<div class="bg-white border border-[#EAE6DF] rounded-xl p-4 text-xs text-[#7D766D] text-center">尚無常用飯店。在「新增住宿飯店」時勾選「常用飯店」，即可自動累積。</div>`
         : vault.map(v => {
-            const addrSplit = [v.postalCode ? `〒${v.postalCode}` : '', v.prefecture || '', v.city || '', v.street || ''].filter(Boolean).join(' ');
             return `
               <div class="bg-white border border-[#EAE6DF] rounded-xl p-3 text-xs space-y-1.5">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0 flex-1">
                     <div class="font-semibold text-[#3A3734] truncate">${escapeHtml(v.name || '未命名飯店')}</div>
                     <div class="text-[11px] text-[#7D766D] tabular-nums mt-0.5">
-                      入住 ${escapeHtml(v.defaultCheckInTime || '15:00')} ／ 退房 ${escapeHtml(v.defaultCheckOutTime || '11:00')}
+                      入住 ${escapeHtml(v.defaultCheckInTime || '15:00')} 退房 ${escapeHtml(v.defaultCheckOutTime || '11:00')}
                     </div>
                   </div>
                   <div class="flex items-center gap-1 shrink-0">
@@ -6637,14 +6888,7 @@
         }
       }
 
-      // 同步入住／退房時間軸事件（兼容專案內現有時間軸同步函式）
-      if (typeof syncHotelTimelineEvents === 'function') {
-        syncHotelTimelineEvents(trip);
-      } else if (typeof syncHotelsToTimeline === 'function') {
-        syncHotelsToTimeline(trip);
-      }
-
-      // 同步入住／退房時間軸與關聯購物清單
+      // 同步所有預訂與入住／退房時間軸、關聯購物清單
       syncAllBookingsToDays(trip);
 
       saveState();
@@ -7533,7 +7777,7 @@
                 ${safeHotelMapUrl ? `
                   <a href="${escapeHtml(safeHotelMapUrl)}" target="_blank" rel="noopener noreferrer"
                     class="inline-flex items-center gap-1 text-[11px] font-medium bg-[#FAF9F6] border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#3A3734] px-2 py-0.5 rounded-md">
-                    <i class="fa fa-location-arrow text-[9px] text-[#8C7A6B]"></i>
+                    <i class="fa-solid fa-location-arrow text-[9px] text-[#8C7A6B]"></i>
                     <span>地圖</span>
                   </a>
                 ` : ''}
@@ -7683,7 +7927,7 @@
                 ${safeMapUrl ? `
                   <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
                     class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs inline-flex items-center justify-center">
-                    <i class="fa fa-location-arrow" aria-hidden="true"></i>
+                    <i class="fa-solid fa-location-arrow" aria-hidden="true"></i>
                   </a>
                 ` : ''}
                 ${!isAuto && !locked ? `
@@ -9578,7 +9822,7 @@
                       ` : ''}
                       ${safeMapUrl ? `
                         <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
-                          class="w-7 h-7 rounded-lg text-[#5E7867] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs transition-colors"><i class="fa fa-location-arrow" aria-hidden="true"></i></a>
+                          class="w-7 h-7 rounded-lg text-[#5E7867] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs transition-colors"><i class="fa-solid fa-location-arrow" aria-hidden="true"></i></a>
                       ` : ''}
                       ${!(candidateViewMode === 'trip' && locked) ? `
                         <button type="button" onclick="openCandidateModal('${escapeAttr(candidateViewMode)}', '${escapeAttr(c.id)}')" title="編輯"
@@ -9600,7 +9844,7 @@
                       ` : ''}
                       ${safeMapUrl ? `
                         <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
-                          class="w-7 h-7 rounded-lg text-[#5E7867] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs transition-colors"><i class="fa fa-location-arrow" aria-hidden="true"></i></a>
+                          class="w-7 h-7 rounded-lg text-[#5E7867] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs transition-colors"><i class="fa-solid fa-location-arrow" aria-hidden="true"></i></a>
                       ` : ''}
                       ${!(candidateViewMode === 'trip' && locked) ? `
                         <button type="button" onclick="openCandidateModal('${escapeAttr(candidateViewMode)}', '${escapeAttr(c.id)}')" title="編輯"
@@ -10168,6 +10412,7 @@
             <div class="space-y-1.5">
               ${picks.map((rawPick, idx) => {
                 const p = resolveLiveTopPickItem(trip, rawPick);
+                if (!p) return '';
                 const safeMapUrl = sanitizeUrl(p.mapUrl);
                 const safeWebUrl = sanitizeUrl(p.webUrl);
                 const rankBadgeCls = idx === 0
@@ -10208,12 +10453,12 @@
                         ${safeMapUrl ? `
                           <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖"
                             class="w-6 h-6 rounded text-[#5E7867] hover:text-[#3A3734] inline-flex items-center justify-center text-xs">
-                            <i class="fa fa-location-arrow"></i>
+                            <i class="fa-solid fa-location-arrow"></i>
                           </a>
                         ` : ''}
                         <button type="button" onclick="saveTopPickToCandidateVault(${idx})" title="存入踩點靈感庫"
                           class="w-6 h-6 rounded text-[#7D766D] hover:text-[#5E7867] hover:bg-white inline-flex items-center justify-center text-xs cursor-pointer">
-                          <i class="fa-regular fa-bookmark"></i>
+                          <i class="fa-solid fa-bookmark"></i>
                         </button>
                       </div>
                     </div>
@@ -10530,12 +10775,110 @@
       return trip.taxRefunds;
     }
 
+    function ensureGlobalTaxCompanyVault() {
+      if (!Array.isArray(appState.taxCompanyVault)) {
+        appState.taxCompanyVault = [];
+      }
+      // 首次啟用時，若全域庫為空但現有旅程已有公司，自動收集進全域庫作為初始班底
+      if (appState.taxCompanyVault.length === 0 && Array.isArray(appState.trips)) {
+        const seen = new Set();
+        appState.trips.forEach(t => {
+          (t.taxCompanies || []).forEach(c => {
+            const key = `${(c.name || '').trim().toLowerCase()}__${(c.method || '').trim().toLowerCase()}`;
+            if (!c.name || seen.has(key)) return;
+            seen.add(key);
+            appState.taxCompanyVault.push({
+              id: c.id || `tcv_${Date.now()}_${seen.size}`,
+              name: c.name,
+              method: c.method || '',
+              url: c.url || '',
+              note: c.note || ''
+            });
+          });
+        });
+      }
+      return appState.taxCompanyVault;
+    }
+
+    function syncCompanyToGlobalVault(companyObj) {
+      if (!companyObj || !String(companyObj.name || '').trim()) return;
+      const vault = ensureGlobalTaxCompanyVault();
+      const normName = String(companyObj.name).trim().toLowerCase();
+      const normMethod = String(companyObj.method || '').trim().toLowerCase();
+
+      const matchIdx = vault.findIndex(v =>
+        v.id === companyObj.id ||
+        (String(v.name || '').trim().toLowerCase() === normName &&
+         String(v.method || '').trim().toLowerCase() === normMethod)
+      );
+
+      const entry = {
+        id: matchIdx >= 0 ? vault[matchIdx].id : (companyObj.id || `tcv_${Date.now()}`),
+        name: String(companyObj.name).trim(),
+        method: String(companyObj.method || '').trim(),
+        url: String(companyObj.url || '').trim(),
+        note: String(companyObj.note || '').trim()
+      };
+
+      if (matchIdx >= 0) {
+        vault[matchIdx] = entry;
+      } else {
+        vault.push(entry);
+      }
+    }
+
     function ensureTripTaxCompanies(trip) {
       if (!trip) return [];
       if (!Array.isArray(trip.taxCompanies)) {
         trip.taxCompanies = [];
       }
+      const vault = ensureGlobalTaxCompanyVault();
+
+      // 若這趟旅程尚未建立任何公司，自動從全域常用庫帶入一份副本，省去每次重打
+      if (trip.taxCompanies.length === 0 && vault.length > 0) {
+        trip.taxCompanies = vault.map((v, idx) => ({
+          id: `${v.id}_trip_${idx}`,
+          name: v.name,
+          method: v.method || '',
+          url: v.url || '',
+          note: v.note || ''
+        }));
+      }
       return trip.taxCompanies;
+    }
+
+    function importGlobalCompaniesToCurrentTrip() {
+      const trip = getActiveTrip();
+      if (!trip || isTripLocked(trip)) return;
+      const companies = ensureTripTaxCompanies(trip);
+      const vault = ensureGlobalTaxCompanyVault();
+      if (vault.length === 0) {
+        showToast('全域常用退稅公司庫目前尚無資料');
+        return;
+      }
+
+      let added = 0;
+      vault.forEach((v, idx) => {
+        const exists = companies.some(c =>
+          (c.name || '').trim().toLowerCase() === (v.name || '').trim().toLowerCase() &&
+          (c.method || '').trim().toLowerCase() === (v.method || '').trim().toLowerCase()
+        );
+        if (!exists) {
+          companies.push({
+            id: `${v.id}_imp_${Date.now()}_${idx}`,
+            name: v.name,
+            method: v.method || '',
+            url: v.url || '',
+            note: v.note || ''
+          });
+          added++;
+        }
+      });
+
+      saveState();
+      openTaxCompanyManagerModal();
+      renderApp();
+      showToast(added > 0 ? `已從常用庫帶入 ${added} 家退稅公司` : '本趟已包含所有常用退稅公司');
     }
 
     function ensureTripTaxSettlements(trip) {
@@ -10654,6 +10997,9 @@
         effectiveRate: 1
       };
     }
+
+    // 記憶使用者主動點「修改」暫時解鎖的公司群組（重新輸入並儲存後會自動再鎖定）
+    const unlockedTaxSettlementGroups = new Set();
 
     function lockTaxGroupSettlement(groupKey) {
       if (!groupKey) return;
@@ -10779,11 +11125,19 @@
         <div class="flex items-center justify-between pb-2 mb-3 border-b border-[#EAE6DF]">
           <div>
             <h3 class="text-sm font-semibold text-[#3A3734]">退稅公司管理</h3>
-            <p class="text-[11px] text-[#7D766D]">方式排序為「現金 ＞ 信用卡 ＞ 其他」，公司可勾選並計算實際退稅與手續費</p>
+            <p class="text-[11px] text-[#7D766D]">新增的公司會自動存入常用庫，新旅程自動帶入</p>
           </div>
-          <button type="button" onclick="closeModal()" class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] flex items-center justify-center cursor-pointer">
-            <i class="fa-solid fa-xmark text-xs"></i>
-          </button>
+          <div class="flex items-center gap-1">
+            ${!locked ? `
+              <button type="button" onclick="importGlobalCompaniesToCurrentTrip()"
+                class="h-7 px-2 rounded-lg border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] text-[11px] font-medium text-[#5E7867] cursor-pointer">
+                帶入常用
+              </button>
+            ` : ''}
+            <button type="button" onclick="closeModal()" class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] flex items-center justify-center cursor-pointer">
+              <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
+          </div>
         </div>
 
         <div class="space-y-2.5 max-h-[60vh] overflow-y-auto pr-0.5">
@@ -10891,6 +11245,7 @@
         });
       }
 
+      syncCompanyToGlobalVault({ id: companyId || `tcv_${Date.now()}`, name, method, url, note });
       saveState();
       openTaxCompanyManagerModal();
       renderApp();
@@ -10919,8 +11274,16 @@
       });
     }
 
-    // 記憶使用者主動點「修改」暫時解鎖的公司群組（重新輸入並儲存後會自動再鎖定）
-    const unlockedTaxSettlementGroups = new Set();
+    function removeGlobalTaxCompanyVaultItem(vaultId) {
+      const vault = ensureGlobalTaxCompanyVault();
+      const target = vault.find(v => v.id === vaultId);
+      if (!target) return;
+      appState.taxCompanyVault = vault.filter(v => v.id !== vaultId);
+      saveState();
+      openTaxCompanyManagerModal();
+      showToast(`已從常用庫移除「${target.name}」`);
+    }
+
 
     function unlockTaxGroupSettlement(groupKey) {
       if (!groupKey) return;
