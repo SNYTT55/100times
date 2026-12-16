@@ -646,7 +646,6 @@
     }
 
 
-
     function normalizeTrip(trip) {
       if (typeof trip.isLocked !== 'boolean') trip.isLocked = false;
       if (!Array.isArray(trip.days)) trip.days = [];
@@ -1030,7 +1029,7 @@
     }
 
     function getCategoryVisualIcon(categoryOrType, customColorClass = '', contextText = '') {
-      const shrineRegex = /(神社|神宮|大社|天滿宮|八幡宮)/;
+      const shrineRegex = /(神社|神宮|大社|寺|天滿宮|八幡宮)/;
       if (shrineRegex.test(String(contextText || ''))) {
         const colorCls = customColorClass || 'text-[#9C4646]';
         return `<i class="fa-solid fa-torii-gate ${colorCls} text-[12px] leading-none  shrink-0" aria-hidden="true"></i>`;
@@ -1042,7 +1041,7 @@
 
       if (['flight', 'flights', '航班', '機票', '飛機'].includes(key)) {
         iconClass = 'fa-plane';
-        defaultColor = 'text-[#5E7867]';
+        defaultColor = 'text-[#388cb8]';
       } else if (['food', '美食', '餐廳', '餐飲', '下午茶', '咖啡'].includes(key)) {
         iconClass = 'fa-utensils';
         defaultColor = 'text-[#C25E28]';
@@ -1056,7 +1055,7 @@
         iconClass = 'fa-bed';
         defaultColor = 'text-[#8C7A6B]';
       } else if (['spot', 'sightseeing', '景點', '觀光', '行程'].includes(key)) {
-        iconClass = 'fa-location-dot';
+        iconClass = 'fa-square-check';
         defaultColor = 'text-[#8C7A6B]';
       }
 
@@ -1076,16 +1075,16 @@
       if (singleLine) {
         return `
           <span class="inline-flex items-center gap-1.5 min-w-0 max-w-full align-middle">
-            ${iconHtml}
-            <span class="truncate">${escapeHtml(cleanTitle)}</span>
+            <span class="inline-flex items-center justify-center leading-none shrink-0">${iconHtml}</span>
+            <span class="truncate leading-snug">${escapeHtml(cleanTitle)}</span>
           </span>
         `;
       }
 
       return `
         <span class="inline-flex items-start gap-1.5 min-w-0 max-w-full">
-          <span class="mt-[3px] shrink-0">${iconHtml}</span>
-          <span class="min-w-0 flex-1 break-words">${escapeHtml(cleanTitle)}</span>
+          <span class="h-[21px] inline-flex items-center justify-center leading-none shrink-0">${iconHtml}</span>
+          <span class="min-w-0 flex-1 break-words leading-snug">${escapeHtml(cleanTitle)}</span>
         </span>
       `;
     }
@@ -2286,7 +2285,7 @@
       `;
     }
 
-function renderOverviewCandidatesSection() {
+    function renderOverviewCandidatesSection() {
       if (!Array.isArray(appState.candidateVault)) appState.candidateVault = [];
       const candVault = appState.candidateVault;
       const hotelVaultCount = Array.isArray(appState.hotelVault) ? appState.hotelVault.length : 0;
@@ -2585,7 +2584,7 @@ function renderOverviewCandidatesSection() {
     }
 
 
-function openAssignVaultCandidateToTripModal(candId) {
+    function openAssignVaultCandidateToTripModal(candId) {
       const cand = (appState.candidateVault || []).find(c => c.id === candId);
       const availableTrips = getTripsSortedByDate().filter(t => !isTripCompleted(t) && !isTripLocked(t));
       if (!cand) return;
@@ -2786,22 +2785,8 @@ function openAssignVaultCandidateToTripModal(candId) {
       if (!name) return;
 
       const applyBaseline = document.getElementById('newTripApplyBaseline')?.checked;
-      const checkedIdeaIds = new Set(
-        Array.from(document.querySelectorAll('input[name="newTripIdeaId"]:checked')).map(el => el.value)
-      );
-
       const dates = (startDate && endDate) ? generateDateRange(startDate, endDate) : [];
       const prepChecklist = applyBaseline ? buildPersonalBaselinePrepChecklist(startDate, endDate) : [];
-      const shoppingList = (appState.masterShoppingVault || [])
-        .filter(m => checkedIdeaIds.has(m.id))
-        .map((m, idx) => ({
-          id: `sh_init_${Date.now()}_${idx}`,
-          masterId: m.id,
-          name: m.name,
-          location: m.defaultLocation || '不限地點',
-          note: m.note || '',
-          bought: false
-        }));
 
       const newTrip = {
         id: 'trip_' + Date.now(),
@@ -2830,10 +2815,11 @@ function openAssignVaultCandidateToTripModal(candId) {
           layeringNote: '',
           events: []
         })),
-        shoppingList,
+        shoppingList: [],
         candidateEvents: [],
         quickShopNotes: []
       };
+
       appState.trips.unshift(newTrip);
       appState.activeTripId = newTrip.id;
       appState.activeViewMode = 'trip';
@@ -3829,16 +3815,12 @@ function openAssignVaultCandidateToTripModal(candId) {
 
       const parsed = parseJapaneseAddressForVjw(raw);
       const postalEl = document.getElementById('vjwPostalInput');
-      const prefEl = document.getElementById('vjwPrefInput');
-      const cityEl = document.getElementById('vjwCityInput');
       const streetEl = document.getElementById('vjwStreetInput');
 
       if (postalEl && parsed.postalCode) postalEl.value = parsed.postalCode;
-      if (prefEl && parsed.prefecture) prefEl.value = parsed.prefecture;
-      if (cityEl && parsed.city) cityEl.value = parsed.city;
-      if (streetEl && parsed.street) streetEl.value = parsed.street;
+      if (streetEl && parsed.streetNumber) streetEl.value = parsed.streetNumber;
 
-      showToast('已自動拆解地址欄位（請核對微調）');
+      showToast('已自動拆解郵遞區號與番地（請核對微調）');
     }
 
 
@@ -7102,7 +7084,7 @@ function openAssignVaultCandidateToTripModal(candId) {
 
       let resolvedFx = Number.isFinite(fxNum) && fxNum > 0 ? fxNum : null;
       if (!resolvedFx && Number.isFinite(jpyNum) && jpyNum > 0 && Number.isFinite(twdNum) && twdNum > 0) {
-        resolvedFx = Number((twdNum / jpyNum).toFixed(5));
+        resolvedFx = Number((twdNum / jpyNum).toFixed(4));
       }
 
       const currency = (Number.isFinite(jpyNum) && jpyNum > 0)
@@ -8743,6 +8725,7 @@ function openAssignVaultCandidateToTripModal(candId) {
       const payload = {
         id: eventId || ('ev_' + Date.now()),
         time: evTime,
+        groupTime: existing?.groupTime || '',
         type: document.getElementById('evType').value,
         title: cleanTitle,
         hours: document.getElementById('evHours').value.trim(),
@@ -11524,6 +11507,7 @@ function openAssignVaultCandidateToTripModal(candId) {
           hours: extraFields.hours || '',
           address: (extraFields.address || location || '').trim(),
           mapUrl: extraFields.mapUrl || '',
+          webUrl: extraFields.webUrl || '',
           note: extraFields.note || '',
           shopExpanded: typeof extraFields.shopExpanded === 'boolean' ? extraFields.shopExpanded : inheritedShop.length > 0,
           shoppingItems: inheritedShop
@@ -11722,7 +11706,7 @@ function openAssignVaultCandidateToTripModal(candId) {
 
           ${taxList.length === 0 ? `
             <div class="bg-[#F7F6F2] rounded-xl p-3 text-xs text-[#7D766D] text-center">
-              尚無退稅紀錄，可先點右下角「退稅公司」建立公司與退稅方式，再點「＋ 記退稅」新增明細。
+              尚無退稅紀錄，可先點「退稅公司」建立公司與退稅方式，再點「＋ 記退稅」新增明細。
             </div>
           ` : renderTaxRefundByMethodAndCompany(trip, taxList, locked)}
         </section>
@@ -11760,7 +11744,10 @@ function openAssignVaultCandidateToTripModal(candId) {
             ` : `
               <div class="space-y-1.5">
                 ${unboughtTrip.map(item => {
-                  const alreadyInVault = appState.masterShoppingVault.some(m => m.name === item.name);
+                  const cleanItemName = String(item.name || '').trim().toLowerCase();
+                  const alreadyInVault = cleanItemName
+                    ? appState.masterShoppingVault.some(m => String(m.name || '').trim().toLowerCase() === cleanItemName)
+                    : false;
                   return `
                     <div class="flex items-center justify-between gap-2 bg-[#F7F6F2] px-3 py-2 rounded-xl border border-[#EAE6DF] text-xs">
                       <div class="min-w-0 flex-1">
@@ -12659,6 +12646,14 @@ function openAssignVaultCandidateToTripModal(candId) {
 
     const unlockedTaxSettlementGroups = new Set();
 
+    function unlockTaxGroupSettlement(groupKey) {
+      if (!groupKey) return;
+      unlockedTaxSettlementGroups.add(groupKey);
+      postTripTaxCompanyExpanded[groupKey] = true;
+      renderMainContent(true);
+      showToast('已暫時解鎖此筆退稅結算，修改完成後將自動重新鎖定', 'fa-lock-open');
+    }
+
     function lockTaxGroupSettlement(groupKey) {
       if (!groupKey) return;
       unlockedTaxSettlementGroups.delete(groupKey);
@@ -12960,13 +12955,7 @@ function openAssignVaultCandidateToTripModal(candId) {
       showToast(`已從常用庫移除「${target.name}」`);
     }
 
-    function unlockTaxGroupSettlement(groupKey) {
-      if (!groupKey) return;
-      unlockedTaxSettlementGroups.add(groupKey);
-      postTripTaxCompanyExpanded[groupKey] = true;
-      renderMainContent(true);
-      showToast('已暫時解鎖此筆退稅結算，修改完成後將自動重新鎖定', 'fa-lock-open');
-    }
+
 
     function updateGroupActualReceived(groupKey, val, isCreditCard = false) {
       const trip = getActiveTrip();
