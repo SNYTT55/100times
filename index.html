@@ -692,12 +692,30 @@
             if (!Array.isArray(parsed.masterShoppingVault)) parsed.masterShoppingVault = [];
             if (!Array.isArray(parsed.hotelVault)) parsed.hotelVault = [];
             if (!Array.isArray(parsed.candidateVault)) parsed.candidateVault = [];
+
+            // 清理舊群組遺留的「X 個連帶行程」位置字串，改由子項目萃取真實區域
+            parsed.candidateVault.forEach(c => {
+              if (!c || typeof c !== 'object') return;
+              const rawLoc = String(c.location || '').trim();
+              if (/^\d+\s*個連帶行程$/.test(rawLoc)) {
+                c.location = typeof resolveGroupRegionFromItems === 'function'
+                  ? resolveGroupRegionFromItems(c.bundleEvents || c.groupItems || [])
+                  : '';
+              }
+              if (typeof normalizeLocationAndAddress === 'function') {
+                const split = normalizeLocationAndAddress(c.location || '', c.address || '');
+                c.location = split.location;
+                c.address = split.address;
+              }
+            });
+
             if (!Array.isArray(parsed.packingTemplates) || parsed.packingTemplates.length === 0) {
               parsed.packingTemplates = [
                 { id: 'tpl_base_wardrobe', name: '班底基礎裝備（全季通用）', seasonTag: '常駐班底', items: [...BASE_WARDROBE_PACKING] },
                 { id: 'tpl_winter_5deg', name: '5度以下／冬季過敏防寒版', seasonTag: '5度以下・冬', items: [...COLD_WINTER_PACKING] }
               ];
             }
+
             if (!parsed.cloudSettings) parsed.cloudSettings = { webhookUrl: '', lastSyncedAt: '' };
             if (!parsed.activeViewMode) parsed.activeViewMode = 'overview';
             if (!parsed.overviewTab) parsed.overviewTab = 'all';
@@ -1064,6 +1082,7 @@
       onConfirm
     }) {
       _pendingConfirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
+      const cleanMessage = String(message ?? '').trim();
 
       openModal(`
         <div class="space-y-3.5 text-xs">
@@ -1079,9 +1098,7 @@
             </button>
           </div>
 
-          <p class="text-xs text-[#7D766D] leading-relaxed whitespace-pre-line bg-white border border-[#EAE6DF] rounded-xl p-3">
-            ${escapeHtml(message)}
-          </p>
+          <p class="text-xs text-[#7D766D] leading-relaxed whitespace-pre-line bg-white border border-[#EAE6DF] rounded-xl p-3">${escapeHtml(cleanMessage)}</p>
 
           <div class="grid grid-cols-2 gap-2 pt-1">
             <button type="button" onclick="closeModal()"
@@ -1362,6 +1379,14 @@
       updateBadges();
     }
 
+    function isNameInCandidateVault(rawName) {
+      const target = stripLeadingVisualIcons(rawName || '').trim();
+      if (!target || !Array.isArray(appState.candidateVault)) return false;
+      return appState.candidateVault.some(
+        item => stripLeadingVisualIcons(item?.name || '').trim() === target
+      );
+    }
+
     function renderBottomNav() {
       const nav = document.getElementById('bottomNav');
       if (!nav) return;
@@ -1568,7 +1593,7 @@
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">複製到其他旅程的候選行程</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-share"></i></button>
+          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="confirmCopyItemToOtherTrip(event, '${escapeAttr(sourceKind)}', ${dayIdx}, '${escapeAttr(itemId)}')" class="space-y-3 text-xs">
           <div class="bg-white border border-[#EAE6DF] rounded-xl p-2.5 text-[#3A3734]">
@@ -1594,10 +1619,10 @@
             </label>
           ` : ''}
 
-          <p class="text-[11px] text-[#7D766D]">複製後會自動清除原本的日期與時間，直接放進目標旅程的「本趟候選」區。</p>
+          <p class="text-[11px] text-[#7D766D]">複製後會自動清除原本的日期與時間，直接放進目標旅程的「口袋名單」區。</p>
 
           <button type="submit" class="w-full muji-btn bg-[#5E7867] text-white py-2.5 font-semibold text-xs">
-            確認複製到目標旅程候選區
+            確認複製到目標旅程口袋名單區
           </button>
         </form>
       `);
@@ -1639,11 +1664,16 @@
             }))
           : [];
 
+        const splitLoc = typeof normalizeLocationAndAddress === 'function'
+          ? normalizeLocationAndAddress('', deepEv.address || '')
+          : { location: '', address: deepEv.address || '' };
+
         clonedCandidate = {
           id: `cd_cp_${now}`,
           category: typeToCandCat[deepEv.type] || '行程',
           name: cleanName,
-          location: deepEv.address || '',
+          location: splitLoc.location,
+          address: splitLoc.address,
           hours: deepEv.hours || '',
           mapUrl: deepEv.mapUrl || '',
           webUrl: deepEv.webUrl || '',
@@ -1665,10 +1695,16 @@
             }))
           : [];
 
+        const splitLoc = typeof normalizeLocationAndAddress === 'function'
+          ? normalizeLocationAndAddress(deepCand.location || '', deepCand.address || '')
+          : { location: deepCand.location || '', address: deepCand.address || '' };
+
         clonedCandidate = {
           ...deepCand,
           id: `cd_cp_${now}`,
           name: cleanName,
+          location: splitLoc.location,
+          address: splitLoc.address,
           shoppingItems: copiedShop
         };
         delete clonedCandidate.date;
@@ -2055,7 +2091,6 @@
               <span>新旅程</span>
             </button>
           </div>
-          </div>
 
           ${sortedTrips.length === 0 ? `
             <div class="muji-card p-6 text-center text-xs text-[#7D766D] space-y-2">
@@ -2118,18 +2153,38 @@
                 </div>
 
                 ${topPicks.length > 0 ? `
-                  <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-[11px] text-[#7D766D] tabular-nums">
-                    <i class="fa-solid fa-award text-[#8C7A6B] text-[10px] shrink-0" aria-hidden="true"></i>
-                    ${topPicks.map((rawPick, idx) => {
-                      const p = resolveLiveTopPickItem(t, rawPick);
-                      if (!p) return '';
-                      return `
-                        <span class="inline-flex items-center gap-1 shrink-0 ${pickChipClass} px-2 py-0.5 rounded-md max-w-[165px]" title="${escapeHtml(stripLeadingVisualIcons(p.title))}${p.reason ? ` — ${escapeHtml(p.reason)}` : ''}">
-                          <span class="text-[#8C7A6B] font-semibold shrink-0">${idx + 1}.</span>
-                          <span class="min-w-0 flex-1">${renderEventTitleWithCategoryIcon(p.title, p.type, true)}</span>
-                        </span>
-                      `;
-                    }).join('')}
+                  <div onclick="enterTrip('${escapeAttr(t.id)}', 'posttrip')"
+                    title="點擊前往此趟的「旅途完成」查看完整 Top 5 與心得"
+                    class="rounded-xl px-2.5 py-2 space-y-1 cursor-pointer transition-colors ${
+                      isPast
+                        ? 'bg-[#EAE6DF]/75 hover:bg-[#E3DDD2]'
+                        : 'bg-[#F7F6F2] hover:bg-[#EFECE6]'
+                    }">
+                    <div class="flex items-center justify-between text-[10px] font-semibold text-[#8C7A6B]">
+                      <span class="inline-flex items-center gap-1">
+                        <i class="fa-solid fa-award text-[10px]" aria-hidden="true"></i>
+                        <span>本趟最愛 Top ${topPicks.length}</span>
+                      </span>
+                      <span class="text-[#7D766D] font-normal">查看詳情 →</span>
+                    </div>
+
+                    <div class="space-y-1 text-[11px] tabular-nums">
+                      ${topPicks.map((rawPick, idx) => {
+                        const p = resolveLiveTopPickItem(t, rawPick);
+                        if (!p) return '';
+                        const cleanTitle = stripLeadingVisualIcons(p.title || '');
+                        const cleanReason = (p.reason || '').trim();
+                        return `
+                          <div class="flex items-baseline gap-1.5 min-w-0 leading-snug">
+                            <span class="font-bold text-[#8C7A6B] shrink-0">${idx + 1}.</span>
+                            <span class="shrink-0">${renderEventTitleWithCategoryIcon(cleanTitle, p.type, true)}</span>
+                            ${cleanReason ? `
+                              <span class="text-[10px] text-[#7D766D] truncate min-w-0">· ${escapeHtml(cleanReason)}</span>
+                            ` : ''}
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
                   </div>
                 ` : ''}
 
@@ -2169,6 +2224,15 @@
         cityCounts.set(city, (cityCounts.get(city) || 0) + 1);
       });
       const availableCities = Array.from(cityCounts.keys());
+
+      const rawLocForDisplay = /^\d+\s*個連帶行程$/.test((c.location || '').trim())
+              ? ''
+              : (c.location || '');
+            const splitLoc = typeof normalizeLocationAndAddress === 'function'
+              ? normalizeLocationAndAddress(rawLocForDisplay, c.address || '')
+              : { location: rawLocForDisplay.trim(), address: (c.address || '').trim() };
+            const displayLoc = splitLoc.location;
+            const cleanAddress = splitLoc.address;
 
       const filtered = candVault.filter(c => {
         if (overviewCandidateCityFilter !== 'all') {
@@ -2323,7 +2387,7 @@
                   <div class="pt-1.5 border-t border-[#EAE6DF] flex justify-end">
                     <button type="button" onclick="openAssignVaultCandidateToTripModal('${escapeAttr(c.id)}')"
                       class="h-7 bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2.5 rounded-lg text-[11px] font-medium leading-none cursor-pointer transition-colors inline-flex items-center">
-                      帶入指定旅程
+                      移至旅程
                     </button>
                   </div>
                 ` : ''}
@@ -2391,7 +2455,7 @@
                 <div class="pt-1.5 border-t border-[#EAE6DF] flex justify-end">
                   <button type="button" onclick="openAssignIdeaToTripModal('${escapeAttr(m.id)}')"
                     class="bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
-                    帶入指定旅程
+                    移至旅程
                   </button>
                 </div>
               ` : ''}
@@ -2479,7 +2543,7 @@ function openAssignVaultCandidateToTripModal(candId) {
             <label class="block font-medium text-[#7D766D] mb-1">匯入位置</label>
             <select id="assignCandDaySelect"
               class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium text-[#3A3734]">
-              <option value="__CANDIDATE_POOL__" selected>放入「彈性行程」</option>
+              <option value="__CANDIDATE_POOL__" selected>排入旅程口袋清單</option>
               ${firstDays.map((d, idx) => `
                 <option value="${idx}">排入 ${escapeHtml(formatDayOptionLabel(d, idx))}</option>
               `).join('')}
@@ -2617,25 +2681,6 @@ function openAssignVaultCandidateToTripModal(candId) {
             <span class="font-medium text-[#3A3734]">建立個人行前基線清單（前3天網購・前1天切卡・雨具兩雙鞋）</span>
           </label>
 
-          ${ideas.length > 0 ? `
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="font-medium text-[#7D766D]">勾選帶入「購物靈感庫」(${ideas.length} 項)</span>
-                <button type="button" onclick="toggleAllNewTripIdeas()" class="text-[11px] text-[#5E7867] hover:underline cursor-pointer">全選／取消</button>
-              </div>
-              <div class="max-h-36 overflow-y-auto bg-white border border-[#EAE6DF] rounded-xl p-2 space-y-1">
-                ${ideas.map(m => `
-                  <label class="flex items-center justify-between gap-2 text-xs py-1 px-1.5 rounded hover:bg-[#F7F6F2] cursor-pointer">
-                    <span class="flex items-center gap-2 min-w-0">
-                      <input type="checkbox" name="newTripIdeaId" value="${escapeHtml(m.id)}" checked class="w-3.5 h-3.5 accent-[#5E7867] shrink-0">
-                      <span class="truncate font-medium text-[#3A3734]">${escapeHtml(m.name)}</span>
-                    </span>
-                    ${m.defaultLocation ? `<span class="text-[10px] text-[#7D766D] shrink-0">${escapeHtml(m.defaultLocation)}</span>` : ''}
-                  </label>
-                `).join('')}
-              </div>
-            </div>
-          ` : ''}
 
           <button type="submit" class="w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">
             建立並進入旅程
@@ -2646,12 +2691,6 @@ function openAssignVaultCandidateToTripModal(candId) {
       bindStartEndDateConstraints('newTripStart', 'newTripEnd', null);
     }
 
-    function toggleAllNewTripIdeas() {
-      const boxes = Array.from(document.querySelectorAll('input[name="newTripIdeaId"]'));
-      if (boxes.length === 0) return;
-      const allChecked = boxes.every(b => b.checked);
-      boxes.forEach(b => { b.checked = !allChecked; });
-    }
 
     function getDefaultDayTags(idx, totalDays) {
       if (totalDays <= 0) return '';
@@ -2772,6 +2811,49 @@ function openAssignVaultCandidateToTripModal(candId) {
       bindStartEndDateConstraints('editTripStart', 'editTripEnd', null);
     }
 
+    function getCalendarDayDiff(fromDateStr, toDateStr) {
+      if (!fromDateStr || !toDateStr) return 0;
+      const aParts = String(fromDateStr).trim().split('-').map(Number);
+      const bParts = String(toDateStr).trim().split('-').map(Number);
+      if (aParts.length !== 3 || bParts.length !== 3) return 0;
+
+      const utcA = Date.UTC(aParts[0], aParts[1] - 1, aParts[2]);
+      const utcB = Date.UTC(bParts[0], bParts[1] - 1, bParts[2]);
+      if (Number.isNaN(utcA) || Number.isNaN(utcB)) return 0;
+
+      return Math.round((utcB - utcA) / (1000 * 60 * 60 * 24));
+    }
+
+    function shiftTripBookingsByDays(trip, deltaDays) {
+      if (!trip || !deltaDays) return;
+
+      (trip.flights || []).forEach(fl => {
+        if (fl.date) fl.date = addDaysToDateStr(fl.date, deltaDays);
+      });
+
+      (trip.hotels || []).forEach(ht => {
+        if (ht.checkInDate) ht.checkInDate = addDaysToDateStr(ht.checkInDate, deltaDays);
+        if (ht.checkOutDate) ht.checkOutDate = addDaysToDateStr(ht.checkOutDate, deltaDays);
+      });
+
+      (trip.reservations || []).forEach(res => {
+        if (res.date) res.date = addDaysToDateStr(res.date, deltaDays);
+      });
+
+      (trip.transitBookings || []).forEach(tb => {
+        if (tb.date) tb.date = addDaysToDateStr(tb.date, deltaDays);
+      });
+
+      (trip.pendingBookings || []).forEach(pb => {
+        if (pb.targetDate) pb.targetDate = addDaysToDateStr(pb.targetDate, deltaDays);
+        if (pb.openDate) pb.openDate = addDaysToDateStr(pb.openDate, deltaDays);
+      });
+
+      (trip.shoppingList || []).forEach(item => {
+        if (item.dueDate) item.dueDate = addDaysToDateStr(item.dueDate, deltaDays);
+      });
+    }
+
     function saveEditedTrip(e, tripId) {
       e.preventDefault();
       const trip = appState.trips.find(t => t.id === tripId);
@@ -2783,31 +2865,64 @@ function openAssignVaultCandidateToTripModal(candId) {
       const endDate = document.getElementById('editTripEnd').value;
       if (!name) return;
 
+      const prevStartDate = (trip.startDate || '').trim() || (trip.days?.[0]?.date || '').trim();
+      const deltaDays = (prevStartDate && startDate) ? getCalendarDayDiff(prevStartDate, startDate) : 0;
+
       trip.name = name;
       trip.startDate = startDate || '';
       trip.endDate = endDate || '';
 
+      if (deltaDays !== 0) {
+        shiftTripBookingsByDays(trip, deltaDays);
+      }
+
       if (startDate && endDate) {
         const range = generateDateRange(startDate, endDate);
         const existingMap = new Map((trip.days || []).map(d => [d.date, d]));
-        trip.days = range.map((dateStr, idx) => {
-          const prevDay = existingMap.get(dateStr);
-          if (prevDay) {
+
+        if (deltaDays !== 0) {
+          trip.days = range.map((dateStr, idx) => {
+            const shiftedFromDate = addDaysToDateStr(dateStr, -deltaDays);
+            const prevDay = existingMap.get(shiftedFromDate) || existingMap.get(dateStr);
+            if (prevDay) {
+              return {
+                ...prevDay,
+                date: dateStr,
+                tag: (prevDay.tag || '').trim() || getDefaultDayTags(idx, range.length),
+                events: Array.isArray(prevDay.events) ? prevDay.events : []
+              };
+            }
             return {
-              ...prevDay,
-              tag: (prevDay.tag || '').trim() || getDefaultDayTags(idx, range.length)
+              date: dateStr,
+              tag: getDefaultDayTags(idx, range.length),
+              temp: '',
+              weather: '',
+              actualFeel: '',
+              layeringNote: '',
+              events: []
             };
-          }
-          return {
-            date: dateStr,
-            tag: getDefaultDayTags(idx, range.length),
-            temp: '',
-            weather: '',
-            actualFeel: '',
-            layeringNote: '',
-            events: []
-          };
-        });
+          });
+        } else {
+          trip.days = range.map((dateStr, idx) => {
+            const prevDay = existingMap.get(dateStr);
+            if (prevDay) {
+              return {
+                ...prevDay,
+                tag: (prevDay.tag || '').trim() || getDefaultDayTags(idx, range.length)
+              };
+            }
+            return {
+              date: dateStr,
+              tag: getDefaultDayTags(idx, range.length),
+              temp: '',
+              weather: '',
+              actualFeel: '',
+              layeringNote: '',
+              events: []
+            };
+          });
+        }
+
         syncAllBookingsToDays(trip);
       } else {
         trip.days = [];
@@ -2817,7 +2932,11 @@ function openAssignVaultCandidateToTripModal(candId) {
       saveState();
       closeModal();
       renderApp();
-      showToast('已更新旅程名稱與日期');
+      showToast(
+        deltaDays !== 0
+          ? `已更新旅程日期並平移預訂與行程（${deltaDays > 0 ? `+${deltaDays}` : deltaDays} 天）`
+          : '已更新旅程名稱與日期'
+      );
     }
 
     function deleteTripById(tripId) {
@@ -4307,6 +4426,51 @@ function openAssignVaultCandidateToTripModal(candId) {
     }
 
     // =========================================================================
+    // 區域與完整地址拆分工具（避免長地址塞進區域標籤導致跑版）
+    // =========================================================================
+    function extractRegionFromAddress(rawAddress = '') {
+      const text = String(rawAddress || '').trim();
+      if (!text) return '';
+
+      const normalizedJp = formatNormalizedJapanLocation(text);
+      if (normalizedJp && normalizedJp !== text) {
+        return normalizedJp;
+      }
+
+      const jpWardMatch = text.match(/([A-Za-z0-9-]+(?:\s+[A-Za-z0-9-]+)*\s+Ward)/i);
+      if (jpWardMatch) return jpWardMatch[1].trim();
+
+      const cjkAreaMatch = text.match(/([\u4e00-\u9fff]{1,6}(?:市|區|郡|町|村))/);
+      if (cjkAreaMatch) return cjkAreaMatch[1].trim();
+
+      const parts = text.split(',').map(s => s.trim()).filter(Boolean);
+      const candidatePart = parts.find(part =>
+        part.length <= 24 &&
+        !/^\d{3}-\d{4}/.test(part) &&
+        !/^\d+\s+/.test(part)
+      );
+
+      return candidatePart || '';
+    }
+
+    function normalizeLocationAndAddress(rawLocation = '', rawAddress = '') {
+      const explicitLoc = String(rawLocation || '').trim();
+      const explicitAddr = String(rawAddress || '').trim();
+
+      const fullAddress = explicitAddr || (explicitLoc.length > 14 ? explicitLoc : '');
+      const extractedRegion = extractRegionFromAddress(fullAddress);
+
+      const cleanLocation = (explicitLoc && explicitLoc.length <= 14 && !explicitLoc.includes(','))
+        ? explicitLoc
+        : extractedRegion;
+
+      return {
+        location: cleanLocation,
+        address: fullAddress
+      };
+    }
+
+    // =========================================================================
     // BLOCK 8. 預訂與票券（待完成預約、行程預訂、航班、車次與巴士）
     // =========================================================================
     function renderPrepBookingsSection(trip) {
@@ -4752,6 +4916,7 @@ function openAssignVaultCandidateToTripModal(candId) {
         </section>
       `;
     }
+    
 
     // --- 8A. 待完成預約 CRUD 與轉正 ---
     function openPendingBookingModal(pendingId = null) {
@@ -7264,17 +7429,17 @@ function openAssignVaultCandidateToTripModal(candId) {
             }">
             每日行程
           </button>
-          <button type="button" onclick="setIntripSubView('shop')"
-            class="py-1.5 px-1 rounded-lg font-medium text-center whitespace-nowrap transition-all cursor-pointer ${
-              sub === 'shop' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'
-            }">
-            本趟採買清單${unboughtTrip > 0 ? ` (${unboughtTrip})` : ''}
-          </button>
           <button type="button" onclick="setIntripSubView('candidate')"
             class="py-1.5 px-1 rounded-lg font-medium text-center whitespace-nowrap transition-all cursor-pointer ${
               sub === 'candidate' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'
             }">
             本趟口袋名單${candCount > 0 ? ` (${candCount})` : ''}
+          </button>
+          <button type="button" onclick="setIntripSubView('shop')"
+            class="py-1.5 px-1 rounded-lg font-medium text-center whitespace-nowrap transition-all cursor-pointer ${
+              sub === 'shop' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'
+            }">
+            本趟購物清單${unboughtTrip > 0 ? ` (${unboughtTrip})` : ''}
           </button>
         </section>
 
@@ -7349,24 +7514,95 @@ function openAssignVaultCandidateToTripModal(candId) {
       return raw;
     }
 
+    function getEffectiveEventSortTime(ev) {
+      if (!ev) return '';
+      const g = (ev.groupName || '').trim();
+      if (g) {
+        return (ev.groupTime !== undefined ? ev.groupTime : ev.time) || '';
+      }
+      return (ev.startTime || ev.time || '').trim();
+    }
+
     function sortEventsByTimeInPlace(events) {
       if (!Array.isArray(events) || events.length <= 1) return events || [];
-      const sorted = events
-        .map((ev, idx) => ({ ev, idx, val: getSortableTimeValue(ev) }))
-        .sort((a, b) => {
-          if (a.val === null && b.val === null) return a.idx - b.idx;
-          if (a.val === null) return 1;
-          if (b.val === null) return -1;
-          if (typeof a.val === 'number' && typeof b.val === 'number') {
-            return a.val !== b.val ? a.val - b.val : a.idx - b.idx;
-          }
-          const cmp = String(a.val).localeCompare(String(b.val));
-          return cmp !== 0 ? cmp : a.idx - b.idx;
-        })
-        .map(item => item.ev);
 
-      events.splice(0, events.length, ...sorted);
+      // 先為每個群組計算統一的基準時間（優先 groupTime，其次成員最早時間）
+      const groupTimeMap = new Map();
+      events.forEach(ev => {
+        const g = (ev.groupName || '').trim();
+        if (!g) return;
+        const candTime = (ev.groupTime || ev.time || '').trim();
+        if (!groupTimeMap.has(g)) {
+          groupTimeMap.set(g, candTime);
+        } else if (!groupTimeMap.get(g) && candTime) {
+          groupTimeMap.set(g, candTime);
+        }
+      });
+
+      // 把同群組的項目收攏到該群組第一次出現的位置，維持群組內部相對順序
+      const seenGroups = new Set();
+      const blocks = [];
+      events.forEach((ev, idx) => {
+        const g = (ev.groupName || '').trim();
+        if (g) {
+          if (seenGroups.has(g)) return;
+          seenGroups.add(g);
+          const members = events.filter(x => (x.groupName || '').trim() === g);
+          const gTime = groupTimeMap.get(g) || '';
+          members.forEach(m => { m.groupTime = gTime; });
+          const mins = parseTimeToMinutes(gTime);
+          blocks.push({
+            idx,
+            val: mins !== null ? mins : (gTime || null),
+            items: members
+          });
+        } else {
+          const raw = (ev.startTime || ev.time || '').trim();
+          const mins = parseTimeToMinutes(raw);
+          blocks.push({
+            idx,
+            val: mins !== null ? mins : (raw || null),
+            items: [ev]
+          });
+        }
+      });
+
+      blocks.sort((a, b) => {
+        if (a.val === null && b.val === null) return a.idx - b.idx;
+        if (a.val === null) return 1;
+        if (b.val === null) return -1;
+        if (typeof a.val === 'number' && typeof b.val === 'number') {
+          return a.val !== b.val ? a.val - b.val : a.idx - b.idx;
+        }
+        const cmp = String(a.val).localeCompare(String(b.val));
+        return cmp !== 0 ? cmp : a.idx - b.idx;
+      });
+
+      const flattened = blocks.flatMap(b => b.items);
+      events.splice(0, events.length, ...flattened);
       return events;
+    }
+
+    function buildDayDisplayBlocks(events) {
+      const blocks = [];
+      const groupBlockMap = new Map();
+
+      (events || []).forEach((ev, idx) => {
+        const g = (ev.groupName || '').trim();
+        if (g) {
+          if (groupBlockMap.has(g)) {
+            groupBlockMap.get(g).items.push({ ev, idx });
+          } else {
+            const gTime = (ev.groupTime || ev.time || '').trim();
+            const blk = { type: 'group', groupName: g, groupTime: gTime, items: [{ ev, idx }] };
+            groupBlockMap.set(g, blk);
+            blocks.push(blk);
+          }
+        } else {
+          blocks.push({ type: 'single', ev, idx });
+        }
+      });
+      return blocks;
     }
 
     function sortDayEventsByTime(dayIndex) {
@@ -7872,32 +8108,44 @@ function openAssignVaultCandidateToTripModal(candId) {
         <section class="space-y-2.5">
           <div class="flex items-center justify-between gap-2 px-0.5">
             <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
-              <h3 class="text-xs font-semibold text-[#3A3734] tabular-nums shrink-0">
-                ${formatShortDate(day.date)} (${getWeekdayStr(day.date)}) 行程時間軸
-              </h3>
               ${(() => {
                 const currentTag = (day.tag || '').trim();
+                const dateTimelineText = `${formatShortDate(day.date)} (${getWeekdayStr(day.date)}) 行程時間軸`;
+
                 if (currentTag) {
-                  return !locked ? `
+                  const tagBadgeHtml = !locked ? `
                     <button type="button" onclick="openSingleDayTagModal(${selectedDayIndex})"
                       title="點擊編輯標籤" aria-label="點擊編輯標籤"
-                      class="inline-flex items-center gap-1 h-5 px-2 rounded-md bg-[#EFECE6] hover:bg-[#E5E0D6] text-[#8C7A6B] text-[10px] font-semibold leading-none cursor-pointer transition-colors shrink-0">
+                      class="inline-flex items-center gap-1 h-5 px-2 rounded-md bg-[#EFECE6] hover:bg-[#E5E0D6] text-[#8C7A6B] text-xs font-semibold leading-none cursor-pointer transition-colors shrink-0">
                       <span>${escapeHtml(currentTag)}</span>
-                      <i class="fa-solid fa-pen text-[8px] opacity-75" aria-hidden="true"></i>
+                      <i class="fa-solid fa-pen text-[9px] opacity-75" aria-hidden="true"></i>
                     </button>
                   ` : `
-                    <span class="inline-flex items-center h-5 px-2 rounded-md bg-[#EFECE6] text-[#8C7A6B] text-[10px] font-semibold leading-none shrink-0">
+                    <span class="inline-flex items-center h-5 px-2 rounded-md bg-[#EFECE6] text-[#8C7A6B] text-xs font-semibold leading-none shrink-0">
                       ${escapeHtml(currentTag)}
                     </span>
                   `;
+
+                  return `
+                    ${tagBadgeHtml}
+                    <h3 class="text-xs font-semibold text-[#3A3734] tabular-nums shrink-0">
+                      ${dateTimelineText}
+                    </h3>
+                  `;
                 }
-                return !locked ? `
-                  <button type="button" onclick="openSingleDayTagModal(${selectedDayIndex})"
-                    class="inline-flex items-center gap-1 h-5 px-1.5 rounded-md text-[10px] font-medium text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] cursor-pointer transition-colors shrink-0">
-                    <i class="fa-solid fa-plus text-[8px] text-[#8C7A6B]" aria-hidden="true"></i>
-                    <span>加標籤</span>
-                  </button>
-                ` : '';
+
+                return `
+                  <h3 class="text-xs font-semibold text-[#3A3734] tabular-nums shrink-0">
+                    ${dateTimelineText}
+                  </h3>
+                  ${!locked ? `
+                    <button type="button" onclick="openSingleDayTagModal(${selectedDayIndex})"
+                      class="inline-flex items-center gap-1 h-5 px-1.5 rounded-md text-[10px] font-medium text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] cursor-pointer transition-colors shrink-0">
+                      <i class="fa-solid fa-plus text-[8px] text-[#8C7A6B]" aria-hidden="true"></i>
+                      <span>加標籤</span>
+                    </button>
+                  ` : ''}
+                `;
               })()}
             </div>
 
@@ -7906,7 +8154,7 @@ function openAssignVaultCandidateToTripModal(candId) {
                 ${eventsList.length > 1 ? `
                   <button type="button" onclick="sortDayEventsByTime(${selectedDayIndex})"
                     class="inline-flex items-center justify-center gap-1 h-7 px-2 rounded-lg border border-[#EAE6DF] bg-white hover:border-[#8C7A6B] text-[#3A3734] text-[11px] font-medium leading-none cursor-pointer transition-colors">
-                    <i class="fa-solid fa-arrow-down-short-wide text-[10px] text-[#8C7A6B]"></i>
+                    <i class="fa-solid fa-arrow-down-short-wide text-[10px] text-[#8C7A6B]" aria-hidden="true"></i>
                     <span>排序</span>
                   </button>
                 ` : ''}
@@ -7916,7 +8164,7 @@ function openAssignVaultCandidateToTripModal(candId) {
                 </button>
                 <button type="button" onclick="openEventModal(${selectedDayIndex})"
                   class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-lg bg-[#8C7A6B] hover:bg-[#7A695B] text-white text-[11px] font-medium leading-none cursor-pointer transition-colors">
-                  <i class="fa-solid fa-plus text-[9px]"></i>
+                  <i class="fa-solid fa-plus text-[9px]" aria-hidden="true"></i>
                   <span>新增</span>
                 </button>
               </div>
@@ -7925,16 +8173,203 @@ function openAssignVaultCandidateToTripModal(candId) {
 
           ${eventsList.length === 0 ? `
             <div class="muji-card p-6 text-center text-xs text-[#7D766D]">
-              這天尚無行程${!locked ? '，點擊「＋ 新增」或從「候選行程」拋轉候補項目' : ''}。
+              這天尚無行程${!locked ? '，點擊「＋ 新增」或從「口袋名單」排入候補項目' : ''}。
             </div>
           ` : `
             <div class="relative pl-4 border-l border-[#EAE6DF] space-y-3 ml-1.5">
-              ${eventsList.map((ev, idx, arr) => renderDailyEventCard(ev, selectedDayIndex, idx, arr.length)).join('')}
+              ${buildDayDisplayBlocks(eventsList).map(blk => {
+                if (blk.type === 'group') {
+                  return renderDailyGroupBlockCard(blk, selectedDayIndex);
+                }
+                return renderDailyEventCard(blk.ev, selectedDayIndex, blk.idx, eventsList.length);
+              }).join('')}
             </div>
           `}
         </section>
       `;
     }
+
+    function renderDailyGroupBlockCard(blk, dayIdx) {
+      const trip = getActiveTrip();
+      const locked = isTripLocked(trip);
+      const groupTime = (blk.groupTime || '').trim();
+      const canEditGroup = !locked && blk.items.every(({ ev }) => !isAutoSyncedEvent(ev));
+
+      return `
+        <div class="relative">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#5E7867] ring-4 ring-[#F7F6F2] absolute -left-[21.5px] top-4"></span>
+          <div class="rounded-2xl border border-[#5E7867]/40 bg-[#F4F7F5] p-3.5 space-y-2.5">
+            <!-- 群組標頭：群組時段 + 群組名稱 + 調整群組時間/改天 -->
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#5E7867]/20">
+              <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                ${groupTime ? `
+                  <span class="inline-flex items-center text-[11px] font-semibold text-[#5E7867] bg-white border border-[#5E7867]/30 px-2 py-0.5 rounded-md tabular-nums">
+                    ${escapeHtml(groupTime)}
+                  </span>
+                ` : `
+                  <span class="inline-flex items-center text-[11px] font-medium text-[#7D766D] bg-white border border-[#EAE6DF] px-2 py-0.5 rounded-md">
+                    未定時段
+                  </span>
+                `}
+                <span class="inline-flex items-center gap-1 text-xs font-semibold text-[#3A3734] truncate">
+                  <i class="fa-solid fa-layer-group text-[#5E7867] text-[11px] shrink-0"></i>
+                  <span class="truncate">${escapeHtml(blk.groupName)}</span>
+                  <span class="text-[10px] font-normal text-[#7D766D] shrink-0">(${blk.items.length} 項)</span>
+                </span>
+              </div>
+
+              ${canEditGroup ? `
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-group-name="${escapeHtml(blk.groupName)}" onclick="openGroupScheduleModalFromBtn(event, ${dayIdx})"
+                    class="h-6 px-2 rounded-md bg-white border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors">
+                    <i class="fa-regular fa-clock text-[10px] text-[#5E7867]"></i>
+                    <span>群組排程</span>
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- 群組內子行程列表（不重複顯示各自時間，專注順序與細節） -->
+            <div class="space-y-2">
+              ${blk.items.map(({ ev }, gIdx) => {
+                const nestedShop = Array.isArray(ev.shoppingItems) ? ev.shoppingItems : [];
+                const unboughtCount = nestedShop.filter(i => !i.bought).length;
+                const isExpanded = Boolean(ev.shopExpanded);
+                const safeWebUrl = sanitizeUrl(ev.webUrl);
+                const safeMapUrl = sanitizeUrl(ev.mapUrl);
+
+                return `
+                  <div class="bg-white border border-[#EAE6DF] rounded-xl p-3 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-start gap-2 min-w-0 flex-1">
+                        <span class="w-4 h-4 rounded-full bg-[#EFECE6] text-[#8C7A6B] text-[10px] font-bold inline-flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                          ${gIdx + 1}
+                        </span>
+                        <div class="min-w-0 flex-1">
+                          ${locked ? `
+                            <div class="text-sm font-semibold text-[#3A3734] leading-snug break-words">
+                              ${renderEventTitleWithCategoryIcon(ev.title, ev.type)}
+                            </div>
+                          ` : `
+                            <button type="button" onclick="handleEventTitleClick(${dayIdx}, '${escapeAttr(ev.id)}')"
+                              class="text-left text-sm font-semibold text-[#3A3734] hover:underline leading-snug break-words cursor-pointer">
+                              ${renderEventTitleWithCategoryIcon(ev.title, ev.type)}
+                            </button>
+                          `}
+                        </div>
+                      </div>
+
+                      <div class="flex items-center gap-0.5 shrink-0">
+                        ${!locked && gIdx > 0 ? `
+                          <button type="button" data-group-name="${escapeHtml(blk.groupName)}" onclick="reorderEventInGroup(${dayIdx}, this.dataset.groupName || '', '${escapeAttr(ev.id)}', -1)" title="群組內上移"
+                            class="text-[#7D766D] hover:text-[#3A3734] px-1 py-0.5 text-[11px] cursor-pointer">↑</button>
+                        ` : ''}
+                        ${!locked && gIdx < blk.items.length - 1 ? `
+                          <button type="button" data-group-name="${escapeHtml(blk.groupName)}" onclick="reorderEventInGroup(${dayIdx}, this.dataset.groupName || '', '${escapeAttr(ev.id)}', 1)" title="群組內下移"
+                            class="text-[#7D766D] hover:text-[#3A3734] px-1 py-0.5 text-[11px] cursor-pointer">↓</button>
+                        ` : ''}
+                        ${safeWebUrl ? `
+                          <a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer" title="開啟相關網頁"
+                            class="text-[#8C7A6B] hover:text-[#3A3734] p-1 text-xs inline-flex items-center justify-center">
+                            <i class="fa-solid fa-globe"></i>
+                          </a>
+                        ` : ''}
+                        ${safeMapUrl ? `
+                          <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖"
+                            class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs inline-flex items-center justify-center">
+                            <i class="fa-solid fa-location-arrow"></i>
+                          </a>
+                        ` : ''}
+                        ${!locked ? `
+                          <button type="button" onclick="handleEventTitleClick(${dayIdx}, '${escapeAttr(ev.id)}')" title="編輯"
+                            class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs cursor-pointer">
+                            <i class="fa-solid fa-pen"></i>
+                          </button>
+                          <button type="button" onclick="ungroupSingleEvent(${dayIdx}, '${escapeAttr(ev.id)}')" title="拆出群組"
+                            class="text-[10px] text-[#7D766D] hover:text-[#9C4646] px-1 cursor-pointer">
+                            拆出
+                          </button>
+                        ` : ''}
+                      </div>
+                    </div>
+
+                    ${ev.hours ? `
+                      <div class="text-[11px] text-[#7D766D] flex items-center gap-1.5 pl-6">
+                        <i class="fa-regular fa-clock text-[#8C7A6B] text-[10px]"></i>
+                        <span>營業時間：${escapeHtml(ev.hours)}</span>
+                      </div>
+                    ` : ''}
+
+                    ${ev.address ? `
+                      <div class="text-[11px] text-[#7D766D] flex items-start gap-1.5 leading-relaxed pl-6">
+                        <i class="fa-solid fa-map-pin text-[#8C7A6B] text-[10px] mt-0.5 shrink-0"></i>
+                        <span class="break-words">${escapeHtml(ev.address)}</span>
+                      </div>
+                    ` : ''}
+
+                    ${ev.note ? `<p class="text-xs text-[#7D766D] leading-relaxed whitespace-pre-line break-words pl-6">${escapeHtml(ev.note)}</p>` : ''}
+
+                    <!-- 子項目的展開購物清單 -->
+                    <div class="pt-1.5 border-t border-[#EAE6DF] pl-6">
+                      <div class="flex items-center justify-between gap-2">
+                        <button type="button" onclick="toggleEventShopExpand(${dayIdx}, '${escapeAttr(ev.id)}')"
+                          class="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#3A3734] hover:text-[#8C7A6B] cursor-pointer py-0.5">
+                          <i class="fa-solid ${isExpanded ? 'fa-chevron-down' : 'fa-chevron-right'} text-[9px] text-[#8C7A6B]"></i>
+                          <span>展開購物清單 (${nestedShop.length})</span>
+                          ${nestedShop.length > 0 ? `
+                            <span class="text-[10px] leading-none px-1.5 py-0.5 rounded-full font-semibold ${
+                              unboughtCount > 0 ? 'bg-[#8C7A6B] text-white' : 'bg-[#E9EFEA] text-[#5E7867]'
+                            }">${unboughtCount > 0 ? `${unboughtCount} 待買` : '已完成'}</span>
+                          ` : ''}
+                        </button>
+                        ${!locked ? `
+                          <button type="button" onclick="openAddNestedShopModal(${dayIdx}, '${escapeAttr(ev.id)}')"
+                            class="text-[11px] font-medium text-[#5E7867] hover:underline cursor-pointer">
+                            <i class="fa-solid fa-cart-plus text-[9px]"></i>
+                          </button>
+                        ` : ''}
+                      </div>
+
+                      ${isExpanded ? `
+                        <div class="mt-2 bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl p-2 space-y-1.5">
+                          ${nestedShop.length === 0 ? `
+                            <div class="text-[11px] text-[#7D766D] py-1">此地點尚無展開的購物項目。</div>
+                          ` : nestedShop.map(item => `
+                            <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-[#EAE6DF]">
+                              <label class="flex items-start gap-2 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'} text-xs">
+                                <input type="checkbox" ${item.bought ? 'checked' : ''} ${locked ? 'disabled' : `onchange="toggleNestedShopItem(${dayIdx}, '${escapeAttr(ev.id)}', '${escapeAttr(item.id)}')"`}
+                                  class="w-3.5 h-3.5 mt-0.5 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
+                                <div class="min-w-0 flex-1">
+                                  <span class="${item.bought ? 'line-through text-[#7D766D]' : 'font-medium text-[#3A3734]'}">${escapeHtml(item.name)}</span>
+                                  ${item.note ? `<span class="text-[10px] text-[#7D766D] ml-1.5">${escapeHtml(item.note)}</span>` : ''}
+                                </div>
+                              </label>
+                              ${!locked ? `
+                                <div class="flex items-center gap-1 shrink-0">
+                                  <button type="button" onclick="unassignNestedShopItem(${dayIdx}, '${escapeAttr(ev.id)}', '${escapeAttr(item.id)}')" title="移出此地點"
+                                    class="text-[#7D766D] hover:text-[#8C7A6B] text-[11px] p-0.5 cursor-pointer">
+                                    <i class="fa-solid fa-rotate-left"></i>
+                                  </button>
+                                  <button type="button" onclick="deleteNestedShopItem(${dayIdx}, '${escapeAttr(ev.id)}', '${escapeAttr(item.id)}')" title="刪除"
+                                    class="text-[#7D766D] hover:text-[#9C4646] text-[11px] p-0.5 cursor-pointer">
+                                    <i class="fa-solid fa-xmark"></i>
+                                  </button>
+                                </div>
+                              ` : ''}
+                            </div>
+                          `).join('')}
+                        </div>
+                      ` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
 
     function renderDailyEventCard(ev, dayIdx, idx, total) {
       const trip = getActiveTrip();
@@ -8085,12 +8520,14 @@ function openAssignVaultCandidateToTripModal(candId) {
             <div class="flex items-center justify-end gap-3 pt-0.5 flex-wrap">
               <button type="button" onclick="openCopyItemToOtherTripModal('event', ${dayIdx}, '${escapeAttr(ev.id)}')"
                 class="text-[11px] text-[#7D766D] hover:text-[#5E7867] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors">
-                <i class="fa-solid fa-share text-[10px]"></i>複製到其他旅程
+                <i class="fa-solid fa-clone text-[10px]" aria-hidden="true"></i>
+                <span>複製到其他旅程</span>
               </button>
               ${!isAuto && !locked ? `
                 <button type="button" onclick="returnEventToCandidate(${dayIdx}, '${escapeAttr(ev.id)}')"
-                  class="text-[11px] text-[#8C7A6B] hover:underline font-medium inline-flex items-center gap-1 cursor-pointer">
-                  <i class="fa-solid fa-rotate-left text-[10px]"></i>退回候選
+                  class="text-[11px] text-[#7D766D] hover:text-[#5E7867] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors">
+                  <i class="fa-solid fa-rotate-left text-[10px]" aria-hidden="true"></i>
+                  <span>移至口袋名單</span>
                 </button>
               ` : ''}
             </div>
@@ -8132,7 +8569,7 @@ function openAssignVaultCandidateToTripModal(candId) {
                       </label>
                       ${!locked ? `
                         <div class="flex items-center gap-1 shrink-0">
-                          <button type="button" onclick="unassignNestedShopItem(${dayIdx}, '${escapeAttr(ev.id)}', '${escapeAttr(item.id)}')" title="移出此地點（保留在本趟採買清單）"
+                          <button type="button" onclick="unassignNestedShopItem(${dayIdx}, '${escapeAttr(ev.id)}', '${escapeAttr(item.id)}')" title="移出此地點（保留在本趟購物清單）"
                             class="text-[#7D766D] hover:text-[#8C7A6B] text-[11px] p-0.5 cursor-pointer">
                             <i class="fa-solid fa-rotate-left"></i>
                           </button>
@@ -8465,15 +8902,20 @@ function openAssignVaultCandidateToTripModal(candId) {
         transport: '交通'
       };
 
+      const splitLoc = typeof normalizeLocationAndAddress === 'function'
+        ? normalizeLocationAndAddress('', ev.address || '')
+        : { location: '', address: ev.address || '' };
+
       trip.candidateEvents.unshift({
         id: 'cd_' + Date.now(),
         category: catMap[ev.type] || '備用',
         name: stripLeadingVisualIcons(ev.title),
-        location: ev.address || '',
+        location: splitLoc.location,
+        address: splitLoc.address,
         hours: ev.hours || '',
         mapUrl: ev.mapUrl || '',
         webUrl: ev.webUrl || '',
-        note: ev.note || `自 ${formatShortDate(day.date)} 退回候選`,
+        note: ev.note || `自 ${formatShortDate(day.date)} 移至清單`,
         shoppingItems: Array.isArray(ev.shoppingItems) ? JSON.parse(JSON.stringify(ev.shoppingItems)) : []
       });
 
@@ -8489,7 +8931,7 @@ function openAssignVaultCandidateToTripModal(candId) {
 
       saveState();
       renderMainContent(true);
-      showToast(`已將「${stripLeadingVisualIcons(ev.title)}」退回候選行程`);
+      showToast(`已將「${stripLeadingVisualIcons(ev.title)}」移至本趟口袋名單`);
     }
 
     // --- 11D. 行程地點內嵌購物項目 ---
@@ -8632,7 +9074,7 @@ function openAssignVaultCandidateToTripModal(candId) {
 
       saveState();
       renderMainContent(true);
-      showToast('已移出此地點，保留於本趟採買清單');
+      showToast('已移出此地點，保留於本趟購物清單');
     }
 
     function deleteNestedShopItem(dayIdx, eventId, itemId) {
@@ -8729,6 +9171,182 @@ function openAssignVaultCandidateToTripModal(candId) {
       showToast('已清除當日標籤');
     }
 
+    let draggedGroupItemPayload = null;
+
+    function onGroupItemDragStart(event, dayIdx, groupName, eventId) {
+      event.stopPropagation(); // 阻止冒泡，避免觸發外層整組拖曳
+      const trip = getActiveTrip();
+      if (isTripLocked(trip)) {
+        event.preventDefault();
+        return;
+      }
+      draggedGroupItemPayload = { dayIdx, groupName, eventId };
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', JSON.stringify(draggedGroupItemPayload));
+      }
+    }
+
+    function onGroupItemDrop(event, dayIdx, groupName, targetEventId) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.currentTarget) {
+        event.currentTarget.classList.remove('drag-over-card');
+      }
+      const trip = getActiveTrip();
+      if (!guardTripUnlocked(trip)) return;
+
+      const payload = draggedGroupItemPayload;
+      draggedGroupItemPayload = null;
+      if (!payload || payload.dayIdx !== dayIdx || payload.groupName !== groupName) return;
+      if (payload.eventId === targetEventId) return;
+
+      moveGroupItemToTarget(dayIdx, groupName, payload.eventId, targetEventId);
+    }
+
+    function reorderEventInGroup(dayIdx, groupName, eventId, delta) {
+      const trip = getActiveTrip();
+      if (!guardTripUnlocked(trip)) return;
+      const day = trip.days?.[dayIdx];
+      if (!day || !Array.isArray(day.events)) return;
+
+      const groupEvents = day.events.filter(ev => (ev.groupName || '').trim() === groupName);
+      const pos = groupEvents.findIndex(ev => ev.id === eventId);
+      const targetPos = pos + delta;
+      if (pos === -1 || targetPos < 0 || targetPos >= groupEvents.length) return;
+
+      moveGroupItemToTarget(dayIdx, groupName, eventId, groupEvents[targetPos].id);
+    }
+
+    function moveGroupItemToTarget(dayIdx, groupName, sourceId, targetId) {
+      const trip = getActiveTrip();
+      const day = trip.days?.[dayIdx];
+      if (!day || !Array.isArray(day.events)) return;
+
+      const fromIdx = day.events.findIndex(ev => ev.id === sourceId);
+      const toIdx = day.events.findIndex(ev => ev.id === targetId);
+      if (fromIdx === -1 || toIdx === -1) return;
+
+      const sourceEv = day.events[fromIdx];
+      const targetEv = day.events[toIdx];
+      if (isAutoSyncedEvent(sourceEv) || isAutoSyncedEvent(targetEv)) return;
+
+      // 若兩者皆有時間且不同，互換時間以維持手動調整後的新順序
+      if (sourceEv.time && targetEv.time && sourceEv.time !== targetEv.time) {
+        const tmpTime = sourceEv.time;
+        sourceEv.time = targetEv.time;
+        targetEv.time = tmpTime;
+      }
+
+      const [moved] = day.events.splice(fromIdx, 1);
+      const nextToIdx = day.events.findIndex(ev => ev.id === targetId);
+      const insertIdx = fromIdx < toIdx ? nextToIdx + 1 : nextToIdx;
+      day.events.splice(insertIdx, 0, moved);
+
+      saveState();
+      renderMainContent(true);
+      showToast('已調整群組內順序');
+    }
+
+    function openGroupScheduleModalFromBtn(event, dayIdx) {
+      const groupName = event?.currentTarget?.dataset?.groupName || '';
+      if (!groupName) return;
+      openGroupScheduleModal(dayIdx, groupName);
+    }
+
+    function openGroupScheduleModal(fromDayIdx, groupName) {
+      const trip = getActiveTrip();
+      if (!guardTripUnlocked(trip)) return;
+      const day = trip.days?.[fromDayIdx];
+      if (!day) return;
+
+      const members = (day.events || []).filter(ev => (ev.groupName || '').trim() === groupName);
+      if (members.length === 0) return;
+      const currentGroupTime = (members[0].groupTime || members[0].time || '').trim();
+
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <div class="min-w-0 pr-2">
+            <h3 class="text-sm font-semibold text-[#3A3734] truncate">群組排程：${escapeHtml(groupName)}</h3>
+            <p class="text-[11px] text-[#7D766D] mt-0.5">共 ${members.length} 項連帶行程，將一起排入指定日期與時段</p>
+          </div>
+          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer shrink-0"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form onsubmit="confirmGroupSchedule(event, ${fromDayIdx})" class="space-y-3 text-xs">
+          <input type="hidden" id="groupSchedNameHidden" value="${escapeHtml(groupName)}">
+          <div>
+            <label class="block font-medium text-[#7D766D] mb-1">排在哪一天</label>
+            <select id="groupSchedDaySelect" class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-semibold text-[#3A3734]">
+              ${trip.days.map((d, idx) => `
+                <option value="${idx}" ${idx === fromDayIdx ? 'selected' : ''}>
+                  ${escapeHtml(formatDayOptionLabel(d, idx))}${idx === fromDayIdx ? '（目前）' : ''}
+                </option>
+              `).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-[#7D766D] mb-1">群組時段（24 小時制，可留空）</label>
+            <div class="flex items-center gap-2">
+              <input type="text" id="groupSchedTimeInput" inputmode="numeric" maxlength="5" placeholder="例如 10:00"
+                oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)"
+                value="${escapeHtml(currentGroupTime)}"
+                class="flex-1 min-w-0 h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-semibold text-[#3A3734]">
+              <button type="button" onclick="document.getElementById('groupSchedTimeInput').value=''"
+                class="h-9 px-3 rounded-xl bg-white border border-[#EAE6DF] text-[#7D766D] hover:text-[#3A3734] text-xs font-medium cursor-pointer shrink-0">
+                清除
+              </button>
+            </div>
+          </div>
+          <button type="submit" class="w-full muji-btn bg-[#5E7867] text-white py-2.5 font-semibold text-xs">
+            確認更新群組排程
+          </button>
+        </form>
+      `);
+    }
+
+    function confirmGroupSchedule(e, fromDayIdx) {
+      e.preventDefault();
+      const trip = getActiveTrip();
+      if (!guardTripUnlocked(trip)) return;
+
+      const groupName = (document.getElementById('groupSchedNameHidden')?.value || '').trim();
+      const targetDayIdx = parseInt(document.getElementById('groupSchedDaySelect')?.value, 10);
+      const normalizedTime = normalize24hTimeInput(document.getElementById('groupSchedTimeInput')?.value || '', true);
+
+      if (normalizedTime === null) {
+        showToast('請輸入正確的 24 小時制時間（例如 10:00 或留空）');
+        return;
+      }
+
+      const sourceDay = trip.days?.[fromDayIdx];
+      const targetDay = trip.days?.[targetDayIdx];
+      if (!sourceDay || !targetDay || !groupName) return;
+
+      const moving = (sourceDay.events || []).filter(ev => (ev.groupName || '').trim() === groupName);
+      if (moving.length === 0 || moving.some(isAutoSyncedEvent)) return;
+
+      moving.forEach(ev => {
+        ev.groupTime = normalizedTime;
+        ev.time = ''; // 群組內子項不各自帶時間，統一依群組時段排程
+      });
+
+      if (fromDayIdx !== targetDayIdx) {
+        sourceDay.events = sourceDay.events.filter(ev => (ev.groupName || '').trim() !== groupName);
+        if (!Array.isArray(targetDay.events)) targetDay.events = [];
+        targetDay.events.push(...moving);
+      }
+
+      sortEventsByTimeInPlace(targetDay.events);
+      saveState();
+      closeModal();
+      renderMainContent(true);
+      showToast(
+        fromDayIdx !== targetDayIdx
+          ? `已將群組「${groupName}」移至 Day ${targetDayIdx + 1}${normalizedTime ? `（${normalizedTime}）` : ''}`
+          : (normalizedTime ? `已設定群組時段為 ${normalizedTime}` : '已清除群組時段')
+      );
+    }
+
 
     function openBatchDayTagsModal() {
       const trip = getActiveTrip();
@@ -8795,20 +9413,7 @@ function openAssignVaultCandidateToTripModal(candId) {
       showToast('已更新整趟每日標籤');
     }
 
-    function buildDayDisplayBlocks(events) {
-      const blocks = [];
-      (events || []).forEach((ev, idx) => {
-        const g = (ev.groupName || '').trim();
-        if (g && blocks.length > 0 && blocks[blocks.length - 1].type === 'group' && blocks[blocks.length - 1].groupName === g) {
-          blocks[blocks.length - 1].items.push({ ev, idx });
-        } else if (g) {
-          blocks.push({ type: 'group', groupName: g, items: [{ ev, idx }] });
-        } else {
-          blocks.push({ type: 'single', ev, idx });
-        }
-      });
-      return blocks;
-    }
+    
 
     function renderAllDaysBoardSubView(trip) {
       const locked = isTripLocked(trip);
@@ -8837,6 +9442,8 @@ function openAssignVaultCandidateToTripModal(candId) {
             const sortedEvents = sortEventsByTimeInPlace(d.events || []);
             const blocks = buildDayDisplayBlocks(sortedEvents);
             const tagText = (d.tag || '').trim();
+            const dayDateLabel = `Day ${dayIdx + 1} · ${formatShortDate(d.date)} (${getWeekdayStr(d.date)})`;
+
             return `
               <div class="muji-card p-3 space-y-2 transition-colors"
                 ondragover="onBoardDayDragOver(event)"
@@ -8844,25 +9451,35 @@ function openAssignVaultCandidateToTripModal(candId) {
                 ondrop="onBoardDayDrop(event, ${dayIdx})">
                 <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[#EAE6DF]">
                   <div class="flex items-center gap-1.5 flex-wrap min-w-0 flex-1">
-                    <button type="button" onclick="selectedDayIndex=${dayIdx}; appState.intripSubView='daily'; switchPerspective('intrip')"
-                      class="text-left text-xs font-semibold text-[#3A3734] tabular-nums cursor-pointer hover:text-[#8C7A6B] truncate">
-                      Day ${dayIdx + 1} · ${formatShortDate(d.date)} (${getWeekdayStr(d.date)})
-                    </button>
                     ${tagText ? (
                       !locked ? `
                         <button type="button" onclick="openSingleDayTagModal(${dayIdx})"
                           title="點擊編輯標籤" aria-label="點擊編輯標籤"
-                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EFECE6] hover:bg-[#E5E0D6] text-[#8C7A6B] text-[10px] font-semibold cursor-pointer transition-colors shrink-0">
+                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EFECE6] hover:bg-[#E5E0D6] text-[#8C7A6B] text-xs font-semibold cursor-pointer transition-colors shrink-0">
                           <span>${escapeHtml(tagText)}</span>
-                          <i class="fa-solid fa-pen text-[8px] opacity-75" aria-hidden="true"></i>
+                          <i class="fa-solid fa-pen text-[9px] opacity-75" aria-hidden="true"></i>
                         </button>
                       ` : `
-                        <span class="px-2 py-0.5 rounded-md bg-[#EFECE6] text-[#8C7A6B] text-[10px] font-semibold shrink-0">
+                        <span class="px-2 py-0.5 rounded-md bg-[#EFECE6] text-[#8C7A6B] text-xs font-semibold shrink-0">
                           ${escapeHtml(tagText)}
                         </span>
                       `
                     ) : ''}
-                    ${d.temp ? `<span class="text-[10px] text-[#7D766D] shrink-0">${escapeHtml(d.temp)}</span>` : ''}
+
+                    <button type="button" onclick="selectedDayIndex=${dayIdx}; appState.intripSubView='daily'; switchPerspective('intrip')"
+                      class="text-left text-xs font-semibold text-[#3A3734] tabular-nums cursor-pointer hover:text-[#8C7A6B] truncate">
+                      ${dayDateLabel}
+                    </button>
+
+                    ${!tagText && !locked ? `
+                      <button type="button" onclick="openSingleDayTagModal(${dayIdx})"
+                        class="inline-flex items-center gap-1 h-5 px-1.5 rounded-md text-[10px] font-medium text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] cursor-pointer transition-colors shrink-0">
+                        <i class="fa-solid fa-plus text-[8px] text-[#8C7A6B]" aria-hidden="true"></i>
+                        <span>加標籤</span>
+                      </button>
+                    ` : ''}
+
+                    ${d.temp ? `<span class="text-[10px] text-[#7D766D] tabular-nums shrink-0">${escapeHtml(d.temp)}</span>` : ''}
                   </div>
                   ${!locked ? `
                     <div class="flex items-center gap-1.5 shrink-0">
@@ -8895,38 +9512,69 @@ function openAssignVaultCandidateToTripModal(candId) {
                             class="rounded-xl border border-[#5E7867]/35 bg-[#F4F7F5] p-2.5 space-y-1.5 ${canDragGroup ? 'cursor-grab active:cursor-grabbing' : ''}">
                             <div class="flex items-center justify-between gap-2">
                               <div class="flex items-center gap-1.5 min-w-0">
-                                ${canDragGroup ? `<i class="fa-solid fa-grip-vertical text-[#7D766D] text-[10px]"></i>` : ''}
+                                ${canDragGroup ? `<i class="fa-solid fa-grip-vertical text-[#7D766D] text-[10px] shrink-0"></i>` : ''}
                                 <span class="text-[11px] font-semibold text-[#5E7867] truncate">
                                   <i class="fa-solid fa-layer-group mr-1 text-[10px]"></i>${escapeHtml(blk.groupName)} (${blk.items.length} 項連帶)
                                 </span>
                               </div>
                               <div class="flex items-center gap-1 shrink-0">
                                 ${canDragGroup ? `
-                                  <button type="button" data-group-name="${escapeHtml(blk.groupName)}" onclick="openMoveGroupFromBtn(event, ${dayIdx})"
-                                    class="bg-white border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2 py-0.5 rounded-md text-[10px] font-medium cursor-pointer">
-                                    整組改天
+                                  <button type="button" data-group-name="${escapeHtml(blk.groupName)}" onclick="openAddEventsToGroupModalFromBtn(event, ${dayIdx})" title="把既有行程加入此群組"
+                                    class="bg-white border border-[#EAE6DF] hover:border-[#5E7867] text-[#5E7867] px-1.5 py-0.5 rounded-md text-[10px] font-medium cursor-pointer inline-flex items-center gap-0.5">
+                                    <i class="fa-solid fa-plus text-[9px]"></i>
+                                    <span>加入</span>
+                                  </button>
+                                  <button type="button" data-group-name="${escapeHtml(blk.groupName)}" onclick="openRenameGroupModalFromBtn(event, ${dayIdx})" title="重新命名群組"
+                                    class="bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#7D766D] hover:text-[#3A3734] px-1.5 py-0.5 rounded-md text-[10px] font-medium cursor-pointer inline-flex items-center gap-0.5">
+                                    <i class="fa-solid fa-pen text-[9px]"></i>
+                                    <span>改名</span>
+                                  </button>
+                                  <button type="button" data-group-name="${escapeHtml(blk.groupName)}" onclick="openGroupScheduleModalFromBtn(event, ${dayIdx})"
+                                    class="bg-white border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2 py-0.5 rounded-md text-[10px] font-medium cursor-pointer inline-flex items-center gap-0.5">
+                                  群組排程
                                   </button>
                                 ` : ''}
                                 <button type="button" data-group-name="${escapeHtml(blk.groupName)}" onclick="saveGroupToCandidateVaultFromBtn(event, ${dayIdx})" title="整組移至踩點靈感"
                                   class="bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#8C7A6B] px-2 py-0.5 rounded-md text-[10px] font-medium cursor-pointer">
-                                  存候選庫
+                                  存入靈感庫
                                 </button>
                               </div>
                             </div>
                             <div class="space-y-1 pl-3 border-l-2 border-[#5E7867]/30">
-                              ${blk.items.map(({ ev }) => {
+                              ${blk.items.map(({ ev }, gItemIdx) => {
                                 const isEvAuto = isAutoSyncedEvent(ev);
+                                const canEditItem = !isEvAuto && !locked;
                                 return `
-                                  <div class="flex items-center justify-between gap-2 text-xs bg-white/85 px-2 py-1.5 rounded-lg">
+                                  <div ${canEditItem ? `draggable="true" data-group-name="${escapeHtml(blk.groupName)}" ondragstart="onGroupItemDragStart(event, ${dayIdx}, this.dataset.groupName || '', '${escapeAttr(ev.id)}')" ondragover="onDragOverItem(event)" ondragleave="onDragLeaveItem(event)" ondrop="onGroupItemDrop(event, ${dayIdx}, this.dataset.groupName || '', '${escapeAttr(ev.id)}')"` : ''}
+                                    class="flex items-center justify-between gap-1.5 text-xs bg-white/90 px-2 py-1.5 rounded-lg border border-transparent ${canEditItem ? 'hover:border-[#EAE6DF]' : ''}">
                                     <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                                      ${canEditItem ? `<i class="fa-solid fa-grip-lines text-[#B8B0A4] text-[9px] shrink-0 cursor-grab" title="拖曳調整群組內順序"></i>` : ''}
                                       ${ev.time ? `<span class="text-[10px] font-semibold ${isEvAuto ? 'text-[#B93838]' : 'text-[#7D766D]'} tabular-nums shrink-0 leading-none">${escapeHtml(ev.time)}</span>` : ''}
                                       <div class="min-w-0 flex-1 font-medium ${isEvAuto ? 'text-[#B93838]' : 'text-[#3A3734]'}" title="${isEvAuto ? '由「預訂與票券」同步產生，不可直接變動' : ''}">${renderEventTitleWithCategoryIcon(ev.title, ev.type, true)}</div>
                                     </div>
-                                    ${!isEvAuto && !locked ? `
-                                      <button type="button" onclick="ungroupSingleEvent(${dayIdx}, '${escapeAttr(ev.id)}')" title="移出此群組"
-                                        class="text-[10px] text-[#7D766D] hover:text-[#9C4646] shrink-0 cursor-pointer">
-                                        拆出
-                                      </button>
+                                    ${canEditItem ? `
+                                      <div class="flex items-center gap-1 shrink-0">
+                                        ${gItemIdx > 0 ? `
+                                          <button type="button" data-group-name="${escapeHtml(blk.groupName)}" onclick="reorderEventInGroup(${dayIdx}, this.dataset.groupName || '', '${escapeAttr(ev.id)}', -1)" title="群組內上移"
+                                            class="w-5 h-5 rounded text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] text-[10px] cursor-pointer">↑</button>
+                                        ` : ''}
+                                        ${gItemIdx < blk.items.length - 1 ? `
+                                          <button type="button" data-group-name="${escapeHtml(blk.groupName)}" onclick="reorderEventInGroup(${dayIdx}, this.dataset.groupName || '', '${escapeAttr(ev.id)}', 1)" title="群組內下移"
+                                            class="w-5 h-5 rounded text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] text-[10px] cursor-pointer">↓</button>
+                                        ` : ''}
+                                        <button type="button" onclick="openQuickRescheduleEventModal(${dayIdx}, '${escapeAttr(ev.id)}')" title="修改時間"
+                                          class="w-5 h-5 rounded text-[#8C7A6B] hover:text-[#3A3734] hover:bg-[#F7F6F2] inline-flex items-center justify-center text-[10px] cursor-pointer">
+                                          <i class="fa-regular fa-clock"></i>
+                                        </button>
+                                        <button type="button" onclick="openEventModal(${dayIdx}, '${escapeAttr(ev.id)}')" title="編輯行程內容"
+                                          class="w-5 h-5 rounded text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] inline-flex items-center justify-center text-[10px] cursor-pointer">
+                                          <i class="fa-solid fa-pen"></i>
+                                        </button>
+                                        <button type="button" onclick="ungroupSingleEvent(${dayIdx}, '${escapeAttr(ev.id)}')" title="移出此群組"
+                                          class="text-[10px] text-[#7D766D] hover:text-[#9C4646] px-1 cursor-pointer">
+                                          拆出
+                                        </button>
+                                      </div>
                                     ` : (isEvAuto ? `
                                       <span class="text-[10px] text-[#B93838]/80 shrink-0">同步鎖定</span>
                                     ` : '')}
@@ -8994,10 +9642,166 @@ function openAssignVaultCandidateToTripModal(candId) {
       `;
     }
 
-    function openMoveGroupFromBtn(event, fromDayIdx) {
+
+    function openRenameGroupModalFromBtn(event, dayIdx) {
       const groupName = event?.currentTarget?.dataset?.groupName || '';
       if (!groupName) return;
-      openMoveGroupModal(fromDayIdx, groupName);
+      openRenameGroupModal(dayIdx, groupName);
+    }
+
+    function openRenameGroupModal(dayIdx, oldGroupName) {
+      const trip = getActiveTrip();
+      if (!guardTripUnlocked(trip)) return;
+      const day = trip.days?.[dayIdx];
+      if (!day) return;
+
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-semibold text-[#3A3734]">重新命名連帶群組</h3>
+            <p class="text-[11px] text-[#7D766D] mt-0.5 tabular-nums">${escapeHtml(formatDayOptionLabel(day, dayIdx))}</p>
+          </div>
+          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form onsubmit="confirmRenameGroup(event, ${dayIdx})" class="space-y-3 text-xs">
+          <input type="hidden" id="renameGroupOldName" value="${escapeHtml(oldGroupName)}">
+          <div>
+            <label for="renameGroupNewNameInput" class="block font-medium text-[#7D766D] mb-1">新群組名稱 *</label>
+            <input type="text" id="renameGroupNewNameInput" required autofocus maxlength="30"
+              value="${escapeHtml(oldGroupName)}"
+              class="w-full h-9 bg-white border border-[#EAE6DF] focus:border-[#5E7867] focus:outline-none rounded-xl px-3 font-semibold text-[#3A3734]">
+          </div>
+          <label class="flex items-center gap-2 bg-[#F7F6F2] border border-[#EAE6DF] p-2.5 rounded-xl cursor-pointer">
+            <input type="checkbox" id="renameGroupAcrossTrip" class="w-4 h-4 accent-[#5E7867] rounded">
+            <span class="text-[#3A3734]">同時更新整趟旅程中所有同名的連帶群組</span>
+          </label>
+          <button type="submit" class="w-full muji-btn bg-[#5E7867] text-white py-2.5 font-semibold text-xs">
+            確認更新群組名稱
+          </button>
+        </form>
+      `);
+
+      requestAnimationFrame(() => {
+        const input = document.getElementById('renameGroupNewNameInput');
+        if (input) {
+          input.focus();
+          input.select();
+        }
+      });
+    }
+
+    function confirmRenameGroup(e, dayIdx) {
+      e.preventDefault();
+      const trip = getActiveTrip();
+      if (!guardTripUnlocked(trip)) return;
+
+      const oldName = (document.getElementById('renameGroupOldName')?.value || '').trim();
+      const newName = (document.getElementById('renameGroupNewNameInput')?.value || '').trim();
+      const acrossTrip = Boolean(document.getElementById('renameGroupAcrossTrip')?.checked);
+      if (!oldName || !newName) return;
+
+      const targetDays = acrossTrip ? (trip.days || []) : [trip.days?.[dayIdx]].filter(Boolean);
+      let updatedCount = 0;
+
+      targetDays.forEach(d => {
+        (d.events || []).forEach(ev => {
+          if ((ev.groupName || '').trim() === oldName) {
+            ev.groupName = newName;
+            updatedCount++;
+          }
+        });
+      });
+
+      saveState();
+      closeModal();
+      renderMainContent(true);
+      showToast(updatedCount > 0 ? `已將群組重新命名為「${newName}」` : '未找到符合的群組項目');
+    }
+
+    function openAddEventsToGroupModalFromBtn(event, dayIdx) {
+      const groupName = event?.currentTarget?.dataset?.groupName || '';
+      if (!groupName) return;
+      openAddEventsToGroupModal(dayIdx, groupName);
+    }
+
+    function openAddEventsToGroupModal(dayIdx, groupName) {
+      const trip = getActiveTrip();
+      if (!guardTripUnlocked(trip)) return;
+      const day = trip.days?.[dayIdx];
+      if (!day) return;
+
+      const availableEvents = (day.events || []).filter(ev =>
+        !isAutoSyncedEvent(ev) && (ev.groupName || '').trim() !== groupName
+      );
+
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <div class="min-w-0 pr-2">
+            <h3 class="text-sm font-semibold text-[#3A3734] truncate">加入行程至「${escapeHtml(groupName)}」</h3>
+            <p class="text-[11px] text-[#7D766D] mt-0.5 tabular-nums">${escapeHtml(formatDayOptionLabel(day, dayIdx))}</p>
+          </div>
+          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer shrink-0"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form onsubmit="confirmAddEventsToGroup(event, ${dayIdx})" class="space-y-3 text-xs">
+          <input type="hidden" id="addToGroupTargetName" value="${escapeHtml(groupName)}">
+          <div>
+            <label class="block font-medium text-[#7D766D] mb-1">勾選當天要併入此群組的行程</label>
+            <div class="space-y-1.5 max-h-52 overflow-y-auto bg-white border border-[#EAE6DF] rounded-xl p-2.5">
+              ${availableEvents.length === 0 ? `
+                <p class="text-[11px] text-[#7D766D] py-2 text-center">當天沒有可加入的獨立或其他群組行程</p>
+              ` : availableEvents.map(ev => {
+                const existingGrp = (ev.groupName || '').trim();
+                return `
+                  <label class="flex items-center justify-between gap-2 text-xs cursor-pointer py-1 border-b last:border-b-0 border-[#F5F2EC]">
+                    <span class="flex items-center gap-2 min-w-0 flex-1">
+                      <input type="checkbox" name="addToGroupEvId" value="${escapeAttr(ev.id)}" class="w-4 h-4 accent-[#5E7867] rounded shrink-0">
+                      <span class="truncate">${ev.time ? `[${escapeHtml(ev.time)}] ` : ''}${escapeHtml(stripLeadingVisualIcons(ev.title))}</span>
+                    </span>
+                    ${existingGrp ? `
+                      <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#EFECE6] text-[#7D766D] shrink-0">原：${escapeHtml(existingGrp)}</span>
+                    ` : ''}
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          </div>
+          <button type="submit" ${availableEvents.length === 0 ? 'disabled' : ''}
+            class="w-full muji-btn bg-[#5E7867] text-white py-2.5 font-semibold text-xs disabled:opacity-50">
+            確認加入群組
+          </button>
+        </form>
+      `);
+    }
+
+    function confirmAddEventsToGroup(e, dayIdx) {
+      e.preventDefault();
+      const trip = getActiveTrip();
+      if (!guardTripUnlocked(trip)) return;
+      const day = trip.days?.[dayIdx];
+      if (!day) return;
+
+      const targetGroupName = (document.getElementById('addToGroupTargetName')?.value || '').trim();
+      const checkedIds = new Set(
+        Array.from(document.querySelectorAll('input[name="addToGroupEvId"]:checked')).map(el => el.value)
+      );
+
+      if (!targetGroupName || checkedIds.size === 0) {
+        showToast('請至少勾選 1 個要加入的行程');
+        return;
+      }
+
+      let addedCount = 0;
+      (day.events || []).forEach(ev => {
+        if (!isAutoSyncedEvent(ev) && checkedIds.has(ev.id)) {
+          ev.groupName = targetGroupName;
+          addedCount++;
+        }
+      });
+
+      saveState();
+      closeModal();
+      renderMainContent(true);
+      showToast(`已將 ${addedCount} 項行程加入「${targetGroupName}」`);
     }
 
     function saveGroupToCandidateVaultFromBtn(event, dayIdx) {
@@ -9072,21 +9876,71 @@ function openAssignVaultCandidateToTripModal(candId) {
         const cand = candIdx !== -1 ? trip.candidateEvents[candIdx] : null;
         if (!cand) return;
 
+        const cleanGroupName = stripLeadingVisualIcons(cand.name || '').trim();
+        const now = Date.now();
+
+        // 1. 連帶群組候選：整組保留順序排入目標日，並統一設定 groupTime，不打散
+        if (cand.isBundle && Array.isArray(cand.bundleEvents) && cand.bundleEvents.length > 0) {
+          const defaultGroupTime = normalize24hTimeInput(cand.time || '', true) || '';
+          const createdMembers = cand.bundleEvents.map((be, bIdx) => {
+            const clonedBe = JSON.parse(JSON.stringify(be));
+            const inheritedShop = Array.isArray(clonedBe.shoppingItems) ? clonedBe.shoppingItems : [];
+            return {
+              id: `ev_grp_${now}_${bIdx}`,
+              time: '',
+              groupTime: defaultGroupTime,
+              title: stripLeadingVisualIcons(clonedBe.title),
+              groupName: cleanGroupName,
+              type: clonedBe.type || 'spot',
+              hours: clonedBe.hours || '',
+              address: (clonedBe.address || clonedBe.location || '').trim(),
+              mapUrl: clonedBe.mapUrl || '',
+              webUrl: clonedBe.webUrl || '',
+              note: clonedBe.note || '',
+              shopExpanded: inheritedShop.length > 0,
+              shoppingItems: inheritedShop
+            };
+          });
+
+          targetDay.events.push(...createdMembers);
+
+          // 若群組本身尚未指定時段，依拖入位置自動推算建議時段並同步給整組
+          if (!defaultGroupTime) {
+            const firstInsertIdx = targetDay.events.length - createdMembers.length;
+            applySuggestedTimeOnDrop(targetDay.events, firstInsertIdx);
+            const suggestedTime = (targetDay.events[firstInsertIdx]?.time || '').trim();
+            createdMembers.forEach(m => {
+              m.groupTime = suggestedTime;
+              m.time = '';
+            });
+          }
+
+          trip.candidateEvents.splice(candIdx, 1);
+          sortEventsByTimeInPlace(targetDay.events);
+          saveState();
+          renderApp();
+          showToast(`已將連帶群組「${cleanGroupName}」(${createdMembers.length} 項) 排入 Day ${targetDayIdx + 1}`);
+          return;
+        }
+
+        // 2. 一般單項候選
         const typeMap = { '美食': 'food', '購物': 'shop', '行程': 'spot', '住宿': 'bed', '交通': 'transport', '備用': 'spot' };
         const clonedCand = JSON.parse(JSON.stringify(cand));
         const { id: _oldCandId, category, name, location, ...extraFields } = clonedCand;
         const inheritedShop = Array.isArray(extraFields.shoppingItems) ? extraFields.shoppingItems : [];
+        const resolvedAddress = (extraFields.address || location || '').trim();
 
         targetDay.events.push({
           ...extraFields,
-          id: 'ev_cand_' + Date.now(),
-          time: '',
-          title: stripLeadingVisualIcons(name),
+          id: 'ev_cand_' + now,
+          time: normalize24hTimeInput(extraFields.time || '', true) || '',
+          title: cleanGroupName,
           groupName: extraFields.groupName || '',
           type: typeMap[category] || extraFields.type || 'spot',
           hours: extraFields.hours || '',
-          address: location || extraFields.address || '',
+          address: resolvedAddress,
           mapUrl: extraFields.mapUrl || '',
+          webUrl: extraFields.webUrl || '',
           note: extraFields.note || '',
           shopExpanded: typeof extraFields.shopExpanded === 'boolean' ? extraFields.shopExpanded : inheritedShop.length > 0,
           shoppingItems: inheritedShop
@@ -9094,11 +9948,13 @@ function openAssignVaultCandidateToTripModal(candId) {
 
         trip.candidateEvents.splice(candIdx, 1);
         const insertIdx = targetDay.events.length - 1;
-        applySuggestedTimeOnDrop(targetDay.events, insertIdx);
+        if (!targetDay.events[insertIdx].time) {
+          applySuggestedTimeOnDrop(targetDay.events, insertIdx);
+        }
         sortEventsByTimeInPlace(targetDay.events);
         saveState();
         renderApp();
-        showToast(`已將「${stripLeadingVisualIcons(cand.name)}」排入 Day ${targetDayIdx + 1}`);
+        showToast(`已將「${cleanGroupName}」排入 Day ${targetDayIdx + 1}`);
         return;
       }
 
@@ -9114,14 +9970,16 @@ function openAssignVaultCandidateToTripModal(candId) {
         sortEventsByTimeInPlace(targetDay.events);
         saveState();
         renderMainContent(true);
-        showToast(`已將群組「${payload.groupName}」(${moving.length}項) 移至 Day ${targetDayIdx + 1}`);
+        showToast(`已將群組「${payload.groupName}」(${moving.length} 項) 移至 Day ${targetDayIdx + 1}`);
       } else if (payload.kind === 'single') {
         const idx = sourceDay.events.findIndex(ev => ev.id === payload.itemId);
         if (idx === -1) return;
         const [moved] = sourceDay.events.splice(idx, 1);
         targetDay.events.push(moved);
         const insertIdx = targetDay.events.length - 1;
-        applySuggestedTimeOnDrop(targetDay.events, insertIdx);
+        if (!targetDay.events[insertIdx].time) {
+          applySuggestedTimeOnDrop(targetDay.events, insertIdx);
+        }
         sortEventsByTimeInPlace(targetDay.events);
         saveState();
         renderMainContent(true);
@@ -9357,6 +10215,27 @@ function openAssignVaultCandidateToTripModal(candId) {
       showToast(`已建立連帶群組「${groupName}」`);
     }
 
+    // 存入踩點靈感庫（保留 groupTime 與子項目順序）
+    function resolveGroupRegionFromItems(items = []) {
+      const regions = [];
+      items.forEach(item => {
+        const rawAddr = (item.address || '').trim();
+        const rawLoc = (item.location || '').trim();
+        const parsed = typeof normalizeLocationAndAddress === 'function'
+          ? normalizeLocationAndAddress(rawLoc, rawAddr)
+          : { location: rawLoc || (typeof formatNormalizedJapanLocation === 'function' ? formatNormalizedJapanLocation(rawAddr) : '') };
+        const reg = (parsed.location || '').trim();
+        if (reg && !regions.includes(reg)) {
+          regions.push(reg);
+        }
+      });
+      if (regions.length === 0) return '';
+      if (regions.length === 1) return regions[0];
+      // 若同城市不同商圈（例如「東京 · 澀谷」與「東京 · 原宿」），收斂成共同城市「東京」
+      const cities = [...new Set(regions.map(r => r.split('·')[0].trim()))];
+      return cities.length === 1 ? cities[0] : regions[0];
+    }
+
     function saveGroupToCandidateVault(dayIdx, groupName) {
       const trip = getActiveTrip();
       const day = trip?.days?.[dayIdx];
@@ -9364,13 +10243,17 @@ function openAssignVaultCandidateToTripModal(candId) {
       const items = (day.events || []).filter(ev => (ev.groupName || '').trim() === groupName);
       if (items.length === 0) return;
 
+      const groupTime = (items[0].groupTime || items[0].time || '').trim();
+      const groupRegion = resolveGroupRegionFromItems(items);
+
       if (!Array.isArray(appState.candidateVault)) appState.candidateVault = [];
       appState.candidateVault.unshift({
         id: 'cv_grp_' + Date.now(),
         isBundle: true,
         category: '連帶群組',
         name: groupName,
-        location: `${items.length} 個連帶行程`,
+        time: groupTime,
+        location: groupRegion,
         note: items.map(i => stripLeadingVisualIcons(i.title)).join(' → '),
         bundleEvents: items.map(i => ({
           title: stripLeadingVisualIcons(i.title),
@@ -9386,7 +10269,8 @@ function openAssignVaultCandidateToTripModal(candId) {
         }))
       });
       saveState();
-      showToast(`已將群組「${groupName}」移至踩點靈感`);
+      if (typeof renderBottomNav === 'function') renderBottomNav();
+      showToast(`已將連帶群組「${groupName}」存入踩點靈感庫`);
     }
 
     // --- 11F. 購物指南子視圖與 CRUD ---
@@ -9413,7 +10297,7 @@ function openAssignVaultCandidateToTripModal(candId) {
         <section class="grid grid-cols-2 gap-1.5 bg-[#EFECE6] p-1 rounded-xl border border-[#EAE6DF] text-xs">
           <button type="button" onclick="shopViewMode='trip'; renderMainContent(true); updateBadges();"
             class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${shopViewMode === 'trip' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'}">
-            本趟採買清單 (${boughtCount}/${total})
+            本趟採買清單 (${boughtCount})
           </button>
           <button type="button" onclick="shopViewMode='vault'; renderMainContent(true); updateBadges();"
             class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${shopViewMode === 'vault' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'}">
@@ -9477,7 +10361,7 @@ function openAssignVaultCandidateToTripModal(candId) {
                   ${!locked ? `
                     <button type="button" onclick="openAssignShopToEventModal('${escapeAttr(item.id)}')" title="排入某天某個地點"
                       class="h-7 bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2 rounded-lg text-[11px] font-medium leading-none cursor-pointer transition-colors">
-                      排入行程
+                      排入單項行程
                     </button>
                     <button type="button" onclick="deleteTripShopItem('${escapeAttr(item.id)}')" title="移除"
                       class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center justify-center text-xs cursor-pointer transition-colors"><i class="fa-solid fa-xmark"></i></button>
@@ -9525,8 +10409,9 @@ function openAssignVaultCandidateToTripModal(candId) {
                       </span>
                     ` : (!locked ? `
                       <button type="button" onclick="importVaultItemToTrip('${escapeAttr(m.id)}')"
-                        class="muji-btn bg-[#8C7A6B] text-white px-3 py-1.5 text-xs font-medium">
-                        <i class="fa-solid fa-plus text-[10px] mr-1"></i>一鍵加入本趟清單
+                        class="text-[11px] text-[#7D766D] hover:text-[#5E7867] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0">
+                        <i class="fa-solid fa-cart-plus text-[10px]" aria-hidden="true"></i>
+                        <span>加入本趟購物清單</span>
                       </button>
                     ` : '')}
                   </div>
@@ -9970,7 +10855,7 @@ function openAssignVaultCandidateToTripModal(candId) {
       });
       saveState();
       renderApp();
-      showToast(`已將「${m.name}」加入本趟採買清單`);
+      showToast(`已將「${m.name}」加入本趟購物清單`);
     }
 
     function deleteVaultShopItem(masterId) {
@@ -9984,6 +10869,14 @@ function openAssignVaultCandidateToTripModal(candId) {
       const locked = isTripLocked(trip);
       const list = candidateViewMode === 'trip' ? (trip.candidateEvents || []) : (appState.candidateVault || []);
       const cats = ['all', '美食', '店家', '行程', '住宿', '交通', '備用', '連帶群組'];
+      const rawLocForDisplay = /^\d+\s*個連帶行程$/.test((c.location || '').trim())
+              ? ''
+              : (c.location || '');
+            const splitLoc = typeof normalizeLocationAndAddress === 'function'
+              ? normalizeLocationAndAddress(rawLocForDisplay, c.address || '')
+              : { location: rawLocForDisplay.trim(), address: (c.address || '').trim() };
+            const displayLoc = splitLoc.location;
+            const cleanAddress = splitLoc.address;
       const filtered = candidateCategoryFilter === 'all'
         ? list
         : list.filter(c => {
@@ -10016,7 +10909,7 @@ function openAssignVaultCandidateToTripModal(candId) {
 
           ${!locked || candidateViewMode === 'vault' ? `
             <button type="button" onclick="openCandidateModal('${escapeAttr(candidateViewMode)}')" class="muji-btn bg-[#8C7A6B] text-white px-3 py-1 text-xs font-medium leading-normal shrink-0">
-              <i class="fa-solid fa-plus text-[10px] mr-1"></i>新增候補
+              <i class="fa-solid fa-plus text-[10px] mr-1"></i>新增行程
             </button>
           ` : ''}
         </div>
@@ -10029,22 +10922,29 @@ function openAssignVaultCandidateToTripModal(candId) {
               ? c.bundleEvents
               : (Array.isArray(c.groupItems) ? c.groupItems : []);
             const isGroupBundle = Boolean(c.isBundle) || (c.category || '') === '連帶群組' || bundleList.length > 0;
-            const hasTopMeta = Boolean(c.location || isGroupBundle);
+            const splitLoc = typeof normalizeLocationAndAddress === 'function'
+              ? normalizeLocationAndAddress(c.location || '', c.address || '')
+              : { location: (c.location || '').trim(), address: (c.address || '').trim() };
+            const displayLoc = splitLoc.location;
+            const cleanAddress = splitLoc.address;
+            const hasTopMeta = Boolean(displayLoc || isGroupBundle);
             const safeWebUrl = sanitizeUrl(c.webUrl);
             const safeMapUrl = sanitizeUrl(c.mapUrl);
+
             return `
               <div class="muji-card p-3.5 space-y-2">
                 ${hasTopMeta ? `
                   <div class="flex items-center justify-between gap-1.5">
                     <div class="flex items-center gap-1.5 flex-wrap min-w-0">
                       ${isGroupBundle ? `
-                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#E9EFEA] text-[#5E7867] border border-[#5E7867]/20">
+                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#E9EFEA] text-[#5E7867] border border-[#5E7867]/20 shrink-0">
                           連帶群組${bundleList.length > 0 ? ` · ${bundleList.length} 項` : ''}
                         </span>
                       ` : ''}
-                      ${c.location ? `
-                        <span class="text-[11px] font-medium text-[#7D766D] bg-[#F7F6F2] border border-[#EAE6DF] px-2 py-0.5 rounded-md">
-                          ${escapeHtml(c.location)}
+                      ${displayLoc ? `
+                        <span title="${escapeAttr(displayLoc)}"
+                          class="max-w-[160px] truncate text-[11px] font-medium text-[#5E7867] bg-[#F4F7F5] border border-[#5E7867]/25 px-2 py-0.5 rounded-md">
+                          ${escapeHtml(displayLoc)}
                         </span>
                       ` : ''}
                     </div>
@@ -10090,24 +10990,16 @@ function openAssignVaultCandidateToTripModal(candId) {
                   </div>
                 `}
 
+                ${cleanAddress && cleanAddress !== displayLoc ? `<div class="text-[11px] text-[#7D766D] break-words leading-snug">地址：${escapeHtml(cleanAddress)}</div>` : ''}
                 ${c.hours ? `<div class="text-[11px] text-[#7D766D]">營業時間：${escapeHtml(c.hours)}</div>` : ''}
                 ${c.note ? `<p class="text-xs text-[#7D766D] leading-relaxed whitespace-pre-line">${escapeHtml(c.note)}</p>` : ''}
 
-                <div class="flex items-center gap-2 pt-1 flex-wrap">
+                <div class="flex items-center gap-3 pt-1.5 flex-wrap">
                   ${!locked ? `
                     <button type="button" onclick="openTransferCandidateModal('${escapeAttr(c.id)}', '${escapeAttr(candidateViewMode)}')"
-                      class="muji-btn bg-[#5E7867] text-white px-3 py-1.5 text-xs font-medium leading-none">
-                      <i class="fa-solid fa-calendar-plus mr-1"></i>轉入指定日期行程
-                    </button>
-                  ` : ''}
-                  ${candidateViewMode === 'trip' ? `
-                    <button type="button" onclick="openCopyItemToOtherTripModal('candidate', -1, '${escapeAttr(c.id)}')"
-                      class="h-7 bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#5E7867] px-2.5 rounded-lg text-xs font-medium leading-none cursor-pointer transition-colors">
-                      複製到其他旅程
-                    </button>
-                    <button type="button" onclick="saveCandidateToVault('${escapeAttr(c.id)}')"
-                      class="h-7 bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#7D766D] px-2.5 rounded-lg text-xs font-medium leading-none cursor-pointer transition-colors">
-                      移至踩點靈感庫
+                      class="text-[11px] text-[#7D766D] hover:text-[#5E7867] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors">
+                      <i class="fa-solid fa-calendar-plus text-[10px]" aria-hidden="true"></i>
+                      <span>加入時間軸</span>
                     </button>
                   ` : ''}
                 </div>
@@ -10190,13 +11082,19 @@ function openAssignVaultCandidateToTripModal(candId) {
         if (!Array.isArray(appState.candidateVault)) appState.candidateVault = [];
       }
 
+      const rawLocInput = (document.getElementById('candLoc')?.value || '').trim();
+      const rawAddrInput = (document.getElementById('candAddress')?.value || '').trim();
+      const splitLoc = typeof normalizeLocationAndAddress === 'function'
+        ? normalizeLocationAndAddress(rawLocInput, rawAddrInput)
+        : { location: rawLocInput, address: rawAddrInput };
+
       const list = mode === 'trip' ? trip.candidateEvents : appState.candidateVault;
       const payload = {
         id: candId || ('cand_' + Date.now()),
         category: document.getElementById('candCat')?.value || '行程',
         name: stripLeadingVisualIcons((document.getElementById('candName')?.value || '').trim()),
-        location: (document.getElementById('candLoc')?.value || '').trim(),
-        address: (document.getElementById('candAddress')?.value || '').trim(),
+        location: splitLoc.location,
+        address: splitLoc.address,
         hours: (document.getElementById('candHours')?.value || '').trim(),
         webUrl: (document.getElementById('candWeb')?.value || '').trim(),
         mapUrl: (document.getElementById('candMap')?.value || '').trim(),
@@ -10229,14 +11127,37 @@ function openAssignVaultCandidateToTripModal(candId) {
       renderMainContent(true);
     }
 
+    function isNameInCandidateVault(rawName) {
+      const target = stripLeadingVisualIcons(rawName || '').trim();
+      if (!target || !Array.isArray(appState.candidateVault)) return false;
+      return appState.candidateVault.some(
+        item => stripLeadingVisualIcons(item?.name || '').trim() === target
+      );
+    }
+
     function saveCandidateToVault(candId) {
       const trip = getActiveTrip();
+      if (!trip || !Array.isArray(trip.candidateEvents)) return;
       const cand = trip.candidateEvents.find(c => c.id === candId);
       if (!cand) return;
-      if (!appState.candidateVault.some(v => v.name === cand.name)) {
-        appState.candidateVault.unshift({ ...cand, id: 'cv_' + Date.now() });
+
+      if (!Array.isArray(appState.candidateVault)) appState.candidateVault = [];
+      const cleanName = stripLeadingVisualIcons(cand.name || '').trim();
+      if (!cleanName) return;
+
+      if (!isNameInCandidateVault(cleanName)) {
+        const resolvedLoc = (cand.location || '').trim();
+        const resolvedAddr = (cand.address || cand.location || '').trim();
+        appState.candidateVault.unshift({
+          ...JSON.parse(JSON.stringify(cand)),
+          id: 'cv_' + Date.now(),
+          name: cleanName,
+          location: resolvedLoc,
+          address: resolvedAddr
+        });
         saveState();
-        showToast(`已將「${stripLeadingVisualIcons(cand.name)}」移至踩點靈感`);
+        if (typeof renderBottomNav === 'function') renderBottomNav();
+        showToast(`已將「${cleanName}」移至踩點靈感`);
       } else {
         showToast('此項目已在踩點靈感中');
       }
@@ -10249,6 +11170,7 @@ function openAssignVaultCandidateToTripModal(candId) {
       const cand = list.find(c => c.id === candId);
       if (!cand) return;
       const resolvedAddress = (cand.address || '').trim() || (cand.location || '').trim();
+      const defaultToPool = mode === 'vault' && (!Array.isArray(trip.days) || trip.days.length === 0);
 
       openModal(`
         <div class="flex items-center justify-between mb-3">
@@ -10258,31 +11180,55 @@ function openAssignVaultCandidateToTripModal(candId) {
         <form onsubmit="confirmTransferCandidate(event, '${escapeAttr(candId)}', '${escapeAttr(mode)}')" class="space-y-3 text-xs">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">選擇目標日期 *</label>
-            <select id="trDayIdx" class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-semibold text-[#3A3734]">
-              ${trip.days.map((d, idx) => `
-                <option value="${idx}" ${idx === selectedDayIndex ? 'selected' : ''}>
+            <select id="trDayIdx" onchange="syncTransferModalState()"
+              class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-semibold text-[#3A3734]">
+              <option value="pool" ${defaultToPool ? 'selected' : ''}>不指定日期（放進本趟候選池）</option>
+              ${(trip.days || []).map((d, idx) => `
+                <option value="${idx}" ${!defaultToPool && idx === selectedDayIndex ? 'selected' : ''}>
                   ${escapeHtml(formatDayOptionLabel(d, idx))}
                 </option>
               `).join('')}
             </select>
           </div>
-          <div>
+          <div id="trTimeFieldWrap">
             <label class="block font-medium text-[#7D766D] mb-1">預計時間（24 小時制，可留空）</label>
             <input type="text" id="trTime" inputmode="numeric" maxlength="5" placeholder="HH:MM（選填）"
-              oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" value=""
+              oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)" value="${escapeHtml(cand.time || '')}"
               class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium">
           </div>
           ${mode === 'trip' ? `
-            <label class="flex items-center gap-2 bg-[#EFECE6] p-2.5 rounded-xl cursor-pointer">
+            <label id="trRemoveOriginWrap" class="flex items-center gap-2 bg-[#EFECE6] p-2.5 rounded-xl cursor-pointer">
               <input type="checkbox" id="trRemoveOrigin" checked class="w-4 h-4 accent-[#5E7867]">
               <span class="font-medium text-[#3A3734]">轉入後從「彈性行程」移除</span>
             </label>
           ` : ''}
-          <button type="submit" class="w-full muji-btn bg-[#5E7867] text-white py-2.5 font-semibold text-xs">
+          ${resolvedAddress ? `
+            <div class="text-[11px] text-[#7D766D] bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl px-3 py-2 truncate">
+              地址／地點：${escapeHtml(resolvedAddress)}
+            </div>
+          ` : ''}
+          <button type="submit" id="trSubmitBtn" class="w-full muji-btn bg-[#5E7867] text-white py-2.5 font-semibold text-xs">
             確認排入每日行程
           </button>
         </form>
       `);
+
+      syncTransferModalState();
+    }
+
+    function syncTransferModalState() {
+      const daySel = document.getElementById('trDayIdx');
+      const timeWrap = document.getElementById('trTimeFieldWrap');
+      const removeWrap = document.getElementById('trRemoveOriginWrap');
+      const submitBtn = document.getElementById('trSubmitBtn');
+      if (!daySel) return;
+
+      const isPool = daySel.value === 'pool';
+      if (timeWrap) timeWrap.classList.toggle('hidden', isPool);
+      if (removeWrap) removeWrap.classList.toggle('hidden', isPool);
+      if (submitBtn) {
+        submitBtn.textContent = isPool ? '加入本趟候選池' : '確認排入每日行程';
+      }
     }
 
     function confirmTransferCandidate(e, candId, mode) {
@@ -10294,15 +11240,68 @@ function openAssignVaultCandidateToTripModal(candId) {
         unlockSubmitButton(e);
         return;
       }
+
       const list = mode === 'trip' ? trip.candidateEvents : appState.candidateVault;
-      const cand = list.find(c => c.id === candId);
+      const cand = Array.isArray(list) ? list.find(c => c.id === candId) : null;
       if (!cand) {
         unlockSubmitButton(e);
         return;
       }
 
-      const dayIdx = parseInt(document.getElementById('trDayIdx').value, 10);
-      const time = normalize24hTimeInput(document.getElementById('trTime').value, true);
+      const rawDayVal = (document.getElementById('trDayIdx')?.value ?? '').trim();
+      const cleanName = stripLeadingVisualIcons(cand.name || '').trim();
+      const resolvedAddress = (cand.address || cand.location || '').trim();
+
+      // 1. 不指定日期：放進本趟候選池
+      if (rawDayVal === 'pool') {
+        if (!Array.isArray(trip.candidateEvents)) trip.candidateEvents = [];
+
+        if (mode === 'vault') {
+          const exists = trip.candidateEvents.some(
+            c => stripLeadingVisualIcons(c.name || '').trim() === cleanName
+          );
+          if (!exists) {
+            const clonedVaultCand = JSON.parse(JSON.stringify(cand));
+            trip.candidateEvents.unshift({
+              ...clonedVaultCand,
+              id: `cand_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              name: cleanName,
+              location: (clonedVaultCand.location || '').trim(),
+              address: (clonedVaultCand.address || clonedVaultCand.location || '').trim()
+            });
+          }
+        } else {
+          cand.address = resolvedAddress;
+        }
+
+        saveState();
+        closeModal();
+        unlockSubmitButton(e);
+        renderMainContent(true);
+        if (typeof renderBottomNav === 'function') renderBottomNav();
+        showToast(`已將「${cleanName || '候選項目'}」放入「${trip.name}」候選池`);
+        return;
+      }
+
+      // 2. 指定日期：驗證 dayIdx 與目標日期存在
+      const dayIdx = parseInt(rawDayVal, 10);
+      if (!Array.isArray(trip.days) || Number.isNaN(dayIdx) || dayIdx < 0 || dayIdx >= trip.days.length) {
+        showToast('請選擇有效的目標日期');
+        unlockSubmitButton(e);
+        return;
+      }
+
+      const targetDay = trip.days[dayIdx];
+      if (!targetDay) {
+        showToast('找不到指定的行程日期');
+        unlockSubmitButton(e);
+        return;
+      }
+      if (!Array.isArray(targetDay.events)) {
+        targetDay.events = [];
+      }
+
+      const time = normalize24hTimeInput(document.getElementById('trTime')?.value || '', true);
       if (time === null) {
         showToast('請輸入正確的 24 小時制時間（例如 14:30 或留空）');
         unlockSubmitButton(e);
@@ -10313,17 +11312,19 @@ function openAssignVaultCandidateToTripModal(candId) {
 
       if (cand.isBundle && Array.isArray(cand.bundleEvents)) {
         const now = Date.now();
+        const assignedGroupTime = time || normalize24hTimeInput(cand.time || '', true) || '';
         cand.bundleEvents.forEach((be, bIdx) => {
           const clonedBe = JSON.parse(JSON.stringify(be));
           const inheritedShop = Array.isArray(clonedBe.shoppingItems) ? clonedBe.shoppingItems : [];
-          trip.days[dayIdx].events.push({
+          targetDay.events.push({
             id: `ev_grp_${now}_${bIdx}`,
-            time: normalize24hTimeInput(clonedBe.time || '', true) || '',
+            time: '',
+            groupTime: assignedGroupTime,
             title: stripLeadingVisualIcons(clonedBe.title),
-            groupName: cand.name,
+            groupName: cleanName,
             type: clonedBe.type || 'spot',
             hours: clonedBe.hours || '',
-            address: clonedBe.address || '',
+            address: (clonedBe.address || clonedBe.location || resolvedAddress || '').trim(),
             mapUrl: clonedBe.mapUrl || '',
             webUrl: clonedBe.webUrl || '',
             note: clonedBe.note || '',
@@ -10336,7 +11337,7 @@ function openAssignVaultCandidateToTripModal(candId) {
         const { id: _oldCandId, category, name, location, ...extraFields } = clonedCand;
         const inheritedShop = Array.isArray(extraFields.shoppingItems) ? extraFields.shoppingItems : [];
 
-        trip.days[dayIdx].events.push({
+        targetDay.events.push({
           ...extraFields,
           id: 'ev_cand_' + Date.now(),
           time,
@@ -10344,7 +11345,7 @@ function openAssignVaultCandidateToTripModal(candId) {
           groupName: extraFields.groupName || '',
           type: typeMap[category] || extraFields.type || 'spot',
           hours: extraFields.hours || '',
-          address: location || extraFields.address || '',
+          address: (extraFields.address || location || '').trim(),
           mapUrl: extraFields.mapUrl || '',
           note: extraFields.note || '',
           shopExpanded: typeof extraFields.shopExpanded === 'boolean' ? extraFields.shopExpanded : inheritedShop.length > 0,
@@ -10359,16 +11360,17 @@ function openAssignVaultCandidateToTripModal(candId) {
         }
       }
 
-      sortEventsByTimeInPlace(trip.days[dayIdx].events);
+      sortEventsByTimeInPlace(targetDay.events);
       selectedDayIndex = dayIdx;
       appState.activePerspective = 'intrip';
       appState.intripSubView = 'daily';
       saveState();
       closeModal();
+      unlockSubmitButton(e);
       renderApp();
       showToast(`已排入 Day ${dayIdx + 1}`);
     }
-    
+
     // =========================================================================
     // BLOCK 12. Perspective 3: 旅途完成（總結、退稅管理、未完成清單、封存複製）
     // =========================================================================
@@ -10435,10 +11437,10 @@ function openAssignVaultCandidateToTripModal(candId) {
             </h2>
 
             ${!locked ? `
-              <button type="button" onclick="openTaxRefundModal()"
-                class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-lg border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] hover:border-[#8C7A6B] text-[#3A3734] text-[11px] font-medium leading-none shrink-0 cursor-pointer transition-colors">
-                <i class="fa-solid fa-plus text-[9px] text-[#8C7A6B]" aria-hidden="true"></i>
-                <span>記退稅</span>
+              <button type="button" onclick="openTaxCompanyManagerModal()"
+                class="inline-flex items-center justify-center gap-1 h-6 px-2.5 rounded-md border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] hover:border-[#8C7A6B] text-[#7D766D] hover:text-[#3A3734] text-[11px] font-medium leading-none cursor-pointer transition-colors">
+                <i class="fa-solid fa-building text-[9px] text-[#8C7A6B]" aria-hidden="true"></i>
+                <span>退稅公司</span>
               </button>
             ` : ''}
           </div>
@@ -10448,14 +11450,6 @@ function openAssignVaultCandidateToTripModal(candId) {
               尚無退稅紀錄，可先點右下角「退稅公司」建立公司與退稅方式，再點「＋ 記退稅」新增明細。
             </div>
           ` : renderTaxRefundByMethodAndCompany(trip, taxList, locked)}
-
-          <div class="flex items-center justify-end pt-0.5">
-            <button type="button" onclick="openTaxCompanyManagerModal()"
-              class="inline-flex items-center justify-center gap-1 h-6 px-2.5 rounded-md border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] hover:border-[#8C7A6B] text-[#7D766D] hover:text-[#3A3734] text-[11px] font-medium leading-none cursor-pointer transition-colors">
-              <i class="fa-solid fa-building text-[9px] text-[#8C7A6B]" aria-hidden="true"></i>
-              <span>退稅公司</span>
-            </button>
-          </div>
         </section>
 
         <!-- 未完成清單：拆分為未買清單結算 + 未完成行程結算 -->
@@ -10478,7 +11472,7 @@ function openAssignVaultCandidateToTripModal(candId) {
               ${unboughtTrip.length > 0 ? `
                 <button type="button" onclick="transferAllUnboughtToVault()"
                   class="inline-flex items-center justify-center h-7 px-2.5 rounded-lg bg-[#8C7A6B] hover:bg-[#7A695B] text-white text-[11px] font-medium leading-none shrink-0 cursor-pointer transition-colors">
-                  存入購物靈感庫
+                  全部新增到靈感庫
                 </button>
               ` : ''}
             </div>
@@ -10499,7 +11493,7 @@ function openAssignVaultCandidateToTripModal(candId) {
                         ${item.location ? `<div class="text-[10px] text-[#7D766D] mt-0.5 truncate">${escapeHtml(item.location)}</div>` : ''}
                       </div>
                       ${alreadyInVault ? `
-                        <span class="inline-flex items-center h-5 px-2 rounded-md text-[10px] text-[#5E7867] bg-[#E9EFEA] font-medium shrink-0">已在靈感庫</span>
+                        <span class="inline-flex items-center h-5 px-2 rounded-md text-[10px] text-[#5E7867] bg-[#E9EFEA] font-medium shrink-0">已存入靈感庫</span>
                       ` : `
                         <button type="button" onclick="transferSingleUnboughtToVault('${escapeAttr(item.id)}')"
                           class="inline-flex items-center justify-center h-7 px-2.5 rounded-lg bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#3A3734] text-[11px] font-medium leading-none shrink-0 cursor-pointer transition-colors">
@@ -10523,7 +11517,7 @@ function openAssignVaultCandidateToTripModal(candId) {
               ${unfinishedCandidates.length > 0 ? `
                 <button type="button" onclick="transferAllUnfinishedTripCandidatesToVault()"
                   class="inline-flex items-center justify-center h-7 px-2.5 rounded-lg bg-[#8C7A6B] hover:bg-[#7A695B] text-white text-[11px] font-medium leading-none shrink-0 cursor-pointer transition-colors">
-                  存入踩點靈感庫
+                  全部新增到靈感庫
                 </button>
               ` : ''}
             </div>
@@ -10539,9 +11533,10 @@ function openAssignVaultCandidateToTripModal(candId) {
                   const cleanName = stripLeadingVisualIcons(cand.name || '').trim();
                   const alreadyInCandVault = existingCandidateNames.has(cleanName);
                   const displayLoc = typeof formatNormalizedJapanLocation === 'function'
-                    ? formatNormalizedJapanLocation(cand.location)
-                    : (cand.location || '');
-                  const subMeta = [cand.category || '', displayLoc].filter(Boolean).join(' · ');
+                    ? formatNormalizedJapanLocation(cand.location || cand.address || '')
+                    : (cand.location || cand.address || '');
+                  const firstNoteLine = String(cand.note || '').split(/\r?\n/)[0].trim();
+                  const subMeta = [displayLoc, firstNoteLine].filter(Boolean).join(' · ');
 
                   return `
                     <div class="flex items-center justify-between gap-2 bg-[#F7F6F2] px-3 py-2 rounded-xl border border-[#EAE6DF] text-xs">
@@ -10550,11 +11545,11 @@ function openAssignVaultCandidateToTripModal(candId) {
                         ${subMeta ? `<div class="text-[10px] text-[#7D766D] mt-0.5 truncate">${escapeHtml(subMeta)}</div>` : ''}
                       </div>
                       ${alreadyInCandVault ? `
-                        <span class="inline-flex items-center h-5 px-2 rounded-md text-[10px] text-[#5E7867] bg-[#E9EFEA] font-medium shrink-0">已在靈感庫</span>
+                        <span class="inline-flex items-center h-5 px-2 rounded-md text-[10px] text-[#5E7867] bg-[#E9EFEA] font-medium shrink-0">已存入靈感庫</span>
                       ` : `
                         <button type="button" onclick="transferSingleTripCandidateToVault('${escapeAttr(cand.id)}')"
                           class="inline-flex items-center justify-center h-7 px-2.5 rounded-lg bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#3A3734] text-[11px] font-medium leading-none shrink-0 cursor-pointer transition-colors">
-                          轉存踩點靈感庫
+                          在踩點靈感庫內新增
                         </button>
                       `}
                     </div>
@@ -10588,6 +11583,7 @@ function openAssignVaultCandidateToTripModal(candId) {
         </section>
       `;
     }
+
 
     function updatePostTripSummary(val) {
       const trip = getActiveTrip();
@@ -10640,6 +11636,24 @@ function openAssignVaultCandidateToTripModal(candId) {
         mapUrl: matchedEv.mapUrl !== undefined ? matchedEv.mapUrl : (pick.mapUrl || ''),
         webUrl: matchedEv.webUrl !== undefined ? matchedEv.webUrl : (pick.webUrl || '')
       };
+    }
+
+    function openCopyTopPickToOtherTrip(idx) {
+      const trip = getActiveTrip();
+      const picks = ensureTripTopPicks(trip);
+      const pick = picks[idx];
+      if (!pick || !pick.eventId) return;
+
+      for (let dIdx = 0; dIdx < (trip.days || []).length; dIdx++) {
+        const events = trip.days[dIdx]?.events || [];
+        const found = events.find(ev => ev.id === pick.eventId);
+        if (found) {
+          openCopyItemToOtherTripModal('event', dIdx, found.id);
+          return;
+        }
+      }
+
+      showToast('找不到對應的原始行程，無法複製');
     }
 
     function renderPostTripTopPicksBlock(trip, locked) {
@@ -10712,9 +11726,9 @@ function openAssignVaultCandidateToTripModal(candId) {
                             <i class="fa-solid fa-location-arrow"></i>
                           </a>
                         ` : ''}
-                        <button type="button" onclick="saveTopPickToCandidateVault(${idx})" title="存入踩點靈感庫"
+                        <button type="button" onclick="openCopyTopPickToOtherTrip(${idx})" title="複製到其他旅程"
                           class="w-6 h-6 rounded text-[#7D766D] hover:text-[#5E7867] hover:bg-white inline-flex items-center justify-center text-xs cursor-pointer">
-                          <i class="fa-solid fa-bookmark"></i>
+                          <i class="fa-solid fa-clone"></i>
                         </button>
                       </div>
                     </div>
@@ -11028,13 +12042,22 @@ function openAssignVaultCandidateToTripModal(candId) {
 
     function duplicateTripAsTemplate() {
       const trip = getActiveTrip();
+      if (!trip) return;
       const copy = JSON.parse(JSON.stringify(trip));
       copy.id = 'trip_' + Date.now();
       copy.name = `${trip.name}（複製）`;
       copy.isLocked = false;
       copy.postTripSummary = '';
+      copy.topPicks = [];
       copy.taxRefunds = [];
       copy.taxSettlements = {};
+      copy.quickShopNotes = [];
+
+      if (Array.isArray(copy.hotels)) {
+        copy.hotels.forEach(ht => {
+          ht.roomNumber = '';
+        });
+      }
 
       if (Array.isArray(copy.shoppingList)) {
         copy.shoppingList.forEach(s => { s.bought = false; });
@@ -11062,7 +12085,7 @@ function openAssignVaultCandidateToTripModal(candId) {
       selectedDayIndex = 0;
       saveState();
       renderApp();
-      showToast('已複製為新旅程範本（預設已解鎖）');
+      showToast('已複製為新旅程範本（若更改日期，請同步更新航班與預訂日期）');
     }
 
     // --- 12A. 退稅公司管理與退稅明細結算 ---
@@ -11343,17 +12366,37 @@ function openAssignVaultCandidateToTripModal(candId) {
 
     function deleteTaxRefundItem(refundId) {
       const trip = getActiveTrip();
-      if (!trip || isTripLocked(trip)) return;
-      const target = ensureTripTaxRefunds(trip).find(r => r.id === refundId);
+      if (!trip) return;
+      if (typeof guardTripUnlocked === 'function' ? !guardTripUnlocked(trip) : isTripLocked(trip)) return;
+
+      const list = ensureTripTaxRefunds(trip);
+      const target = list.find(r => r.id === refundId);
       if (!target) return;
+
+      const groupKey = typeof getTaxItemGroupKey === 'function'
+        ? getTaxItemGroupKey(trip, target)
+        : '';
 
       openConfirmModal({
         title: '刪除退稅紀錄',
         message: `確定要刪除「${target.merchant || '免稅消費'}」（退稅 ¥${Number(target.taxAmount || 0).toLocaleString()}）的紀錄嗎？`,
         onConfirm: () => {
-          trip.taxRefunds = ensureTripTaxRefunds(trip).filter(r => r.id !== refundId);
+          const remaining = ensureTripTaxRefunds(trip).filter(r => r.id !== refundId);
+          trip.taxRefunds = remaining;
+
+          if (groupKey && trip.taxSettlements && typeof trip.taxSettlements === 'object') {
+            const stillHasGroupItems = remaining.some(r => getTaxItemGroupKey(trip, r) === groupKey);
+            if (!stillHasGroupItems) {
+              delete trip.taxSettlements[groupKey];
+              if (typeof unlockedTaxSettlementGroups !== 'undefined') {
+                unlockedTaxSettlementGroups.delete(groupKey);
+              }
+            }
+          }
+
           saveState();
           renderMainContent(true);
+          if (typeof renderBottomNav === 'function') renderBottomNav();
           showToast('已刪除退稅紀錄');
         }
       });
