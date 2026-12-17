@@ -961,13 +961,13 @@
       };
 
       trip.prepChecklist = trip.prepChecklist.map((item, idx) => ({
-        id: item.id || `pr_${Date.now()}_${idx}`,
+        id: item.id || generateIndependentItemId('pr'),
         text: item.text || '',
         done: Boolean(item.done),
         expanded: Boolean(item.expanded),
         subItems: Array.isArray(item.subItems)
-          ? item.subItems.map((s, sIdx) => ({
-              id: s.id || `sub_${Date.now()}_${idx}_${sIdx}`,
+          ? item.subItems.map((s) => ({
+              id: s.id || generateIndependentItemId('sub'),
               text: typeof s === 'string' ? s : (s.text || ''),
               done: typeof s === 'string' ? Boolean(item.done) : Boolean(s.done)
             }))
@@ -1932,6 +1932,7 @@
       targetVault.unshift(created);
       return created;
     }
+
 
     function copyInspirationTemplateToTrip(targetTrip, tpl, options = {}) {
       if (!targetTrip || !tpl) return [];
@@ -3702,7 +3703,7 @@
       const prepChecklist = applyBaseline ? buildPersonalBaselinePrepChecklist(startDate, endDate) : [];
 
       const newTrip = {
-        id: 'trip_' + Date.now(),
+        id: generateIndependentItemId('trip'),
         name,
         isLocked: false,
         startDate: startDate || '',
@@ -3913,7 +3914,7 @@
       if (!name) return;
 
       appState.masterShoppingVault.unshift({
-        id: 'ms_' + Date.now(),
+        id: generateIndependentItemId('ms'),
         name,
         defaultLocation,
         note,
@@ -3970,7 +3971,7 @@
       const exists = (targetTrip.shoppingList || []).some(s => s.masterId === m.id || s.name === m.name);
       if (!exists) {
         targetTrip.shoppingList.unshift({
-          id: 'sh_' + Date.now(),
+          id: generateIndependentItemId('sh'),
           masterId: m.id,
           name: m.name,
           location: loc,
@@ -5109,7 +5110,7 @@
 
       if (!Array.isArray(trip.pendingBookings)) trip.pendingBookings = [];
       const payload = {
-        id: pendingId || ('pb_' + Date.now()),
+        id: pendingId || generateIndependentItemId('pb'),
         category: document.getElementById('pbCat').value,
         name: document.getElementById('pbName').value.trim(),
         openDate: document.getElementById('pbOpenDate').value,
@@ -5251,7 +5252,6 @@
         return;
       }
 
-      const now = Date.now();
       if (targetType === 'hotel') {
         const outDate = document.getElementById('convPbCheckOutDate').value || addDaysToDateStr(dateVal, 1);
         if (outDate && dateVal && outDate < dateVal) {
@@ -5261,7 +5261,7 @@
         }
         const roomNumber = (document.getElementById('convPbRoomNumber')?.value || '').trim();
         trip.hotels.push({
-          id: 'ht_' + now,
+          id: generateIndependentItemId('ht'),
           name: pb.name,
           englishName: '',
           postalCode: '',
@@ -5285,7 +5285,7 @@
         });
       } else if (targetType === 'transit') {
         trip.transitBookings.push({
-          id: 'tb_' + now,
+          id: generateIndependentItemId('tb'),
           name: pb.name,
           date: dateVal,
           depTime: timeVal,
@@ -5301,7 +5301,7 @@
         });
       } else {
         trip.reservations.push({
-          id: 'res_' + now,
+          id: generateIndependentItemId('res'),
           category: pb.category === 'food' ? 'food' : 'spot',
           date: dateVal,
           time: timeVal,
@@ -5401,7 +5401,7 @@
       }
 
       const payload = {
-        id: resId || ('res_' + Date.now()),
+        id: resId || generateIndependentItemId('res'),
         category: document.getElementById('resCat').value,
         date: document.getElementById('resDate').value,
         time: resTime,
@@ -5877,7 +5877,7 @@
         if (idx !== -1) trip.hotels[idx] = { ...trip.hotels[idx], ...hotelPayload };
       } else {
         if (!Array.isArray(trip.hotels)) trip.hotels = [];
-        trip.hotels.push({ id: `ht_${Date.now()}`, ...hotelPayload });
+        trip.hotels.push({ id: generateIndependentItemId('ht'), ...hotelPayload });
       }
 
       const saveToVault = document.getElementById('htSaveToVault')?.checked;
@@ -5900,7 +5900,7 @@
         if (vIdx !== -1) {
           vault[vIdx] = { ...vault[vIdx], ...vaultData };
         } else {
-          vault.push({ id: `hv_${Date.now()}`, ...vaultData });
+          vault.push({ id: generateIndependentItemId('hv'), ...vaultData });
         }
       }
 
@@ -6382,7 +6382,7 @@
           }
 
           trip.flights.push({
-            id: 'fl_' + Date.now(),
+            id: generateIndependentItemId('fl'),
             direction: document.getElementById('sgFlDir').value,
             date: document.getElementById('sgFlDate').value,
             airline: document.getElementById('sgFlAirline').value.trim(),
@@ -6422,11 +6422,10 @@
           const backDep = document.getElementById('rtBackDepPort').value.trim() || outArr;
           const backArr = document.getElementById('rtBackArrPort').value.trim() || outDep;
           const bookingCode = document.getElementById('rtBookingCode').value.trim();
-          const now = Date.now();
 
           if (outNo) {
             trip.flights.push({
-              id: 'fl_' + now + '_out',
+              id: generateIndependentItemId('fl_out'),
               direction: '去程',
               date: document.getElementById('rtOutDate').value,
               airline: document.getElementById('rtOutAirline').value.trim(),
@@ -6443,7 +6442,7 @@
 
           if (backNo) {
             trip.flights.push({
-              id: 'fl_' + now + '_back',
+              id: generateIndependentItemId('fl_back'),
               direction: '回程',
               date: document.getElementById('rtBackDate').value,
               airline: document.getElementById('rtBackAirline').value.trim(),
@@ -6627,7 +6626,7 @@
 
       if (!Array.isArray(trip.transitBookings)) trip.transitBookings = [];
       const payload = {
-        id: transitId || ('tb_' + Date.now()),
+        id: transitId || generateIndependentItemId('tb'),
         name: document.getElementById('tbName').value.trim(),
         date: document.getElementById('tbDate').value,
         depTime,
@@ -8378,7 +8377,7 @@
 
       if (!Array.isArray(appState.candidateVault)) appState.candidateVault = [];
       appState.candidateVault.unshift({
-        id: 'cv_grp_' + Date.now(),
+        id: generateIndependentItemId('cv_grp'),
         isBundle: true,
         category: '連帶群組',
         name: groupName,
@@ -8425,7 +8424,7 @@
 
       if (!Array.isArray(trip.candidateEvents)) trip.candidateEvents = [];
       trip.candidateEvents.unshift({
-        id: 'cd_grp_' + Date.now(),
+        id: generateIndependentItemId('cd_grp'),
         isBundle: true,
         category: '連帶群組',
         name: groupName,
@@ -8590,11 +8589,11 @@
 
       const existing = new Set((trip.prepChecklist || []).map(p => p.text.trim()));
       let added = 0;
-      rule.suggestedItems.forEach((txt, idx) => {
+      rule.suggestedItems.forEach(txt => {
         if (!existing.has(txt)) {
           existing.add(txt);
           trip.prepChecklist.unshift({
-            id: `pr_adv_${Date.now()}_${idx}`,
+            id: generateIndependentItemId('pr_adv'),
             text: txt,
             done: false,
             expanded: false,
@@ -8610,7 +8609,6 @@
     }
 
     function buildPersonalBaselinePrepChecklist(startDate, endDate = '') {
-      const now = Date.now();
       const items = [];
       const dMinus3 = startDate ? addDaysToDateStr(startDate, -3) : '';
       const dMinus1 = startDate ? addDaysToDateStr(startDate, -1) : '';
@@ -8621,7 +8619,7 @@
 
       if (dMinus3) {
         items.push({
-          id: `pr_base_${now}_1`,
+          id: generateIndependentItemId('pr_base'),
           text: `【${formatShortDate(dMinus3)} 網購DDL】決定日本網購並下單寄至飯店（收件人寫訂房拼音＋入住日）`,
           done: false,
           expanded: false,
@@ -8630,7 +8628,7 @@
       }
       if (dMinus1) {
         items.push({
-          id: `pr_base_${now}_2`,
+          id: generateIndependentItemId('pr_base'),
           text: `【${formatShortDate(dMinus1)} 切信用卡】將信用卡切換為「旅行／海外回饋方案」`,
           done: false,
           expanded: false,
@@ -8647,9 +8645,9 @@
         esimLabel
       ];
 
-      fixedBaseline.forEach((text, idx) => {
+      fixedBaseline.forEach(text => {
         items.push({
-          id: `pr_base_${now}_${idx + 3}`,
+          id: generateIndependentItemId('pr_base'),
           text,
           done: false,
           expanded: false,
@@ -9324,7 +9322,7 @@
       if (!text) return;
 
       trip.prepChecklist.unshift({
-        id: 'pr_' + Date.now(),
+        id: generateIndependentItemId('pr'),
         text,
         done: false,
         expanded: isPouch,
@@ -9380,9 +9378,9 @@
       if (parts.length === 0) return;
 
       if (!Array.isArray(item.subItems)) item.subItems = [];
-      parts.forEach((txt, idx) => {
+      parts.forEach(txt => {
         item.subItems.push({
-          id: `sub_${Date.now()}_${idx}`,
+          id: generateIndependentItemId('sub'),
           text: txt,
           done: false
         });
@@ -9466,7 +9464,7 @@
       const existingTexts = new Set((trip.prepChecklist || []).map(p => p.text.trim()));
       let added = 0;
 
-      (tpl.items || []).forEach((entry, idx) => {
+      (tpl.items || []).forEach(entry => {
         const isObj = entry && typeof entry === 'object';
         const cleanName = String(isObj ? entry.name : entry || '').trim();
         if (!cleanName || existingTexts.has(cleanName)) return;
@@ -9474,10 +9472,10 @@
 
         const rawSubs = isObj && Array.isArray(entry.subItems) ? entry.subItems : [];
         const subItems = rawSubs
-          .map((s, sIdx) => {
+          .map(s => {
             const baseSubText = String(typeof s === 'string' ? s : (s.text || '')).trim();
             return {
-              id: `sub_tpl_${Date.now()}_${idx}_${sIdx}`,
+              id: generateIndependentItemId('sub_tpl'),
               text: formatDynamicSubItemText(baseSubText),
               done: false
             };
@@ -9485,7 +9483,7 @@
           .filter(s => s.text);
 
         trip.prepChecklist.push({
-          id: `pr_tpl_${Date.now()}_${idx}`,
+          id: generateIndependentItemId('pr_tpl'),
           text: cleanName,
           done: false,
           expanded: subItems.length > 0,
@@ -9567,7 +9565,7 @@
       if (!name || items.length === 0) return;
 
       const payload = {
-        id: tplId || ('tpl_' + Date.now()),
+        id: tplId || generateIndependentItemId('tpl'),
         name,
         seasonTag,
         items
@@ -9833,7 +9831,7 @@
 
       const list = getQuickShopNotes(trip);
       list.unshift({
-        id: 'qsn_' + Date.now(),
+        id: generateIndependentItemId('qsn'),
         name,
         note,
         bought: false
@@ -10508,13 +10506,12 @@
       const lines = document.getElementById('draftLinesTextarea').value.split('\n').map(l => l.trim()).filter(Boolean);
       if (lines.length === 0) return;
 
-      const now = Date.now();
-      lines.forEach((line, idx) => {
+      lines.forEach(line => {
         const match = line.match(/^(\d{1,2}[:：]\d{2})\s*(.+)$/);
         const time = match ? (normalize24hTimeInput(match[1], true) || '') : '';
         const title = match ? match[2].trim() : line;
         day.events.push({
-          id: `ev_draft_${now}_${idx}`,
+          id: generateIndependentItemId('ev_draft'),
           time,
           title,
           type: 'spot',
@@ -10641,7 +10638,7 @@
       const shouldSaveToVault = Boolean(document.getElementById('evSaveToVault')?.checked);
 
       const payload = {
-        id: eventId || ('ev_' + Date.now()),
+        id: eventId || generateIndependentItemId('ev'),
         sourceTemplateId: existing?.sourceTemplateId || null,
         time: evTime,
         groupTime: existing?.groupTime || '',
@@ -10836,7 +10833,7 @@
         return { masterId: existingMaster.id, merged: true };
       }
 
-      const newMasterId = `ms_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const newMasterId = generateIndependentItemId('ms');
       appState.masterShoppingVault.unshift({
         id: newMasterId,
         name: cleanName,
@@ -10913,7 +10910,7 @@
         masterId = res.masterId;
       }
 
-      const itemId = `ns_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const itemId = generateIndependentItemId('ns');
       const newShopItem = {
         id: itemId,
         masterId,
@@ -11289,7 +11286,7 @@
         masterId = res.masterId;
       }
 
-      const newId = `sh_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const newId = generateIndependentItemId('sh');
       const newShopItem = {
         id: newId,
         masterId,
@@ -11532,7 +11529,7 @@
       if (!name) return;
 
       appState.masterShoppingVault.unshift({
-        id: 'ms_' + Date.now(),
+        id: generateIndependentItemId('ms'),
         name,
         defaultLocation,
         note,
@@ -11557,7 +11554,7 @@
       }
 
       trip.shoppingList.unshift({
-        id: 'sh_' + Date.now(),
+        id: generateIndependentItemId('sh'),
         masterId: m.id,
         name: m.name,
         location: m.defaultLocation || '不限地點',
@@ -11736,6 +11733,7 @@
 
       commitGroupMutationAndRefresh(`已更新群組「${nextName}」`, true);
     }
+
 
     function dissolveCandidateGroupCard(mode, groupId) {
       const { trip, list, grpIdx, grp, subs } = getCandidateCollectionAndGroup(mode, groupId);
@@ -12139,7 +12137,7 @@
       const shouldSaveToVault = mode === 'trip' && Boolean(document.getElementById('candSaveToVault')?.checked);
 
       const payload = {
-        id: candId || ('cand_' + Date.now()),
+        id: candId || generateIndependentItemId('cand'),
         sourceTemplateId: existing?.sourceTemplateId || null,
         category: document.getElementById('candCat')?.value || '行程',
         name: stripLeadingVisualIcons((document.getElementById('candName')?.value || '').trim()),
@@ -12974,24 +12972,6 @@
       });
     }
 
-    function buildVaultCandidateFromTripCandidate(cand) {
-      const cleanName = stripLeadingVisualIcons(cand.name || '').trim();
-      const cleanLoc = (cand.location || '').trim();
-      const cleanAddr = (cand.address || '').trim() || cleanLoc;
-      return {
-        id: `cand_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        name: cleanName,
-        category: cand.category === '店家' ? '購物' : (cand.category || '行程'),
-        location: cleanLoc,
-        address: cleanAddr,
-        hours: (cand.hours || '').trim(),
-        webUrl: (cand.webUrl || '').trim(),
-        mapUrl: (cand.mapUrl || '').trim(),
-        note: (cand.note || '').trim(),
-        isBundle: Boolean(cand.isBundle),
-        bundleEvents: Array.isArray(cand.bundleEvents) ? cand.bundleEvents : undefined
-      };
-    }
 
     function transferSingleTripCandidateToVault(candId) {
       const trip = getActiveTrip();
@@ -13047,9 +13027,28 @@
       showToast(addedCount > 0 ? `已批次拋回 ${addedCount} 筆至踩點靈感庫` : '已清理本趟未完成口袋名單');
     }
 
+    function buildVaultCandidateFromTripCandidate(cand) {
+      const cleanName = stripLeadingVisualIcons(cand.name || '').trim();
+      const cleanLoc = (cand.location || '').trim();
+      const cleanAddr = (cand.address || '').trim() || cleanLoc;
+      return {
+        id: generateIndependentItemId('cand'),
+        name: cleanName,
+        category: cand.category === '店家' ? '購物' : (cand.category || '行程'),
+        location: cleanLoc,
+        address: cleanAddr,
+        hours: (cand.hours || '').trim(),
+        webUrl: (cand.webUrl || '').trim(),
+        mapUrl: (cand.mapUrl || '').trim(),
+        note: (cand.note || '').trim(),
+        isBundle: Boolean(cand.isBundle),
+        bundleEvents: Array.isArray(cand.bundleEvents) ? cand.bundleEvents : undefined
+      };
+    }
+
     function buildVaultShopFromTripShop(item, tripName = '') {
       return {
-        id: `ms_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        id: generateIndependentItemId('ms'),
         name: String(item.name || '').trim(),
         defaultLocation: String(item.location || '').trim(),
         note: String(item.note || '').trim(),
@@ -13170,6 +13169,7 @@
       return trip.taxRefunds;
     }
 
+    
     function ensureGlobalTaxCompanyVault() {
       if (!Array.isArray(appState.taxCompanyVault)) appState.taxCompanyVault = [];
       if (appState.taxCompanyVault.length === 0 && Array.isArray(appState.trips)) {
@@ -13180,7 +13180,7 @@
             if (!c.name || seen.has(key)) return;
             seen.add(key);
             appState.taxCompanyVault.push({
-              id: c.id || `tcv_${Date.now()}_${seen.size}`,
+              id: c.id || generateIndependentItemId('tcv'),
               name: c.name,
               method: c.method || '',
               url: c.url || '',
@@ -13205,7 +13205,7 @@
       );
 
       const entry = {
-        id: matchIdx >= 0 ? vault[matchIdx].id : (companyObj.id || `tcv_${Date.now()}`),
+        id: matchIdx >= 0 ? vault[matchIdx].id : (companyObj.id || generateIndependentItemId('tcv')),
         name: String(companyObj.name).trim(),
         method: String(companyObj.method || '').trim(),
         url: String(companyObj.url || '').trim(),
@@ -13215,7 +13215,7 @@
       if (matchIdx >= 0) vault[matchIdx] = entry;
       else vault.push(entry);
     }
-
+    
     function ensureTripTaxCompanies(trip) {
       if (!trip) return [];
       if (!Array.isArray(trip.taxCompanies)) trip.taxCompanies = [];
@@ -13244,14 +13244,14 @@
       }
 
       let added = 0;
-      vault.forEach((v, idx) => {
+      vault.forEach(v => {
         const exists = companies.some(c =>
           (c.name || '').trim().toLowerCase() === (v.name || '').trim().toLowerCase() &&
           (c.method || '').trim().toLowerCase() === (v.method || '').trim().toLowerCase()
         );
         if (!exists) {
           companies.push({
-            id: `${v.id}_imp_${Date.now()}_${idx}`,
+            id: generateIndependentItemId('tc_imp'),
             name: v.name,
             method: v.method || '',
             url: v.url || '',
@@ -13310,8 +13310,10 @@
     }
 
     function getGroupSettlementMeta(trip, settlements, groupKey, methodName, groupTaxSum) {
+      const safeTaxSum = Number.isFinite(Number(groupTaxSum)) ? Number(groupTaxSum) : 0;
       const isCreditCard = String(methodName || '').includes('信用卡');
-      const rawEntry = settlements[groupKey];
+      const safeSettlements = (settlements && typeof settlements === 'object') ? settlements : {};
+      const rawEntry = safeSettlements[groupKey];
 
       let rawVal = '';
       let rate = getCurrentJpyToTwdRate(trip);
@@ -13319,25 +13321,49 @@
 
       if (rawEntry && typeof rawEntry === 'object') {
         rawVal = rawEntry.received ?? '';
-        if (Number(rawEntry.rate) > 0) rate = Number(rawEntry.rate);
-        if (rawEntry.receivedCurr === 'JPY' || rawEntry.receivedCurr === 'TWD') receivedCurr = rawEntry.receivedCurr;
+        const entryRate = Number(rawEntry.rate);
+        if (Number.isFinite(entryRate) && entryRate > 0) {
+          rate = entryRate;
+        }
+        if (rawEntry.receivedCurr === 'JPY' || rawEntry.receivedCurr === 'TWD') {
+          receivedCurr = rawEntry.receivedCurr;
+        }
       } else {
         rawVal = rawEntry ?? '';
       }
 
-      const hasReceived = rawVal !== undefined && rawVal !== '' && !Number.isNaN(Number(rawVal));
-      const receivedNum = hasReceived ? Number(rawVal) : 0;
-      const estTwd = isCreditCard ? Math.round(groupTaxSum * rate) : 0;
+      const trimmedStr = String(rawVal).trim();
+      const parsedNum = trimmedStr === '' ? NaN : Number(trimmedStr);
+      const hasReceived = trimmedStr !== '' && Number.isFinite(parsedNum) && parsedNum >= 0;
+      const receivedNum = hasReceived ? parsedNum : 0;
+      const isZeroReceived = hasReceived && receivedNum === 0;
 
+      const estTwd = isCreditCard ? Math.round(safeTaxSum * rate) : 0;
       const settleInJpy = !isCreditCard || receivedCurr === 'JPY';
-      const baseAmount = settleInJpy ? groupTaxSum : estTwd;
+      const baseAmount = settleInJpy ? safeTaxSum : estTwd;
+
       const feeAmount = hasReceived ? (baseAmount - receivedNum) : 0;
-      const feePct = (hasReceived && baseAmount > 0) ? Math.round((feeAmount / baseAmount) * 100) : null;
-      const effectiveRate = (isCreditCard && !settleInJpy && hasReceived && groupTaxSum > 0)
-        ? Number((receivedNum / groupTaxSum).toFixed(4))
+      const feePct = (hasReceived && baseAmount > 0)
+        ? Math.round((feeAmount / baseAmount) * 100)
+        : null;
+
+      const effectiveRate = (isCreditCard && !settleInJpy && hasReceived && safeTaxSum > 0)
+        ? Number((receivedNum / safeTaxSum).toFixed(4))
         : 0;
 
-      return { isCreditCard, receivedCurr, settleInJpy, rate, estTwd, hasReceived, receivedNum, feeAmount, feePct, effectiveRate };
+      return {
+        isCreditCard,
+        receivedCurr,
+        settleInJpy,
+        rate,
+        estTwd,
+        hasReceived,
+        isZeroReceived,
+        receivedNum,
+        feeAmount,
+        feePct,
+        effectiveRate
+      };
     }
 
     function setGroupReceivedCurrency(groupKey, nextCurr) {
@@ -13361,29 +13387,52 @@
     function updateGroupActualReceived(groupKey, val, isCreditCard = false) {
       const trip = getActiveTrip();
       if (!trip || isTripLocked(trip) || !groupKey) return;
-      const settlements = ensureTripTaxSettlements(trip);
+
       const trimmed = String(val ?? '').trim();
-      const parsedVal = trimmed === '' ? '' : Math.max(0, Number(trimmed) || 0);
+      let parsedVal = '';
+
+      if (trimmed !== '') {
+        const num = Number(trimmed);
+        if (!Number.isFinite(num) || num < 0) {
+          showToast('請輸入 0 或以上的有效數字');
+          renderMainContent(true);
+          return;
+        }
+        parsedVal = num;
+      }
+
+      const settlements = ensureTripTaxSettlements(trip);
+      const prevRate = (settlements[groupKey] && typeof settlements[groupKey] === 'object' && Number(settlements[groupKey].rate) > 0)
+        ? Number(settlements[groupKey].rate)
+        : getCurrentJpyToTwdRate(trip);
+      const prevCurr = (settlements[groupKey] && typeof settlements[groupKey] === 'object' && settlements[groupKey].receivedCurr === 'JPY')
+        ? 'JPY'
+        : 'TWD';
 
       if (isCreditCard) {
-        const prev = (settlements[groupKey] && typeof settlements[groupKey] === 'object') ? settlements[groupKey] : {};
         settlements[groupKey] = {
           received: parsedVal,
-          receivedCurr: prev.receivedCurr === 'JPY' ? 'JPY' : 'TWD',
-          rate: Number(prev.rate) > 0 ? Number(prev.rate) : getCurrentJpyToTwdRate(trip)
+          receivedCurr: prevCurr,
+          rate: prevRate
         };
       } else {
         settlements[groupKey] = parsedVal;
       }
 
+      const hasValue = parsedVal !== '';
       const list = ensureTripTaxRefunds(trip);
       list.forEach(r => {
-        if (getTaxItemGroupKey(trip, r) === groupKey) r.completed = parsedVal !== '';
+        if (getTaxItemGroupKey(trip, r) === groupKey) {
+          r.completed = hasValue;
+        }
       });
 
-      if (parsedVal !== '') {
+      if (hasValue) {
         unlockedTaxSettlementGroups.delete(groupKey);
         postTripTaxCompanyExpanded[groupKey] = false;
+      } else {
+        unlockedTaxSettlementGroups.delete(groupKey);
+        postTripTaxCompanyExpanded[groupKey] = true;
       }
 
       saveState();
@@ -13629,12 +13678,13 @@
       const note = (document.getElementById('tcNoteInput')?.value || '').trim();
 
       const companies = ensureTripTaxCompanies(trip);
+      const resolvedId = companyId || generateIndependentItemId('tc');
       if (companyId) {
         const target = companies.find(c => c.id === companyId);
         if (target) Object.assign(target, { name, method, url, note });
       } else {
         companies.push({
-          id: `tc_${Date.now()}`,
+          id: resolvedId,
           name,
           method,
           url,
@@ -13642,7 +13692,7 @@
         });
       }
 
-      syncCompanyToGlobalVault({ id: companyId || `tcv_${Date.now()}`, name, method, url, note });
+      syncCompanyToGlobalVault({ id: generateIndependentItemId('tcv'), name, method, url, note });
       saveState();
       openTaxCompanyManagerModal();
       renderApp();
@@ -13854,7 +13904,7 @@
               <span class="truncate">
                 ${hasAnyActual
                   ? `${isTwdBucket ? '手續費＋匯差損耗' : '手續費損耗'}：<strong class="font-medium ${lossAmount > 0 ? 'text-[#9C4646]' : 'text-[#5E7867]'}">${cfg.symbol}${lossAmount.toLocaleString()}${lossPct !== null ? `（約 ${lossPct}%）` : ''}</strong>`
-                  : (isTwdBucket ? '填入實退台幣後計算手續費與匯差' : '勾選並填入實退日幣後計算手續費')}
+                  : (isTwdBucket ? '未填實退台幣 · 填入後計算手續費與匯差' : '未填實退日幣 · 填入後計算手續費')}
               </span>
               <span class="text-[10px] shrink-0">${groupsInBucket.length} 間公司</span>
             </div>
@@ -13867,6 +13917,30 @@
                   const isCompanyExpanded = Object.prototype.hasOwnProperty.call(postTripTaxCompanyExpanded, grp.groupKey)
                     ? postTripTaxCompanyExpanded[grp.groupKey]
                     : defaultCompanyOpen;
+
+                  const collapsedSummaryHtml = grp.hasReceived
+                    ? `<div class="text-[10px] text-[#5E7867] font-medium tabular-nums">
+                         實退 ${cfg.symbol}${grp.receivedNum.toLocaleString()}${grp.isZeroReceived
+                           ? '（全額未入帳／損耗）'
+                           : (grp.feeAmount > 0 ? `（損耗 ${cfg.symbol}${grp.feeAmount.toLocaleString()}${grp.feePct !== null ? ` / ${grp.feePct}%` : ''}）` : '')}
+                       </div>`
+                    : (grp.isGroupChecked
+                        ? `<div class="text-[10px] text-[#8A5A18] font-medium">已標記完成（尚未填入實退金額）</div>`
+                        : (grp.note ? `<div class="text-[10px] text-[#7D766D]">${escapeHtml(grp.note)}</div>` : ''));
+
+                  const settlementStatusTextHtml = grp.hasReceived
+                    ? `<span class="font-semibold ${(grp.feeAmount > 0 || grp.isZeroReceived) ? 'text-[#9C4646]' : 'text-[#5E7867]'}">
+                         ${grp.isZeroReceived
+                           ? `實退 0（損耗 ${cfg.symbol}${grp.feeAmount.toLocaleString()}）`
+                           : (isTwdBucket
+                             ? `損耗 NT$${grp.feeAmount.toLocaleString()}${grp.feePct !== null ? ` (${grp.feePct}%)` : ''}`
+                             : `手續費 ¥${grp.feeAmount.toLocaleString()}${grp.feePct !== null ? ` (${grp.feePct}%)` : ''}`)}
+                       </span>`
+                    : `<span class="text-[#7D766D]">
+                         ${isTwdBucket
+                           ? `未填 · 預估 NT$${grp.estTwd.toLocaleString()}`
+                           : `未填 · 應退 ¥${grp.groupTaxSum.toLocaleString()}`}
+                       </span>`;
 
                   return `
                     <div class="bg-white border border-[#EAE6DF] rounded-lg p-2 space-y-1.5">
@@ -13916,11 +13990,9 @@
                               ) : ''}
                             </div>
 
-                            ${!isCompanyExpanded && grp.hasReceived ? `
-                              <div class="text-[10px] text-[#5E7867] font-medium tabular-nums">
-                                實退 ${cfg.symbol}${grp.receivedNum.toLocaleString()}${grp.feeAmount > 0 ? `（損耗 ${cfg.symbol}${grp.feeAmount.toLocaleString()}${grp.feePct !== null ? ` / ${grp.feePct}%` : ''}）` : ''}
-                              </div>
-                            ` : (grp.note ? `<div class="text-[10px] text-[#7D766D]">${escapeHtml(grp.note)}</div>` : '')}
+                            ${!isCompanyExpanded
+                              ? collapsedSummaryHtml
+                              : (grp.note ? `<div class="text-[10px] text-[#7D766D]">${escapeHtml(grp.note)}</div>` : '')}
                           </div>
                         </div>
 
@@ -14016,19 +14088,7 @@
                               </div>
 
                               <div class="text-[11px] tabular-nums text-right shrink-0">
-                                ${grp.hasReceived ? `
-                                  <span class="font-semibold ${grp.feeAmount > 0 ? 'text-[#9C4646]' : 'text-[#5E7867]'}">
-                                    ${isTwdBucket
-                                      ? `損耗 NT$${grp.feeAmount.toLocaleString()}${grp.feePct !== null ? ` (${grp.feePct}%)` : ''}`
-                                      : `手續費 ¥${grp.feeAmount.toLocaleString()}${grp.feePct !== null ? ` (${grp.feePct}%)` : ''}`}
-                                  </span>
-                                ` : `
-                                  <span class="text-[#7D766D]">
-                                    ${isTwdBucket
-                                      ? `預估 NT$${grp.estTwd.toLocaleString()}`
-                                      : `應退 ¥${grp.groupTaxSum.toLocaleString()}`}
-                                  </span>
-                                `}
+                                ${settlementStatusTextHtml}
                               </div>
                             </div>
 
@@ -14436,7 +14496,7 @@
         const rows = Array.from(document.querySelectorAll('#trBatchRows [data-batchRowId]'));
         let addedCount = 0;
 
-        rows.forEach((row, idx) => {
+        rows.forEach(row => {
           const mVal = (row.querySelector('[data-b-merchant]')?.value || '').trim();
           const rVal = row.querySelector('[data-b-rate]')?.value || '10';
           const tVal = Number(row.querySelector('[data-b-total]')?.value) || 0;
@@ -14452,7 +14512,7 @@
           const finalTotal = tVal > 0 ? tVal : (netVal + finalTax);
 
           list.push({
-            id: `tr_${Date.now()}_${idx}`,
+            id: generateIndependentItemId('tr'),
             date,
             time,
             merchant: mVal || '百貨退稅明細',
@@ -14499,7 +14559,7 @@
         }
       } else {
         list.push({
-          id: `tr_${Date.now()}`,
+          id: generateIndependentItemId('tr'),
           date,
           time,
           merchant,
