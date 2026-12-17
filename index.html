@@ -6937,7 +6937,7 @@
                                       title="調整群組日期或群組時段"
                                       class="h-7 px-2 rounded-md bg-white border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0 leading-none">
                                       <i class="fa-regular fa-clock text-[10px] text-[#5E7867] leading-none" aria-hidden="true"></i>
-                                      <span class="leading-none">改天／時段</span>
+                                      <span class="leading-none">排程</span>
                                     </button>
                                   ` : ''}
                                   <button type="button" data-group-name="${escapeHtml(blk.groupName)}"
@@ -6977,7 +6977,7 @@
                                         </button>
                                         <button type="button" onclick="ungroupSingleEvent(${dayIdx}, '${escapeAttr(ev.id)}')" title="將此分項移出群組"
                                           class="h-6 px-1.5 rounded text-[10px] text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center cursor-pointer">
-                                          移出群組
+                                          移出
                                         </button>
                                       </div>
                                     ` : (isEvAuto ? `
@@ -7006,7 +7006,7 @@
                                 title="改時間／改天" aria-label="改時間／改天"
                                 class="h-7 px-2 rounded-md inline-flex items-center justify-center gap-1 text-[10px] font-medium bg-white border border-[#EAE6DF] text-[#7D766D] hover:border-[#8C7A6B] hover:text-[#3A3734] cursor-pointer transition-colors shrink-0">
                                 <i class="fa-regular fa-clock text-[10px] text-[#8C7A6B]" aria-hidden="true"></i>
-                                <span>改天／時</span>
+                                <span>排程</span>
                               </button>
                             ` : ''}
                           </div>
@@ -7560,7 +7560,7 @@
                           </button>
                           <button type="button" onclick="ungroupSingleEvent(${dayIdx}, '${escapeAttr(ev.id)}')" title="將此分項移出群組"
                             class="text-[10px] text-[#7D766D] hover:text-[#9C4646] px-1 cursor-pointer">
-                            移出群組
+                            移出
                           </button>
                         ` : ''}
                       </div>
@@ -12151,7 +12151,7 @@
                               </button>
                               <button type="button" onclick="ungroupCandidateSubItem('${escapeAttr(candidateViewMode)}', '${escapeAttr(c.id)}', ${bIdx})" title="將此分項移出群組"
                                 class="h-6 px-1.5 rounded text-[10px] text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center cursor-pointer">
-                                移出群組
+                                移出
                               </button>
                             </div>
                           ` : ''}
@@ -12682,7 +12682,6 @@
             <div class="flex items-center gap-1.5 min-w-0">
               <i class="fa-regular fa-note-sticky text-[#8C7A6B] text-xs shrink-0" aria-hidden="true"></i>
               <h2 class="text-sm font-semibold text-[#3A3734] truncate">旅程總結與回憶</h2>
-              <span class="text-[11px] text-[#7D766D] tabular-nums shrink-0">· ${trip.days.length} 天 · 已買 ${boughtCount} 項</span>
             </div>
 
             ${!locked ? `
