@@ -1321,17 +1321,25 @@
       return Boolean(trip && trip.isLocked === true);
     }
 
+    function areTripTaxRefundsCompleted(trip) {
+      const list = Array.isArray(trip?.taxRefunds) ? trip.taxRefunds : [];
+      if (list.length === 0) return true;
+      return list.every(r => Boolean(r && r.completed));
+    }
+
     function isTripCompleted(trip) {
       if (!trip) return true;
-      if (trip.status === 'completed' || trip.defaultP === 'posttrip') {
-        return true;
-      }
       const days = Array.isArray(trip.days) ? trip.days : [];
       const rawEnd = trip.endDate || days[days.length - 1]?.date || '';
       const endStr = String(rawEnd).trim().slice(0, 10);
-      if (!endStr) return false;
-      return endStr < getLocalTodayStr();
+      const datePassed = Boolean(endStr && endStr < getLocalTodayStr());
+
+      if (trip.status === 'completed' || trip.defaultP === 'posttrip') {
+        return areTripTaxRefundsCompleted(trip);
+      }
+      return datePassed && areTripTaxRefundsCompleted(trip);
     }
+
 
     function guardTripUnlocked(trip = null) {
       const target = trip || getActiveTrip();
@@ -1659,6 +1667,17 @@
         if (!cand) return;
         sourceTitle = stripLeadingVisualIcons(cand.name);
         shopCount = Array.isArray(cand.shoppingItems) ? cand.shoppingItems.length : 0;
+      } else if (sourceKind === 'group') {
+        const groupName = String(itemId || '').trim();
+        const members = (currentTrip.days[dayIdx]?.events || []).filter(
+          x => (x.groupName || '').trim() === groupName
+        );
+        if (members.length === 0) return;
+        sourceTitle = `${groupName}（${members.length} 項連帶）`;
+        shopCount = members.reduce(
+          (sum, m) => sum + (Array.isArray(m.shoppingItems) ? m.shoppingItems.length : 0),
+          0
+        );
       } else {
         return;
       }
@@ -1688,11 +1707,11 @@
           ${shopCount > 0 ? `
             <label class="flex items-center gap-2 bg-[#EFECE6] p-2.5 rounded-xl cursor-pointer">
               <input type="checkbox" id="copyIncludeShopItems" checked class="w-4 h-4 accent-[#5E7867]">
-              <span class="font-medium text-[#3A3734]">連同此行程的購物清單一起複製（${shopCount} 項）</span>
+              <span class="font-medium text-[#3A3734]">連同購物清單一起複製（${shopCount} 項）</span>
             </label>
           ` : ''}
 
-          <p class="text-[11px] text-[#7D766D]">複製後會自動清除原本的日期與時間，直接放進目標旅程的「口袋名單」區。</p>
+          <p class="text-[11px] text-[#7D766D]">複製後會自動清除原本的日期與時間，放進目標旅程的「口袋名單」區。</p>
 
           <button type="submit" class="w-full muji-btn bg-[#5E7867] text-white py-2.5 font-semibold text-xs">
             確認複製到目標旅程口袋名單區
@@ -1782,6 +1801,50 @@
         };
         delete clonedCandidate.date;
         delete clonedCandidate.time;
+      } else if (sourceKind === 'group') {
+        const groupName = String(itemId || '').trim();
+        const members = (currentTrip.days[dayIdx]?.events || []).filter(
+          x => (x.groupName || '').trim() === groupName
+        );
+        if (members.length === 0) return;
+
+        const groupTime = (members[0].groupTime || members[0].time || '').trim();
+        const groupRegion = typeof resolveGroupRegionFromItems === 'function'
+          ? resolveGroupRegionFromItems(members)
+          : '';
+
+        const bundleEvents = members.map(m => ({
+          title: stripLeadingVisualIcons(m.title),
+          type: m.type || 'spot',
+          hours: m.hours || '',
+          address: m.address || '',
+          mapUrl: m.mapUrl || '',
+          webUrl: m.webUrl || '',
+          note: m.note || '',
+          shoppingItems: (includeShop && Array.isArray(m.shoppingItems))
+            ? m.shoppingItems.map((s, sIdx) => ({
+                id: `ns_grp_cp_${now}_${sIdx}`,
+                masterId: s.masterId || '',
+                name: s.name || '',
+                note: s.note || '',
+                bought: false
+              }))
+            : []
+        }));
+
+        const mergedShop = bundleEvents.flatMap(be => be.shoppingItems || []);
+
+        clonedCandidate = {
+          id: `cd_grp_cp_${now}`,
+          isBundle: true,
+          category: '連帶群組',
+          name: groupName,
+          time: groupTime,
+          location: groupRegion,
+          note: bundleEvents.map(be => be.title).join(' → '),
+          bundleEvents,
+          shoppingItems: mergedShop
+        };
       }
 
       if (!clonedCandidate) return;
@@ -1792,7 +1855,7 @@
       closeModal();
       showToast(`已深拷貝「${clonedCandidate.name}」至「${targetTrip.name}」候選行程`);
     }
-
+    
     // =========================================================================
     // BLOCK 5. 旅程清單首頁、旅程建立／編輯與日常購物靈感庫
     // =========================================================================
@@ -2171,13 +2234,27 @@
             </div>
           ` : sortedTrips.map(t => {
             const hasDates = Boolean(t.startDate && t.endDate);
+            const endStr = String(t.endDate || (t.days || [])[(t.days || []).length - 1]?.date || '').trim().slice(0, 10);
+            const isDatePassed = Boolean(endStr && endStr < todayStr);
             const isOngoing = hasDates && t.startDate <= todayStr && todayStr <= t.endDate;
-            const isPast = Boolean(t.endDate && t.endDate < todayStr);
-            const statusCfg = isOngoing
-              ? { label: '進行中', cls: 'bg-[#E9EFEA] text-[#5E7867]', defaultP: 'intrip' }
+            const taxDone = areTripTaxRefundsCompleted(t);
+            const isPendingTax = isDatePassed && !taxDone;
+            const isPast = isDatePassed && taxDone;
+            const pendingTaxCount = Array.isArray(t.taxRefunds)
+              ? t.taxRefunds.filter(r => !r.completed).length
+              : 0;
+
+            const statusCfg = isPendingTax
+              ? {
+                  label: pendingTaxCount > 0 ? `待退稅 (${pendingTaxCount})` : '待退稅',
+                  cls: 'bg-[#FDF8EE] text-[#8A5A18] border border-[#E6D4AA]',
+                  defaultP: 'posttrip'
+                }
               : isPast
                 ? { label: '已完成', cls: 'bg-[#E5E1D8] text-[#6E6860]', defaultP: 'posttrip' }
-                : { label: '規劃中', cls: 'bg-[#F3ECE4] text-[#8C654B]', defaultP: 'prep' };
+                : isOngoing
+                  ? { label: '進行中', cls: 'bg-[#E9EFEA] text-[#5E7867]', defaultP: 'intrip' }
+                  : { label: '規劃中', cls: 'bg-[#F3ECE4] text-[#8C654B]', defaultP: 'prep' };
 
             const cardAppearanceClass = isPast
               ? 'rounded-xl border border-[#E0DBD1] bg-[#F3F1EC] opacity-90 hover:opacity-100 hover:border-[#8C7A6B]/55'
@@ -2187,9 +2264,6 @@
 
             const titleColorClass = isPast ? 'text-[#5C5751]' : 'text-[#3A3734]';
             const subDividerClass = isPast ? 'border-[#E2DDD4]' : 'border-[#EAE6DF]';
-            const pickChipClass = isPast
-              ? 'bg-[#EAE6DF]/85 text-[#5C5751]'
-              : 'bg-[#F7F6F2] text-[#3A3734]';
             const segmentBarClass = isPast
               ? 'bg-[#E7E3DA] border-[#DDD7CC]'
               : 'bg-[#EFECE6] border-[#EAE6DF]';
@@ -2284,6 +2358,7 @@
         </section>
       `;
     }
+
 
     function renderOverviewCandidatesSection() {
       if (!Array.isArray(appState.candidateVault)) appState.candidateVault = [];
@@ -9134,6 +9209,13 @@
                                   </button>
                                 ` : ''}
                                 <button type="button" data-group-name="${escapeHtml(blk.groupName)}"
+                                  onclick="openCopyItemToOtherTripModal('group', ${dayIdx}, this.dataset.groupName || '')"
+                                  title="整組複製到其他旅程"
+                                  class="h-6 bg-white border border-[#EAE6DF] hover:border-[#5E7867] text-[#5E7867] px-2 rounded-md text-[10px] font-medium leading-none cursor-pointer inline-flex items-center gap-1 transition-colors">
+                                  <i class="fa-solid fa-clone text-[9px]" aria-hidden="true"></i>
+                                  <span>複製群組</span>
+                                </button>
+                                <button type="button" data-group-name="${escapeHtml(blk.groupName)}"
                                   onclick="saveGroupToCandidateVault(${dayIdx}, this.dataset.groupName || '')"
                                   title="整組移至踩點靈感庫"
                                   class="h-6 bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#8C7A6B] px-2 rounded-md text-[10px] font-medium leading-none cursor-pointer inline-flex items-center transition-colors">
@@ -9620,7 +9702,17 @@
                     <i class="fa-solid fa-trash-can leading-none" aria-hidden="true"></i>
                   </button>
                 </div>
-              ` : ''}
+              ` : `
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-group-name="${escapeHtml(blk.groupName)}"
+                    onclick="openCopyItemToOtherTripModal('group', ${dayIdx}, this.dataset.groupName || '')"
+                    title="整組複製到其他旅程"
+                    class="h-6 px-2 rounded-md bg-white border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors">
+                    <i class="fa-solid fa-clone text-[10px] text-[#5E7867] leading-none" aria-hidden="true"></i>
+                    <span>複製群組</span>
+                  </button>
+                </div>
+              `}
             </div>
 
             <!-- 群組內子行程列表 -->
@@ -11633,6 +11725,33 @@
     // =========================================================================
     // BLOCK 12. Perspective 3: 旅途完成（總結、退稅管理、未完成清單、封存複製）
     // =========================================================================
+    
+    let _lastAutoScrolledTaxKey = '';
+
+    function scrollToPendingTaxIfNeeded(tripId, pendingCount) {
+      if (!tripId || pendingCount <= 0) return;
+      const key = `${tripId}__${pendingCount}`;
+      if (_lastAutoScrolledTaxKey === key) return;
+      _lastAutoScrolledTaxKey = key;
+
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          const main = document.getElementById('mainContent');
+          const headerEl = document.getElementById('postTripTaxSummaryHeader');
+          if (!main || !headerEl) return;
+
+          const mainRect = main.getBoundingClientRect();
+          const elRect = headerEl.getBoundingClientRect();
+          const targetTop = main.scrollTop + (elRect.top - mainRect.top) - 16;
+
+          main.scrollTo({
+            top: Math.max(0, targetTop),
+            behavior: 'smooth'
+          });
+        }, 60);
+      });
+    }
+
     function renderPosttripPerspective(container) {
       const trip = getActiveTrip();
       const locked = isTripLocked(trip);
@@ -11690,7 +11809,7 @@
 
         <!-- 退稅紀錄：按退稅方式（現金純日幣 / 信用卡雙幣換算）獨立結算與獨立展開 -->
         <section class="muji-card p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
+          <div id="postTripTaxSummaryHeader" class="flex items-center justify-between gap-2 scroll-mt-4">
             <h2 class="text-sm font-semibold text-[#3A3734] truncate">
               共${taxList.length}筆退稅資料 (${uncheckedTaxList.length}筆待完成)
             </h2>
@@ -11706,7 +11825,7 @@
 
           ${taxList.length === 0 ? `
             <div class="bg-[#F7F6F2] rounded-xl p-3 text-xs text-[#7D766D] text-center">
-              尚無退稅紀錄，可先點「退稅公司」建立公司與退稅方式，再點「＋ 記退稅」新增明細。
+              尚無退稅紀錄，可先點右上角「退稅公司」建立公司與退稅方式，再點「＋ 記退稅」新增明細。
             </div>
           ` : renderTaxRefundByMethodAndCompany(trip, taxList, locked)}
         </section>
@@ -11844,8 +11963,11 @@
           </div>
         </section>
       `;
-    }
 
+      if (uncheckedTaxList.length > 0) {
+        scrollToPendingTaxIfNeeded(trip?.id, uncheckedTaxList.length);
+      }
+    }
 
     function updatePostTripSummary(val) {
       const trip = getActiveTrip();
@@ -12417,7 +12539,8 @@
       renderApp();
       showToast('已複製為新旅程範本（若更改日期，請同步更新航班與預訂日期）');
     }
-
+  
+  
     // --- 12A. 退稅公司管理與退稅明細結算 ---
     function ensureTripTaxRefunds(trip) {
       if (!trip) return [];
@@ -12594,57 +12717,106 @@
       return 0.212;
     }
 
+    const unlockedTaxSettlementGroups = new Set();
+
     function getGroupSettlementMeta(trip, settlements, groupKey, methodName, groupTaxSum) {
       const isCreditCard = String(methodName || '').includes('信用卡');
       const rawEntry = settlements[groupKey];
 
       let rawVal = '';
       let rate = getCurrentJpyToTwdRate(trip);
+      let receivedCurr = isCreditCard ? 'TWD' : 'JPY';
 
       if (rawEntry && typeof rawEntry === 'object') {
         rawVal = rawEntry.received ?? '';
         if (Number(rawEntry.rate) > 0) rate = Number(rawEntry.rate);
+        if (rawEntry.receivedCurr === 'JPY' || rawEntry.receivedCurr === 'TWD') {
+          receivedCurr = rawEntry.receivedCurr;
+        }
       } else {
         rawVal = rawEntry ?? '';
       }
 
       const hasReceived = rawVal !== undefined && rawVal !== '' && !Number.isNaN(Number(rawVal));
       const receivedNum = hasReceived ? Number(rawVal) : 0;
+      const estTwd = isCreditCard ? Math.round(groupTaxSum * rate) : 0;
 
-      if (isCreditCard) {
-        const estTwd = Math.round(groupTaxSum * rate);
-        const feeTwd = hasReceived ? (estTwd - receivedNum) : 0;
-        const feePct = (hasReceived && estTwd > 0) ? Math.round((feeTwd / estTwd) * 100) : null;
-        const effectiveRate = (hasReceived && groupTaxSum > 0) ? Number((receivedNum / groupTaxSum).toFixed(4)) : 0;
-
-        return {
-          isCreditCard: true,
-          rate,
-          estTwd,
-          hasReceived,
-          receivedNum,
-          feeAmount: feeTwd,
-          feePct,
-          effectiveRate
-        };
-      }
-
-      const feeJpy = hasReceived ? (groupTaxSum - receivedNum) : 0;
-      const feePct = (hasReceived && groupTaxSum > 0) ? Math.round((feeJpy / groupTaxSum) * 100) : null;
+      // 信用卡若實退為日幣，以日幣基準算損耗；若實退為台幣，以預估台幣為基準算損耗
+      const settleInJpy = !isCreditCard || receivedCurr === 'JPY';
+      const baseAmount = settleInJpy ? groupTaxSum : estTwd;
+      const feeAmount = hasReceived ? (baseAmount - receivedNum) : 0;
+      const feePct = (hasReceived && baseAmount > 0) ? Math.round((feeAmount / baseAmount) * 100) : null;
+      const effectiveRate = (isCreditCard && !settleInJpy && hasReceived && groupTaxSum > 0)
+        ? Number((receivedNum / groupTaxSum).toFixed(4))
+        : 0;
 
       return {
-        isCreditCard: false,
-        rate: 1,
-        estTwd: 0,
+        isCreditCard,
+        receivedCurr,
+        settleInJpy,
+        rate,
+        estTwd,
         hasReceived,
         receivedNum,
-        feeAmount: feeJpy,
+        feeAmount,
         feePct,
-        effectiveRate: 1
+        effectiveRate
       };
     }
 
-    const unlockedTaxSettlementGroups = new Set();
+    function setGroupReceivedCurrency(groupKey, nextCurr) {
+      const trip = getActiveTrip();
+      if (!trip || isTripLocked(trip) || !groupKey) return;
+      const settlements = ensureTripTaxSettlements(trip);
+      const prev = (settlements[groupKey] && typeof settlements[groupKey] === 'object')
+        ? settlements[groupKey]
+        : { received: settlements[groupKey] ?? '', rate: getCurrentJpyToTwdRate(trip) };
+
+      settlements[groupKey] = {
+        ...prev,
+        receivedCurr: nextCurr === 'JPY' ? 'JPY' : 'TWD',
+        rate: Number(prev.rate) > 0 ? Number(prev.rate) : getCurrentJpyToTwdRate(trip)
+      };
+
+      saveState();
+      renderMainContent(true);
+    }
+
+    function updateGroupActualReceived(groupKey, val, isCreditCard = false) {
+      const trip = getActiveTrip();
+      if (!trip || isTripLocked(trip) || !groupKey) return;
+      const settlements = ensureTripTaxSettlements(trip);
+      const trimmed = String(val ?? '').trim();
+      const parsedVal = trimmed === '' ? '' : Math.max(0, Number(trimmed) || 0);
+
+      if (isCreditCard) {
+        const prev = (settlements[groupKey] && typeof settlements[groupKey] === 'object')
+          ? settlements[groupKey]
+          : {};
+        settlements[groupKey] = {
+          received: parsedVal,
+          receivedCurr: prev.receivedCurr === 'JPY' ? 'JPY' : 'TWD',
+          rate: Number(prev.rate) > 0 ? Number(prev.rate) : getCurrentJpyToTwdRate(trip)
+        };
+      } else {
+        settlements[groupKey] = parsedVal;
+      }
+
+      const list = ensureTripTaxRefunds(trip);
+      list.forEach(r => {
+        if (getTaxItemGroupKey(trip, r) === groupKey) {
+          r.completed = parsedVal !== '';
+        }
+      });
+
+      if (parsedVal !== '') {
+        unlockedTaxSettlementGroups.delete(groupKey);
+        postTripTaxCompanyExpanded[groupKey] = false;
+      }
+
+      saveState();
+      renderMainContent(true);
+    }
 
     function unlockTaxGroupSettlement(groupKey) {
       if (!groupKey) return;
@@ -12726,9 +12898,7 @@
             const stillHasGroupItems = remaining.some(r => getTaxItemGroupKey(trip, r) === groupKey);
             if (!stillHasGroupItems) {
               delete trip.taxSettlements[groupKey];
-              if (typeof unlockedTaxSettlementGroups !== 'undefined') {
-                unlockedTaxSettlementGroups.delete(groupKey);
-              }
+              unlockedTaxSettlementGroups.delete(groupKey);
             }
           }
 
@@ -12751,6 +12921,7 @@
         ? settlements[groupKey]
         : { received: settlements[groupKey] ?? '' };
       settlements[groupKey] = {
+        ...prev,
         received: prev.received ?? '',
         rate: num
       };
@@ -12955,41 +13126,15 @@
       showToast(`已從常用庫移除「${target.name}」`);
     }
 
-
-
-    function updateGroupActualReceived(groupKey, val, isCreditCard = false) {
-      const trip = getActiveTrip();
-      if (!trip || isTripLocked(trip) || !groupKey) return;
-      const settlements = ensureTripTaxSettlements(trip);
-      const trimmed = String(val ?? '').trim();
-      const parsedVal = trimmed === '' ? '' : Math.max(0, Number(trimmed) || 0);
-
-      if (isCreditCard) {
-        const prev = (settlements[groupKey] && typeof settlements[groupKey] === 'object')
-          ? settlements[groupKey]
-          : {};
-        settlements[groupKey] = {
-          received: parsedVal,
-          rate: Number(prev.rate) > 0 ? Number(prev.rate) : getCurrentJpyToTwdRate(trip)
-        };
-      } else {
-        settlements[groupKey] = parsedVal;
+    function getTaxMethodIconHtml(methodName) {
+      const m = String(methodName || '').trim();
+      if (m.includes('現金')) {
+        return `<i class="fa-solid fa-coins text-[10px] text-[#8C7A6B] shrink-0" title="${escapeAttr(m)}" aria-label="${escapeAttr(m)}"></i>`;
       }
-
-      const list = ensureTripTaxRefunds(trip);
-      list.forEach(r => {
-        if (getTaxItemGroupKey(trip, r) === groupKey) {
-          r.completed = parsedVal !== '';
-        }
-      });
-
-      if (parsedVal !== '') {
-        unlockedTaxSettlementGroups.delete(groupKey);
-        postTripTaxCompanyExpanded[groupKey] = false;
+      if (m.includes('信用卡')) {
+        return `<i class="fa-solid fa-credit-card text-[10px] text-[#5E7867] shrink-0" title="${escapeAttr(m)}" aria-label="${escapeAttr(m)}"></i>`;
       }
-
-      saveState();
-      renderMainContent(true);
+      return `<i class="fa-solid fa-receipt text-[10px] text-[#7D766D] shrink-0" title="${escapeAttr(m || '未指定方式')}" aria-label="${escapeAttr(m || '未指定方式')}"></i>`;
     }
 
     function renderTaxRefundByMethodAndCompany(trip, taxList, locked) {
@@ -13018,182 +13163,174 @@
         };
       };
 
-      const methodMap = new Map();
+      const rawCompanyGroups = [];
+      const companyMap = new Map();
+
       taxList.forEach(item => {
         const meta = getCompanyMeta(item.companyId);
-        const methodKey = meta.method;
-        if (!methodMap.has(methodKey)) {
-          methodMap.set(methodKey, {
-            method: methodKey,
-            priority: getTaxMethodPriority(methodKey),
-            companiesMap: new Map()
-          });
-        }
-        const mGroup = methodMap.get(methodKey);
-        if (!mGroup.companiesMap.has(meta.id)) {
-          mGroup.companiesMap.set(meta.id, {
+        const groupKey = `${meta.method}__${meta.id}`;
+        if (!companyMap.has(groupKey)) {
+          companyMap.set(groupKey, {
             ...meta,
+            groupKey,
             items: []
           });
         }
-        mGroup.companiesMap.get(meta.id).items.push(item);
+        companyMap.get(groupKey).items.push(item);
       });
 
-      const methodGroups = Array.from(methodMap.values()).map(mGroup => {
-        const isCreditMethod = mGroup.method.includes('信用卡');
-        let methodTaxSum = 0;
-        let methodUncheckedJpy = 0;
-        let methodUncheckedTwd = 0;
-        let methodEstTwdSum = 0;
-        let methodSettledEstBase = 0;
-        let methodActualSum = 0;
-        let methodHasAnyActual = false;
+      companyMap.forEach(grp => {
+        const sortedItems = [...grp.items].sort((a, b) =>
+          `${a.date || ''} ${a.time || ''}`.localeCompare(`${b.date || ''} ${b.time || ''}`)
+        );
+        const groupTaxSum = sortedItems.reduce((s, r) => s + (Number(r.taxAmount) || 0), 0);
+        const groupUncheckedSum = sortedItems
+          .filter(r => !r.completed)
+          .reduce((s, r) => s + (Number(r.taxAmount) || 0), 0);
+        const isGroupChecked = sortedItems.length > 0 && sortedItems.every(r => Boolean(r.completed));
+        const settlementMeta = getGroupSettlementMeta(trip, settlements, grp.groupKey, grp.method, groupTaxSum);
 
-        const companyGroups = Array.from(mGroup.companiesMap.values()).map(grp => {
-          const sortedItems = [...grp.items].sort((a, b) =>
-            `${a.date || ''} ${a.time || ''}`.localeCompare(`${b.date || ''} ${b.time || ''}`)
-          );
-          const groupTaxSum = sortedItems.reduce((s, r) => s + (Number(r.taxAmount) || 0), 0);
-          const groupUncheckedSum = sortedItems
-            .filter(r => !r.completed)
-            .reduce((s, r) => s + (Number(r.taxAmount) || 0), 0);
-          const isGroupChecked = sortedItems.length > 0 && sortedItems.every(r => Boolean(r.completed));
-          const groupKey = `${mGroup.method}__${grp.id}`;
-          const meta = getGroupSettlementMeta(trip, settlements, groupKey, mGroup.method, groupTaxSum);
+        const bucketCurr = settlementMeta.settleInJpy ? 'JPY' : 'TWD';
 
-          methodTaxSum += groupTaxSum;
-          methodUncheckedJpy += groupUncheckedSum;
-          if (meta.isCreditCard) {
-            methodEstTwdSum += meta.estTwd;
-            methodUncheckedTwd += Math.round(groupUncheckedSum * meta.rate);
-          }
-          if (meta.hasReceived) {
-            methodActualSum += meta.receivedNum;
-            methodSettledEstBase += meta.isCreditCard ? meta.estTwd : groupTaxSum;
-            methodHasAnyActual = true;
-          }
-
-          return {
-            ...grp,
-            groupKey,
-            sortedItems,
-            groupTaxSum,
-            isGroupChecked,
-            ...meta
-          };
+        rawCompanyGroups.push({
+          ...grp,
+          bucketCurr,
+          sortedItems,
+          groupTaxSum,
+          groupUncheckedSum,
+          isGroupChecked,
+          ...settlementMeta
         });
-
-        companyGroups.sort((a, b) => {
-          if (a.isGroupChecked !== b.isGroupChecked) return a.isGroupChecked ? 1 : -1;
-          if (a.order !== b.order) return a.order - b.order;
-          return a.name.localeCompare(b.name, 'zh-Hant');
-        });
-
-        const methodFeeSum = methodHasAnyActual ? (methodSettledEstBase - methodActualSum) : 0;
-        const methodFeePct = (methodHasAnyActual && methodSettledEstBase > 0)
-          ? String(Math.round((methodFeeSum / methodSettledEstBase) * 100))
-          : '';
-
-        return {
-          ...mGroup,
-          isCreditMethod,
-          methodTaxSum,
-          methodUncheckedJpy,
-          methodUncheckedTwd,
-          methodEstTwdSum,
-          methodActualSum,
-          methodFeeSum,
-          methodFeePct,
-          methodHasAnyActual,
-          companyGroups
-        };
       });
 
-      methodGroups.sort((a, b) => {
-        if (a.priority !== b.priority) return a.priority - b.priority;
-        return a.method.localeCompare(b.method, 'zh-Hant');
-      });
+      const bucketsConfig = [
+        {
+          curr: 'JPY',
+          title: '日幣入帳 (¥)',
+          symbol: '¥',
+          priority: 1
+        },
+        {
+          curr: 'TWD',
+          title: '台幣入帳 (NT$)',
+          symbol: 'NT$',
+          priority: 2
+        }
+      ];
 
-      return methodGroups.map(mGroup => {
-        const currSymbol = mGroup.isCreditMethod ? 'NT$' : '¥';
-        const hasPending = mGroup.methodUncheckedJpy > 0;
-        const methodTitle = mGroup.method.endsWith('退稅') || mGroup.method === '未指定方式'
-          ? mGroup.method
-          : `${mGroup.method}退稅`;
+      const renderedBuckets = bucketsConfig.map(cfg => {
+        const groupsInBucket = rawCompanyGroups
+          .filter(g => g.bucketCurr === cfg.curr)
+          .sort((a, b) => {
+            if (a.isGroupChecked !== b.isGroupChecked) return a.isGroupChecked ? 1 : -1;
+            if (a.order !== b.order) return a.order - b.order;
+            return a.name.localeCompare(b.name, 'zh-Hant');
+          });
 
-        const isMethodExpanded = Object.prototype.hasOwnProperty.call(postTripTaxMethodExpanded, mGroup.method)
-          ? postTripTaxMethodExpanded[mGroup.method]
+        if (groupsInBucket.length === 0) return '';
+
+        const isTwdBucket = cfg.curr === 'TWD';
+        const bucketJpySum = groupsInBucket.reduce((s, g) => s + g.groupTaxSum, 0);
+        const bucketEstTwdSum = groupsInBucket.reduce((s, g) => s + g.estTwd, 0);
+        const bucketUncheckedJpy = groupsInBucket.reduce((s, g) => s + g.groupUncheckedSum, 0);
+        const bucketUncheckedTwd = groupsInBucket.reduce((s, g) => {
+          if (!g.isGroupChecked) {
+            return s + (isTwdBucket ? g.estTwd : Math.round(g.groupUncheckedSum * g.rate));
+          }
+          return s;
+        }, 0);
+
+        const settledGroups = groupsInBucket.filter(g => g.hasReceived);
+        const hasAnyActual = settledGroups.length > 0;
+        const actualSum = settledGroups.reduce((s, g) => s + g.receivedNum, 0);
+        const expectedSettledBase = settledGroups.reduce(
+          (s, g) => s + (isTwdBucket ? g.estTwd : g.groupTaxSum),
+          0
+        );
+        const settledJpyBase = settledGroups.reduce((s, g) => s + g.groupTaxSum, 0);
+
+        const lossAmount = hasAnyActual ? (expectedSettledBase - actualSum) : 0;
+        const lossPct = (hasAnyActual && expectedSettledBase > 0)
+          ? Math.round((lossAmount / expectedSettledBase) * 100)
+          : null;
+        const impliedRate = (isTwdBucket && hasAnyActual && settledJpyBase > 0)
+          ? Number((actualSum / settledJpyBase).toFixed(4))
+          : 0;
+
+        const hasPending = groupsInBucket.some(g => !g.isGroupChecked);
+        const isBucketExpanded = Object.prototype.hasOwnProperty.call(postTripTaxMethodExpanded, cfg.curr)
+          ? postTripTaxMethodExpanded[cfg.curr]
           : hasPending;
 
         return `
           <div class="bg-[#FAF9F6] border border-[#EAE6DF] rounded-xl p-2.5 space-y-2 text-xs">
             <div class="flex items-center justify-between gap-2">
-              <button type="button" onclick="togglePostTripTaxMethodExpand('${escapeAttr(mGroup.method)}', ${hasPending})"
+              <button type="button" onclick="togglePostTripTaxMethodExpand('${escapeAttr(cfg.curr)}', ${hasPending})"
                 class="flex items-center gap-1.5 font-bold text-[#8C7A6B] text-left min-w-0 cursor-pointer">
-                <i class="fa-solid ${mGroup.isCreditMethod ? 'fa-credit-card' : 'fa-coins'} text-[10px] shrink-0"></i>
-                <span class="truncate">${escapeHtml(methodTitle)}</span>
+                <i class="fa-solid ${isTwdBucket ? 'fa-credit-card' : 'fa-coins'} text-[10px] shrink-0"></i>
+                <span class="truncate">${escapeHtml(cfg.title)}</span>
                 ${!hasPending ? `
                   <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-[#E9EFEA] text-[#5E7867] shrink-0">已完成</span>
                 ` : ''}
               </button>
 
-              <button type="button" onclick="togglePostTripTaxMethodExpand('${escapeAttr(mGroup.method)}', ${hasPending})"
+              <button type="button" onclick="togglePostTripTaxMethodExpand('${escapeAttr(cfg.curr)}', ${hasPending})"
                 class="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-[#EAE6DF] bg-white hover:bg-[#EFECE6] text-[11px] font-medium leading-none text-[#7D766D] hover:text-[#3A3734] cursor-pointer shrink-0 transition-colors">
-                <span>${isMethodExpanded ? `收合${escapeHtml(methodTitle)}` : `展開${escapeHtml(methodTitle)}`}</span>
-                <i class="fa-solid ${isMethodExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px] text-[#8C7A6B]" aria-hidden="true"></i>
+                <span>${isBucketExpanded ? `收合${escapeHtml(cfg.curr)}` : `展開${escapeHtml(cfg.curr)}`}</span>
+                <i class="fa-solid ${isBucketExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px] text-[#8C7A6B]" aria-hidden="true"></i>
               </button>
             </div>
 
             <div class="grid grid-cols-3 gap-1.5 text-center tabular-nums">
               <div class="bg-white border border-[#EAE6DF] rounded-lg px-2 py-1.5">
                 <div class="text-[10px] text-[#7D766D]">預估應退</div>
-                ${mGroup.isCreditMethod ? `
-                  <div class="text-xs font-semibold text-[#3A3734] mt-0.5">NT$${mGroup.methodEstTwdSum.toLocaleString()}</div>
-                  <div class="text-[10px] text-[#7D766D] mt-0.5">¥${mGroup.methodTaxSum.toLocaleString()}</div>
+                ${isTwdBucket ? `
+                  <div class="text-xs font-semibold text-[#3A3734] mt-0.5">NT$${bucketEstTwdSum.toLocaleString()}</div>
+                  <div class="text-[10px] text-[#7D766D] mt-0.5">¥${bucketJpySum.toLocaleString()}</div>
                 ` : `
-                  <div class="text-xs font-semibold text-[#3A3734] mt-0.5">¥${mGroup.methodTaxSum.toLocaleString()}</div>
+                  <div class="text-xs font-semibold text-[#3A3734] mt-0.5">¥${bucketJpySum.toLocaleString()}</div>
                 `}
               </div>
 
               <div class="bg-white border border-[#EAE6DF] rounded-lg px-2 py-1.5">
                 <div class="text-[10px] text-[#7D766D]">實際退稅</div>
                 <div class="text-xs font-bold text-[#5E7867] mt-0.5">
-                  ${mGroup.methodHasAnyActual ? `${currSymbol}${mGroup.methodActualSum.toLocaleString()}` : '未填'}
+                  ${hasAnyActual ? `${cfg.symbol}${actualSum.toLocaleString()}` : '未填'}
                 </div>
-                ${mGroup.isCreditMethod && mGroup.methodHasAnyActual && mGroup.methodTaxSum > 0 ? `
-                  <div class="text-[10px] text-[#5E7867] mt-0.5">實退匯率 ${(mGroup.methodActualSum / mGroup.methodTaxSum).toFixed(4)}</div>
+                ${impliedRate > 0 ? `
+                  <div class="text-[10px] text-[#5E7867] mt-0.5">實退匯率 ${impliedRate}</div>
                 ` : ''}
               </div>
 
               <div class="${hasPending ? 'bg-[#FDF4F4] border-[#F3D5D5]' : 'bg-white border-[#EAE6DF]'} border rounded-lg px-2 py-1.5">
                 <div class="text-[10px] ${hasPending ? 'text-[#9C4646]' : 'text-[#7D766D]'}">等待處理</div>
-                ${mGroup.isCreditMethod ? `
+                ${isTwdBucket ? `
                   <div class="text-xs font-bold mt-0.5 ${hasPending ? 'text-[#9C4646]' : 'text-[#7D766D]'}">
-                    ${hasPending ? `≈ NT$${mGroup.methodUncheckedTwd.toLocaleString()}` : 'NT$0'}
+                    ${hasPending ? `≈ NT$${bucketUncheckedTwd.toLocaleString()}` : 'NT$0'}
                   </div>
                   ${hasPending ? `
-                    <div class="text-[10px] text-[#9C4646] mt-0.5">¥${mGroup.methodUncheckedJpy.toLocaleString()}</div>
+                    <div class="text-[10px] text-[#9C4646] mt-0.5">¥${bucketUncheckedJpy.toLocaleString()}</div>
                   ` : ''}
                 ` : `
                   <div class="text-xs font-bold mt-0.5 ${hasPending ? 'text-[#9C4646]' : 'text-[#7D766D]'}">
-                    ¥${mGroup.methodUncheckedJpy.toLocaleString()}
+                    ¥${bucketUncheckedJpy.toLocaleString()}
                   </div>
                 `}
               </div>
             </div>
 
-            <div class="flex items-center justify-between text-[11px] text-[#7D766D] px-0.5 tabular-nums">
-              <span>
-                ${mGroup.methodHasAnyActual
-                  ? `${mGroup.isCreditMethod ? '手續費＋匯差損耗' : '手續費損耗'}：<strong class="font-medium ${mGroup.methodFeeSum > 0 ? 'text-[#9C4646]' : 'text-[#5E7867]'}">${currSymbol}${mGroup.methodFeeSum.toLocaleString()}${mGroup.methodFeePct ? `（約 ${mGroup.methodFeePct}%）` : ''}</strong>`
-                  : (mGroup.isCreditMethod ? '填入實退台幣後計算手續費與匯差' : '勾選並填入實退後計算手續費')}
+            <div class="flex items-center justify-between text-[11px] text-[#7D766D] px-0.5 tabular-nums gap-2">
+              <span class="truncate">
+                ${hasAnyActual
+                  ? `${isTwdBucket ? '手續費＋匯差損耗' : '手續費損耗'}：<strong class="font-medium ${lossAmount > 0 ? 'text-[#9C4646]' : 'text-[#5E7867]'}">${cfg.symbol}${lossAmount.toLocaleString()}${lossPct !== null ? `（約 ${lossPct}%）` : ''}</strong>`
+                  : (isTwdBucket ? '填入實退台幣後計算手續費與匯差' : '勾選並填入實退日幣後計算手續費')}
               </span>
-              <span class="text-[10px]">${mGroup.companyGroups.length} 間公司</span>
+              <span class="text-[10px] shrink-0">${groupsInBucket.length} 間公司</span>
             </div>
 
-            ${isMethodExpanded ? `
+            ${isBucketExpanded ? `
               <div class="space-y-2 pt-1.5 border-t border-[#EAE6DF]">
-                ${mGroup.companyGroups.map(grp => {
+                ${groupsInBucket.map(grp => {
                   const isSettlementLocked = locked || (grp.hasReceived && !unlockedTaxSettlementGroups.has(grp.groupKey));
                   const defaultCompanyOpen = !isSettlementLocked;
                   const isCompanyExpanded = Object.prototype.hasOwnProperty.call(postTripTaxCompanyExpanded, grp.groupKey)
@@ -13209,40 +13346,50 @@
                               class="w-4 h-4 accent-[#5E7867] rounded disabled:opacity-60">
                           </label>
 
-                          <div class="min-w-0 flex-1">
+                          <div class="min-w-0 flex-1 space-y-0.5">
                             <div class="flex items-center gap-1.5 flex-wrap">
-                              <span onclick="togglePostTripTaxCompanyExpand('${escapeAttr(grp.groupKey)}', ${defaultCompanyOpen})"
-                                class="${grp.isGroupChecked ? 'line-through text-[#7D766D]' : 'font-semibold text-[#3A3734]'} truncate cursor-pointer">
-                                ${escapeHtml(grp.name)}
-                              </span>
-                              <span class="text-[10px] text-[#7D766D] tabular-nums">(${grp.sortedItems.length} 筆)</span>
+                              ${getTaxMethodIconHtml(grp.method)}
+
+                              ${grp.url ? `
+                                <a href="${escapeAttr(grp.url)}" target="_blank" rel="noopener noreferrer"
+                                  title="開啟查詢網頁或 App"
+                                  class="inline-flex items-center gap-1 ${grp.isGroupChecked ? 'line-through text-[#7D766D]' : 'font-semibold text-[#3A3734] hover:text-[#5E7867] underline decoration-[#5E7867]/40 underline-offset-2'} truncate">
+                                  <span class="truncate">${escapeHtml(grp.name)}</span>
+                                  <i class="fa-solid fa-arrow-up-right-from-square text-[9px] text-[#5E7867] shrink-0" aria-hidden="true"></i>
+                                </a>
+                              ` : `
+                                <span onclick="togglePostTripTaxCompanyExpand('${escapeAttr(grp.groupKey)}', ${defaultCompanyOpen})"
+                                  class="${grp.isGroupChecked ? 'line-through text-[#7D766D]' : 'font-semibold text-[#3A3734]'} truncate cursor-pointer">
+                                  ${escapeHtml(grp.name)}
+                                </span>
+                              `}
+
+                              <span class="text-[10px] text-[#7D766D] tabular-nums shrink-0">(${grp.sortedItems.length} 筆)</span>
 
                               ${grp.hasReceived && !locked ? (
                                 isSettlementLocked ? `
                                   <button type="button" onclick="unlockTaxGroupSettlement('${escapeAttr(grp.groupKey)}')"
                                     title="點擊解鎖並修改金額"
-                                    class="inline-flex items-center gap-1 h-5 px-2 rounded-md bg-[#E9EFEA] hover:bg-[#DCE6DF] text-[#5E7867] text-[10px] font-semibold cursor-pointer transition-colors">
+                                    class="inline-flex items-center gap-1 h-5 px-2 rounded-md bg-[#E9EFEA] hover:bg-[#DCE6DF] text-[#5E7867] text-[10px] font-semibold cursor-pointer transition-colors shrink-0">
                                     <i class="fa-solid fa-lock text-[8px]"></i>
                                     <span>已核銷</span>
                                   </button>
                                 ` : `
                                   <button type="button" onclick="lockTaxGroupSettlement('${escapeAttr(grp.groupKey)}')"
                                     title="點擊完成編輯並重新上鎖"
-                                    class="inline-flex items-center gap-1 h-5 px-2 rounded-md bg-[#FDF4F4] hover:bg-[#FAE6E6] border border-[#E8C5C5] text-[#9C4646] text-[10px] font-semibold cursor-pointer transition-colors">
+                                    class="inline-flex items-center gap-1 h-5 px-2 rounded-md bg-[#FDF4F4] hover:bg-[#FAE6E6] border border-[#E8C5C5] text-[#9C4646] text-[10px] font-semibold cursor-pointer transition-colors shrink-0">
                                     <i class="fa-solid fa-check text-[8px]"></i>
                                     <span>完成編輯</span>
                                   </button>
                                 `
                               ) : ''}
-
-                              ${grp.url ? `<a href="${escapeAttr(grp.url)}" target="_blank" rel="noopener noreferrer" class="text-[10px] text-[#5E7867] hover:underline inline-flex items-center gap-0.5"><i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i><span>網頁</span></a>` : ''}
                             </div>
 
                             ${!isCompanyExpanded && grp.hasReceived ? `
-                              <div class="text-[10px] text-[#5E7867] font-medium tabular-nums mt-0.5">
-                                實退 ${grp.isCreditCard ? `NT$${grp.receivedNum.toLocaleString()}` : `¥${grp.receivedNum.toLocaleString()}`}${grp.feeAmount > 0 ? `（損耗 ${grp.isCreditCard ? `NT$${grp.feeAmount.toLocaleString()}` : `¥${grp.feeAmount.toLocaleString()}`}${grp.feePct !== null ? ` / ${grp.feePct}%` : ''}）` : ''}
+                              <div class="text-[10px] text-[#5E7867] font-medium tabular-nums">
+                                實退 ${cfg.symbol}${grp.receivedNum.toLocaleString()}${grp.feeAmount > 0 ? `（損耗 ${cfg.symbol}${grp.feeAmount.toLocaleString()}${grp.feePct !== null ? ` / ${grp.feePct}%` : ''}）` : ''}
                               </div>
-                            ` : (grp.note ? `<div class="text-[10px] text-[#7D766D] mt-0.5">${escapeHtml(grp.note)}</div>` : '')}
+                            ` : (grp.note ? `<div class="text-[10px] text-[#7D766D]">${escapeHtml(grp.note)}</div>` : '')}
                           </div>
                         </div>
 
@@ -13299,69 +13446,77 @@
 
                         ${(grp.isGroupChecked || grp.isCreditCard) ? `
                           <div class="${grp.isCreditCard && !grp.isGroupChecked ? 'bg-[#FDF8EE] border-[#E6D4AA]' : 'bg-[#E9EFEA]/60 border-[#5E7867]/25'} border rounded-lg px-2.5 py-1.5 space-y-1.5">
-                          <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-1.5 min-w-0">
-                              <label class="text-[11px] font-medium text-[#3A3734] shrink-0">
-                                ${grp.isCreditCard ? '實退 NT$' : '實退 ¥'}
-                              </label>
-                              ${isSettlementLocked && grp.hasReceived ? `
-                                <span class="text-xs font-bold text-[#5E7867] tabular-nums">
-                                  ${grp.receivedNum.toLocaleString()}
-                                </span>
-                                ${!locked ? `
-                                  <button type="button" onclick="unlockTaxGroupSettlement('${escapeAttr(grp.groupKey)}')"
-                                    class="h-6 px-2 rounded border border-[#EAE6DF] bg-white text-[10px] font-medium text-[#7D766D] hover:text-[#3A3734] cursor-pointer shrink-0">
-                                    修改
-                                  </button>
-                                ` : ''}
-                              ` : `
-                                <input type="number" inputmode="numeric"
-                                  value="${grp.hasReceived ? escapeHtml(String(grp.receivedNum)) : ''}"
-                                  placeholder="${grp.isCreditCard ? '實退台幣' : '實退日幣'}"
-                                  onkeydown="if(event.key==='Enter'){ event.preventDefault(); updateGroupActualReceived('${escapeAttr(grp.groupKey)}', this.value, ${grp.isCreditCard}); }"
-                                  onchange="updateGroupActualReceived('${escapeAttr(grp.groupKey)}', this.value, ${grp.isCreditCard})"
-                                  class="w-24 h-7 px-2 rounded-md border border-[#EAE6DF] bg-white text-xs font-bold text-[#3A3734] tabular-nums focus:border-[#5E7867] focus:outline-none">
-                                <button type="button"
-                                  onclick="const inp = this.previousElementSibling; if (inp) updateGroupActualReceived('${escapeAttr(grp.groupKey)}', inp.value, ${grp.isCreditCard});"
-                                  class="h-7 px-2 rounded-md bg-[#5E7867] text-white text-[10px] font-semibold cursor-pointer shrink-0">
-                                  核銷
-                                </button>
-                              `}
-                            </div>
-
-                            <div class="text-[11px] tabular-nums text-right shrink-0">
-                              ${grp.hasReceived ? `
-                                <span class="font-semibold ${grp.feeAmount > 0 ? 'text-[#9C4646]' : 'text-[#5E7867]'}">
-                                  ${grp.isCreditCard
-                                    ? `損耗 NT$${grp.feeAmount.toLocaleString()}${grp.feePct !== null ? ` (${grp.feePct}%)` : ''}`
-                                    : `手續費 ¥${grp.feeAmount.toLocaleString()}${grp.feePct !== null ? ` (${grp.feePct}%)` : ''}`}
-                                </span>
-                              ` : `
-                                <span class="text-[#7D766D]">
-                                  ${grp.isCreditCard
-                                    ? `預估 NT$${grp.estTwd.toLocaleString()}`
-                                    : `應退 ¥${grp.groupTaxSum.toLocaleString()}`}
-                                </span>
-                              `}
-                            </div>
-                          </div>
-
-                          ${grp.isCreditCard ? `
-                            <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#EAE6DF]/70 text-[10px] text-[#7D766D] tabular-nums">
-                              <span>預估 NT$${grp.estTwd.toLocaleString()}（¥${grp.groupTaxSum.toLocaleString()}）</span>
-                              <div class="flex items-center gap-1 shrink-0">
-                                <span>匯率</span>
-                                ${isSettlementLocked ? `
-                                  <span class="font-semibold text-[#3A3734]">${escapeHtml(String(grp.rate))}</span>
+                            <div class="flex items-center justify-between gap-2">
+                              <div class="flex items-center gap-1.5 min-w-0">
+                                ${grp.isCreditCard && !isSettlementLocked ? `
+                                  <select onchange="setGroupReceivedCurrency('${escapeAttr(grp.groupKey)}', this.value)"
+                                    class="h-7 px-1.5 rounded-md border border-[#EAE6DF] bg-white text-[11px] font-semibold text-[#3A3734] shrink-0 cursor-pointer">
+                                    <option value="TWD" ${grp.receivedCurr !== 'JPY' ? 'selected' : ''}>實退 NT$</option>
+                                    <option value="JPY" ${grp.receivedCurr === 'JPY' ? 'selected' : ''}>實退 ¥</option>
+                                  </select>
                                 ` : `
-                                  <input type="number" step="0.0001" min="0" value="${escapeHtml(String(grp.rate))}"
-                                    onchange="updateGroupFxRate('${escapeAttr(grp.groupKey)}', this.value)"
-                                    class="w-14 h-5 px-1 rounded border border-[#EAE6DF] bg-white text-right text-[10px] font-semibold text-[#3A3734] focus:border-[#5E7867] focus:outline-none">
+                                  <label class="text-[11px] font-medium text-[#3A3734] shrink-0">
+                                    ${isTwdBucket ? '實退 NT$' : '實退 ¥'}
+                                  </label>
+                                `}
+                                ${isSettlementLocked && grp.hasReceived ? `
+                                  <span class="text-xs font-bold text-[#5E7867] tabular-nums">
+                                    ${cfg.symbol}${grp.receivedNum.toLocaleString()}
+                                  </span>
+                                  ${!locked ? `
+                                    <button type="button" onclick="unlockTaxGroupSettlement('${escapeAttr(grp.groupKey)}')"
+                                      class="h-6 px-2 rounded border border-[#EAE6DF] bg-white text-[10px] font-medium text-[#7D766D] hover:text-[#3A3734] cursor-pointer shrink-0">
+                                      修改
+                                    </button>
+                                  ` : ''}
+                                ` : `
+                                  <input type="number" inputmode="numeric"
+                                    value="${grp.hasReceived ? escapeHtml(String(grp.receivedNum)) : ''}"
+                                    placeholder="${isTwdBucket ? '實退台幣' : '實退日幣'}"
+                                    onkeydown="if(event.key==='Enter'){ event.preventDefault(); updateGroupActualReceived('${escapeAttr(grp.groupKey)}', this.value, ${grp.isCreditCard}); }"
+                                    onchange="updateGroupActualReceived('${escapeAttr(grp.groupKey)}', this.value, ${grp.isCreditCard})"
+                                    class="w-24 h-7 px-2 rounded-md border border-[#EAE6DF] bg-white text-xs font-bold text-[#3A3734] tabular-nums focus:border-[#5E7867] focus:outline-none">
+                                  <button type="button"
+                                    onclick="const inp = this.previousElementSibling; if (inp) updateGroupActualReceived('${escapeAttr(grp.groupKey)}', inp.value, ${grp.isCreditCard});"
+                                    class="h-7 px-2 rounded-md bg-[#5E7867] text-white text-[10px] font-semibold cursor-pointer shrink-0">
+                                    核銷
+                                  </button>
+                                `}
+                              </div>
+
+                              <div class="text-[11px] tabular-nums text-right shrink-0">
+                                ${grp.hasReceived ? `
+                                  <span class="font-semibold ${grp.feeAmount > 0 ? 'text-[#9C4646]' : 'text-[#5E7867]'}">
+                                    ${isTwdBucket
+                                      ? `損耗 NT$${grp.feeAmount.toLocaleString()}${grp.feePct !== null ? ` (${grp.feePct}%)` : ''}`
+                                      : `手續費 ¥${grp.feeAmount.toLocaleString()}${grp.feePct !== null ? ` (${grp.feePct}%)` : ''}`}
+                                  </span>
+                                ` : `
+                                  <span class="text-[#7D766D]">
+                                    ${isTwdBucket
+                                      ? `預估 NT$${grp.estTwd.toLocaleString()}`
+                                      : `應退 ¥${grp.groupTaxSum.toLocaleString()}`}
+                                  </span>
                                 `}
                               </div>
                             </div>
-                          ` : ''}
-                        </div>
+
+                            ${isTwdBucket ? `
+                              <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#EAE6DF]/70 text-[10px] text-[#7D766D] tabular-nums">
+                                <span>預估 NT$${grp.estTwd.toLocaleString()}（¥${grp.groupTaxSum.toLocaleString()}）</span>
+                                <div class="flex items-center gap-1 shrink-0">
+                                  <span>匯率</span>
+                                  ${isSettlementLocked ? `
+                                    <span class="font-semibold text-[#3A3734]">${escapeHtml(String(grp.rate))}</span>
+                                  ` : `
+                                    <input type="number" step="0.0001" min="0" value="${escapeHtml(String(grp.rate))}"
+                                      onchange="updateGroupFxRate('${escapeAttr(grp.groupKey)}', this.value)"
+                                      class="w-14 h-5 px-1 rounded border border-[#EAE6DF] bg-white text-right text-[10px] font-semibold text-[#3A3734] focus:border-[#5E7867] focus:outline-none">
+                                  `}
+                                </div>
+                              </div>
+                            ` : ''}
+                          </div>
                         ` : ''}
                       ` : ''}
                     </div>
@@ -13371,9 +13526,13 @@
             ` : ''}
           </div>
         `;
-      }).join('');
+      });
+
+      const html = renderedBuckets.filter(Boolean).join('');
+      return html || `<div class="bg-[#F7F6F2] rounded-xl p-3 text-xs text-[#7D766D] text-center">尚無可顯示的退稅分組明細。</div>`;
     }
 
+    
     function selectTaxRefundDayChip(dateStr) {
       const select = document.getElementById('trDateSelect');
       if (!select) return;
@@ -13836,7 +13995,6 @@
       renderApp();
       showToast(editId ? '已更新退稅紀錄' : '已新增退稅紀錄');
     }
-
 
     // =========================================================================
     // BLOCK 13. Google Sheets 雲端同步、離線 JSON 備份與應用程式啟動掛載
