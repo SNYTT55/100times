@@ -909,6 +909,7 @@
           }
         ],
         masterShoppingVault: [],
+        luxuryVault: [],
         hotelVault: [],
         candidateVault: [],
         trips: [defaultTrip]
@@ -929,6 +930,9 @@
       if (!Array.isArray(trip.taxRefunds)) trip.taxRefunds = [];
       if (!Array.isArray(trip.taxCompanies)) trip.taxCompanies = [];
       if (!trip.taxSettlements || typeof trip.taxSettlements !== 'object') trip.taxSettlements = {};
+      if (!trip.bookingLinks || typeof trip.bookingLinks !== 'object') {
+        trip.bookingLinks = {};
+      }
       if (trip.advisorMinTemp === undefined || trip.advisorMinTemp === null) {
         trip.advisorMinTemp = '';
       }
@@ -1016,6 +1020,7 @@
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.trips) && parsed.trips.length > 0) {
             if (!Array.isArray(parsed.masterShoppingVault)) parsed.masterShoppingVault = [];
+            if (!Array.isArray(parsed.luxuryVault)) parsed.luxuryVault = [];
             if (!Array.isArray(parsed.hotelVault)) parsed.hotelVault = [];
             if (!Array.isArray(parsed.candidateVault)) parsed.candidateVault = [];
 
@@ -1453,29 +1458,67 @@
       return formatted.split('·')[0].trim();
     }
 
-    function extractRegionFromAddress(rawAddress = '') {
-      const text = String(rawAddress || '').trim();
-      if (!text) return '';
+    function extractRegionFromAddress(fullAddress = '') {
+      const raw = String(fullAddress || '').trim();
+      if (!raw) return '';
+      const lower = raw.toLowerCase();
 
-      const normalizedJp = formatNormalizedJapanLocation(text);
-      if (normalizedJp && normalizedJp !== text) {
-        return normalizedJp;
+      // 1. 最優先：日本郵遞區號前綴防呆（不會撞名）
+      const zipMatch = raw.match(/\b(\d{3})-?\d{4}\b/);
+      if (zipMatch) {
+        const prefix = parseInt(zipMatch[1], 10);
+        if (prefix >= 800 && prefix <= 839) return '福岡';
+        if (prefix >= 860 && prefix <= 869) return '熊本';
+        if (prefix >= 890 && prefix <= 899) return '鹿兒島';
+        if (prefix >= 870 && prefix <= 879) return '大分';
+        if (prefix >= 100 && prefix <= 208) return '東京';
+        if (prefix >= 220 && prefix <= 249) return '橫濱';
+        if (prefix >= 530 && prefix <= 599) return '大阪';
+        if (prefix >= 600 && prefix <= 629) return '京都';
+        if (prefix >= 450 && prefix <= 469) return '名古屋';
+        if (prefix >= 760 && prefix <= 769) return '香川';
       }
 
-      const jpWardMatch = text.match(/([A-Za-z0-9-]+(?:\s+[A-Za-z0-9-]+)*\s+Ward)/i);
-      if (jpWardMatch) return jpWardMatch[1].trim();
+      // 2. 次優先：明確的一級城市／都道府縣名稱（絕不先看 Chuo Ward）
+      if (/(fukuoka|福岡|hakata|博多|tenjin|天神|nakasu|中洲|imaizumi|今泉|daimyo|大名)/i.test(raw)) {
+        if (/(hakata|博多)/i.test(raw)) return '福岡 · 博多';
+        if (/(tenjin|天神|imaizumi|今泉|daimyo|大名)/i.test(raw)) return '福岡 · 天神';
+        if (/(nakasu|中洲)/i.test(raw)) return '福岡 · 中洲川端';
+        return '福岡';
+      }
+      if (/(kumamoto|熊本)/i.test(raw)) return '熊本';
+      if (/(kagoshima|鹿兒島|鹿児島)/i.test(raw)) return '鹿兒島';
+      if (/(beppu|別府)/i.test(raw)) return '別府';
+      if (/(yokohama|橫濱|横浜|minatomirai|港未來)/i.test(raw)) return '橫濱';
+      if (/(kawasaki|川崎)/i.test(raw)) return '川崎';
+      if (/(osaka|大阪|umeda|梅田|shinsaibashi|心齋橋|namba|難波)/i.test(raw)) return '大阪';
+      if (/(kyoto|京都|gion|祇園)/i.test(raw)) {
+        if (/(gion|祇園)/i.test(raw)) return '京都 · 祇園';
+        return '京都';
+      }
+      if (/(nagoya|名古屋)/i.test(raw)) return '名古屋';
+      if (/(tokyo|東京)/i.test(raw)) {
+        if (/(shibuya|澀谷|渋谷|jingumae|神宮前)/i.test(raw)) return '東京 · 澀谷';
+        if (/(shinjuku|新宿)/i.test(raw)) return '東京 · 新宿';
+        if (/(ginza|銀座)/i.test(raw)) return '東京 · 銀座';
+        if (/(asakusa|淺草|浅草)/i.test(raw)) return '東京 · 淺草';
+        if (/(akihabara|秋葉原)/i.test(raw)) return '東京 · 秋葉原';
+        if (/(ikebukuro|池袋)/i.test(raw)) return '東京 · 池袋';
+        if (/(oshiage|押上)/i.test(raw)) return '東京 · 押上';
+        if (/(shinbashi|新橋)/i.test(raw)) return '東京 · 新橋';
+        if (/(minami[-\s]?aoyama|南青山)/i.test(raw)) return '東京 · 南青山';
+        return '東京';
+      }
 
-      const cjkAreaMatch = text.match(/([\u4e00-\u9fff]{1,6}(?:市|區|郡|町|村))/);
-      if (cjkAreaMatch) return cjkAreaMatch[1].trim();
+      // 3. 沒寫城市名時，才看「無歧義」的商圈／區名（不包含 Chuo Ward / 中央區）
+      if (/(shibuya|澀谷|渋谷|jingumae|神宮前)/i.test(raw)) return '東京 · 澀谷';
+      if (/(shinjuku|新宿)/i.test(raw)) return '東京 · 新宿';
+      if (/(ginza|銀座)/i.test(raw)) return '東京 · 銀座';
+      if (/(asakusa|淺草|浅草)/i.test(raw)) return '東京 · 淺草';
+      if (/(akihabara|秋葉原)/i.test(raw)) return '東京 · 秋葉原';
+      if (/(ikebukuro|池袋)/i.test(raw)) return '東京 · 池袋';
 
-      const parts = text.split(',').map(s => s.trim()).filter(Boolean);
-      const candidatePart = parts.find(part =>
-        part.length <= 24 &&
-        !/^\d{3}-\d{4}/.test(part) &&
-        !/^\d+\s+/.test(part)
-      );
-
-      return candidatePart || '';
+      return '';
     }
 
     function normalizeLocationAndAddress(rawLocation = '', rawAddress = '') {
@@ -3200,6 +3243,7 @@
               <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
               <span>新旅程</span>
             </button>
+
           </div>
 
           ${sortedTrips.length === 0 ? `
@@ -3581,79 +3625,94 @@
 
     function renderOverviewIdeasSection(ideas = []) {
       const list = Array.isArray(ideas) ? ideas : [];
+      if (!Array.isArray(appState.luxuryVault)) appState.luxuryVault = [];
+      const luxCount = appState.luxuryVault.length;
 
       return `
         <section class="space-y-2.5">
-          <div class="flex items-center justify-between gap-2 px-0.5">
-            <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5 min-w-0">
-              <i class="fa-solid fa-bag-shopping text-[#8C7A6B] text-xs shrink-0" aria-hidden="true"></i>
-              <span class="truncate">購物靈感庫 (${list.length})</span>
-            </h2>
-            <button type="button" onclick="openAddVaultShopModal()"
-              class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-lg border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] hover:border-[#8C7A6B] text-[#3A3734] text-[11px] font-medium leading-none cursor-pointer transition-colors shrink-0">
-              <i class="fa-solid fa-plus text-[10px] text-[#8C7A6B]" aria-hidden="true"></i>
-              <span>完整新增</span>
+          <div class="grid grid-cols-2 gap-1.5 bg-[#EFECE6] p-1 rounded-xl border border-[#EAE6DF] text-xs">
+            <button type="button" onclick="overviewIdeasMode='general'; renderMainContent(true);"
+              class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${overviewIdeasMode !== 'luxury' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'}">
+              日常購物靈感 (${list.length})
+            </button>
+            <button type="button" onclick="overviewIdeasMode='luxury'; renderMainContent(true);"
+              class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${overviewIdeasMode === 'luxury' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'}">
+              專櫃比價庫 (${luxCount})
             </button>
           </div>
 
-          <form onsubmit="addOverviewIdeaQuick(event)" class="muji-card p-3 space-y-2 text-xs">
-            <div class="flex gap-1.5">
-              <input type="text" id="ovIdeaName" required placeholder="想買的商品名稱 *"
-                class="flex-1 min-w-0 h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-3 font-medium">
-              <button type="submit" class="muji-btn bg-[#5E7867] text-white px-3.5 py-2 text-xs font-medium shrink-0">
-                加入
+          ${overviewIdeasMode === 'luxury' ? renderLuxuryVaultSection(null) : `
+            <div class="flex items-center justify-between gap-2 px-0.5">
+              <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5 min-w-0">
+                <i class="fa-solid fa-bag-shopping text-[#8C7A6B] text-xs shrink-0" aria-hidden="true"></i>
+                <span class="truncate">購物靈感庫 (${list.length})</span>
+              </h2>
+              <button type="button" onclick="openAddVaultShopModal()"
+                class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-lg border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] hover:border-[#8C7A6B] text-[#3A3734] text-[11px] font-medium leading-none cursor-pointer transition-colors shrink-0">
+                <i class="fa-solid fa-plus text-[10px] text-[#8C7A6B]" aria-hidden="true"></i>
+                <span>完整新增</span>
               </button>
             </div>
-            <div class="grid grid-cols-2 gap-2">
-              <input type="text" id="ovIdeaLoc" placeholder="預設地點（如：藥妝店、銀座）"
-                class="h-8 bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl px-2.5 text-[11px]">
-              <input type="text" id="ovIdeaNote" placeholder="規格、顏色或備註"
-                class="h-8 bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl px-2.5 text-[11px]">
-            </div>
-          </form>
 
-          ${list.length === 0 ? `
-            <div class="muji-card p-6 text-center text-xs text-[#7D766D]">
-              購物靈感庫目前還沒有項目，平時看到想買的好物可隨時記在這裡。
-            </div>
-          ` : list.map(m => `
-            <div class="muji-card p-3.5 space-y-2">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0 flex-1">
-                  <h3 class="text-sm font-semibold text-[#3A3734] truncate">${escapeHtml(m.name || '')}</h3>
-                  <div class="flex items-center gap-1.5 flex-wrap mt-1 text-[11px] text-[#7D766D]">
-                    ${m.defaultLocation ? `
-                      <span class="bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md font-medium">${escapeHtml(m.defaultLocation)}</span>
-                    ` : ''}
-                    ${m.lastBoughtInfo ? `
-                      <span class="text-[#5E7867]">上次紀錄：${escapeHtml(m.lastBoughtInfo)}</span>
-                    ` : ''}
-                  </div>
-                  ${m.note ? `<p class="text-xs text-[#7D766D] mt-1 whitespace-pre-line">${escapeHtml(m.note)}</p>` : ''}
-                </div>
-                <div class="flex items-center gap-0.5 shrink-0">
-                  <button type="button" onclick="openEditVaultItemModal('${escapeAttr(m.id)}')" title="編輯"
-                    class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs cursor-pointer transition-colors">
-                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
-                  </button>
-                  <button type="button" onclick="deleteVaultShopItem('${escapeAttr(m.id)}'); renderBottomNav();" title="刪除"
-                    class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center justify-center text-xs cursor-pointer transition-colors">
-                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
-                  </button>
-                </div>
+            <form onsubmit="addOverviewIdeaQuick(event)" class="muji-card p-3 space-y-2 text-xs">
+              <div class="flex gap-1.5">
+                <input type="text" id="ovIdeaName" required placeholder="想買的商品名稱 *"
+                  class="flex-1 min-w-0 h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-3 font-medium">
+                <button type="submit" class="muji-btn bg-[#5E7867] text-white px-3.5 py-2 text-xs font-medium shrink-0">
+                  加入
+                </button>
               </div>
+              <div class="grid grid-cols-2 gap-2">
+                <input type="text" id="ovIdeaLoc" placeholder="預設地點（如：藥妝店、銀座）"
+                  class="h-8 bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl px-2.5 text-[11px]">
+                <input type="text" id="ovIdeaNote" placeholder="規格、顏色或備註"
+                  class="h-8 bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl px-2.5 text-[11px]">
+              </div>
+            </form>
 
-              ${(appState.trips || []).length > 0 ? `
-                <div class="pt-1.5 border-t border-[#EAE6DF] flex justify-end">
-                  <button type="button" onclick="openAssignIdeaToTripModal('${escapeAttr(m.id)}')"
-                    class="h-7 bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2.5 rounded-lg text-[11px] font-medium leading-none cursor-pointer transition-colors inline-flex items-center gap-1">
-                    <i class="fa-solid fa-cart-plus text-[10px]" aria-hidden="true"></i>
-                    <span>帶入旅程清單</span>
-                  </button>
+            ${list.length === 0 ? `
+              <div class="muji-card p-6 text-center text-xs text-[#7D766D]">
+                購物靈感庫目前還沒有項目，平時看到想買的好物可隨時記在這裡。
+              </div>
+            ` : list.map(m => `
+              <div class="muji-card p-3.5 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0 flex-1">
+                    <h3 class="text-sm font-semibold text-[#3A3734] truncate">${escapeHtml(m.name || '')}</h3>
+                    <div class="flex items-center gap-1.5 flex-wrap mt-1 text-[11px] text-[#7D766D]">
+                      ${m.defaultLocation ? `
+                        <span class="bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md font-medium">${escapeHtml(m.defaultLocation)}</span>
+                      ` : ''}
+                      ${m.lastBoughtInfo ? `
+                        <span class="text-[#5E7867]">上次紀錄：${escapeHtml(m.lastBoughtInfo)}</span>
+                      ` : ''}
+                    </div>
+                    ${m.note ? `<p class="text-xs text-[#7D766D] mt-1 whitespace-pre-line">${escapeHtml(m.note)}</p>` : ''}
+                  </div>
+                  <div class="flex items-center gap-0.5 shrink-0">
+                    <button type="button" onclick="openEditVaultItemModal('${escapeAttr(m.id)}')" title="編輯"
+                      class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs cursor-pointer transition-colors">
+                      <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" onclick="deleteVaultShopItem('${escapeAttr(m.id)}'); renderBottomNav();" title="刪除"
+                      class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center justify-center text-xs cursor-pointer transition-colors">
+                      <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                    </button>
+                  </div>
                 </div>
-              ` : ''}
-            </div>
-          `).join('')}
+
+                ${(appState.trips || []).length > 0 ? `
+                  <div class="pt-1.5 border-t border-[#EAE6DF] flex justify-end">
+                    <button type="button" onclick="openAssignIdeaToTripModal('${escapeAttr(m.id)}')"
+                      class="h-7 bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2.5 rounded-lg text-[11px] font-medium leading-none cursor-pointer transition-colors inline-flex items-center gap-1">
+                      <i class="fa-solid fa-cart-plus text-[10px]" aria-hidden="true"></i>
+                      <span>帶入旅程清單</span>
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+            `).join('')}
+          `}
         </section>
       `;
     }
@@ -5279,6 +5338,7 @@
         unlockSubmitButton(e);
         return;
       }
+
       const pb = (trip.pendingBookings || []).find(p => p.id === pendingId);
       if (!pb) {
         unlockSubmitButton(e);
@@ -5295,6 +5355,8 @@
         return;
       }
 
+      let createdResId = '';
+
       if (targetType === 'hotel') {
         const outDate = document.getElementById('convPbCheckOutDate').value || addDaysToDateStr(dateVal, 1);
         if (outDate && dateVal && outDate < dateVal) {
@@ -5303,8 +5365,10 @@
           return;
         }
         const roomNumber = (document.getElementById('convPbRoomNumber')?.value || '').trim();
+        createdResId = generateIndependentItemId('ht');
+        if (!Array.isArray(trip.hotels)) trip.hotels = [];
         trip.hotels.push({
-          id: generateIndependentItemId('ht'),
+          id: createdResId,
           name: pb.name,
           englishName: '',
           postalCode: '',
@@ -5324,11 +5388,16 @@
           address: '',
           mapUrl: pb.mapUrl || '',
           webUrl: pb.webUrl || '',
-          note: pb.note || ''
+          note: pb.note || '',
+          sourceBookingId: pb.id,
+          sourceCandidateId: pb.sourceCandidateId || '',
+          sourceVaultId: pb.sourceVaultId || ''
         });
       } else if (targetType === 'transit') {
+        createdResId = generateIndependentItemId('tb');
+        if (!Array.isArray(trip.transitBookings)) trip.transitBookings = [];
         trip.transitBookings.push({
-          id: generateIndependentItemId('tb'),
+          id: createdResId,
           name: pb.name,
           date: dateVal,
           depTime: timeVal,
@@ -5340,11 +5409,16 @@
           mapUrl: pb.mapUrl || '',
           webUrl: pb.webUrl || '',
           imageUrl: '',
-          note: pb.note || ''
+          note: pb.note || '',
+          sourceBookingId: pb.id,
+          sourceCandidateId: pb.sourceCandidateId || '',
+          sourceVaultId: pb.sourceVaultId || ''
         });
       } else {
+        createdResId = generateIndependentItemId('res');
+        if (!Array.isArray(trip.reservations)) trip.reservations = [];
         trip.reservations.push({
-          id: generateIndependentItemId('res'),
+          id: createdResId,
           category: pb.category === 'food' ? 'food' : 'spot',
           date: dateVal,
           time: timeVal,
@@ -5354,15 +5428,27 @@
           address: '',
           mapUrl: pb.mapUrl || '',
           webUrl: pb.webUrl || '',
-          note: pb.note || ''
+          note: pb.note || '',
+          sourceBookingId: pb.id,
+          sourceCandidateId: pb.sourceCandidateId || '',
+          sourceVaultId: pb.sourceVaultId || ''
         });
+      }
+
+      if (typeof syncBookingStatusToSources === 'function') {
+        syncBookingStatusToSources(trip, pb, createdResId);
       }
 
       trip.pendingBookings = (trip.pendingBookings || []).filter(p => p.id !== pendingId);
       syncAllBookingsToDays(trip);
+      if (typeof syncVaultAfterTripChange === 'function') {
+        syncVaultAfterTripChange(trip);
+      }
       saveState();
       closeModal();
+      unlockSubmitButton(e);
       renderMainContent(true);
+      if (typeof updateBadges === 'function') updateBadges();
       showToast(`已將「${pb.name}」轉入正式預訂並同步行程`);
     }
 
@@ -6708,6 +6794,15 @@
       showToast('已刪除車次預約');
     }
 
+    function cleanupBookingLinksForTarget(trip, targetId) {
+      if (!trip?.bookingLinks || !targetId) return;
+      Object.keys(trip.bookingLinks).forEach(k => {
+        if (trip.bookingLinks[k] === targetId) {
+          delete trip.bookingLinks[k];
+        }
+      });
+    }
+
     function openTransitImagePreviewById(transitId) {
       const trip = getActiveTrip();
       const tb = (trip?.transitBookings || []).find(t => t.id === transitId);
@@ -6857,10 +6952,6 @@
                   </div>
                   ${!locked ? `
                     <div class="flex items-center gap-1.5 shrink-0">
-                      <button type="button" onclick="openDraftPasteModal(${dayIdx})"
-                        class="inline-flex items-center justify-center h-7 px-2 rounded-lg border border-[#EAE6DF] bg-[#F7F6F2] hover:border-[#8C7A6B] text-[#7D766D] hover:text-[#3A3734] text-[11px] font-medium leading-none cursor-pointer transition-colors">
-                        貼上草稿
-                      </button>
                       <button type="button" onclick="openEventModal(${dayIdx})"
                         class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-lg bg-[#8C7A6B] hover:bg-[#7A695B] text-white text-[11px] font-medium leading-none cursor-pointer transition-colors">
                         <i class="fa-solid fa-plus text-[9px]" aria-hidden="true"></i>
@@ -7761,55 +7852,73 @@
 
     function saveGroupSubEvent(e, dayIdx, eventId) {
       e.preventDefault();
-      if (!lockSubmitButton(e)) return;
+      if (typeof lockSubmitButton === 'function' && !lockSubmitButton(e)) return;
 
-      const trip = getActiveTrip();
-      if (!guardTripUnlocked(trip)) {
-        unlockSubmitButton(e);
-        return;
-      }
-
-      const day = trip.days?.[dayIdx];
-      const evIdx = (day?.events || []).findIndex(item => item.id === eventId);
-      if (evIdx === -1) {
-        unlockSubmitButton(e);
-        return;
-      }
-
-      const existing = day.events[evIdx];
-      if (isAutoSyncedEvent(existing)) {
-        showToast('由「預訂與票券」自動同步，請至預訂與票券修改');
-        unlockSubmitButton(e);
-        return;
-      }
-
-      const vals = collectSubItemFormValues('grpSubEv');
-      if (!vals.title) {
-        unlockSubmitButton(e);
-        return;
-      }
-
-      const lockedGroupName = (existing.groupName || '').trim();
-      const lockedGroupTime = (existing.groupTime || '').trim();
-
-      day.events[evIdx] = {
-        ...existing,
-        ...vals,
-        groupName: lockedGroupName,
-        groupTime: lockedGroupTime,
-        time: lockedGroupName ? '' : (existing.time || '')
+      const unlock = () => {
+        if (typeof unlockSubmitButton === 'function') unlockSubmitButton(e);
       };
 
-      (trip.shoppingList || []).forEach(shopItem => {
-        if (shopItem.eventId === eventId) {
-          shopItem.eventTitle = vals.title;
-          shopItem.dayIdx = dayIdx;
+      try {
+        const trip = getActiveTrip();
+        if (!guardTripUnlocked(trip)) {
+          unlock();
+          return;
         }
-      });
 
-      sortEventsByTimeInPlace(day.events);
-      unlockSubmitButton(e);
-      commitGroupMutationAndRefresh(`已更新分項「${vals.title}」`);
+        const day = trip.days?.[dayIdx];
+        const ev = (day?.events || []).find(item => item.id === eventId);
+        if (!ev || isAutoSyncedEvent(ev)) {
+          unlock();
+          closeModal();
+          return;
+        }
+
+        const titleInput = document.getElementById('grpSubEvTitle');
+        const cleanTitle = stripLeadingVisualIcons((titleInput?.value || '').trim());
+        if (!cleanTitle) {
+          showToast('請輸入地點／活動名稱');
+          unlock();
+          return;
+        }
+
+        ev.type = document.getElementById('grpSubEvType')?.value || ev.type || 'spot';
+        ev.hours = (document.getElementById('grpSubEvHours')?.value || '').trim();
+        ev.title = cleanTitle;
+        ev.address = (document.getElementById('grpSubEvAddress')?.value || '').trim();
+        ev.webUrl = (document.getElementById('grpSubEvWebUrl')?.value || '').trim();
+        ev.mapUrl = (document.getElementById('grpSubEvMapUrl')?.value || '').trim();
+        ev.note = (document.getElementById('grpSubEvNote')?.value || '').trim();
+
+        // 明確保留群組與群組時段、內嵌購物清單
+        ev.groupName = (ev.groupName || '').trim();
+        ev.groupTime = ev.groupTime || '';
+        ev.shopExpanded = Boolean(ev.shopExpanded);
+        ev.shoppingItems = Array.isArray(ev.shoppingItems) ? ev.shoppingItems : [];
+
+        // 同步更新已掛載在本趟購物清單的 eventTitle
+        (trip.shoppingList || []).forEach(shopItem => {
+          if (shopItem.eventId === eventId) {
+            shopItem.eventTitle = cleanTitle;
+            shopItem.dayIdx = dayIdx;
+          }
+        });
+
+        if (!saveState()) {
+          showToast('儲存失敗，請檢查本機空間');
+          unlock();
+          return;
+        }
+
+        closeModal();
+        unlock();
+        renderMainContent(true);
+        if (typeof updateBadges === 'function') updateBadges();
+        showToast(`已儲存分項「${cleanTitle}」`);
+      } catch (err) {
+        console.error('saveGroupSubEvent error:', err);
+        unlock();
+        showToast('儲存時發生錯誤，請再試一次');
+      }
     }
 
     function openRenameGroupModal(dayIdx, eventOrName) {
@@ -10349,10 +10458,6 @@
                     <span>排序</span>
                   </button>
                 ` : ''}
-                <button type="button" onclick="openDraftPasteModal(${selectedDayIndex})"
-                  class="inline-flex items-center justify-center h-7 px-2 rounded-lg border border-[#EAE6DF] bg-white hover:border-[#8C7A6B] text-[#3A3734] text-[11px] font-medium leading-none cursor-pointer transition-colors">
-                  貼上草稿
-                </button>
                 <button type="button" onclick="openEventModal(${selectedDayIndex})"
                   class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-lg bg-[#8C7A6B] hover:bg-[#7A695B] text-white text-[11px] font-medium leading-none cursor-pointer transition-colors">
                   <i class="fa-solid fa-plus text-[9px] leading-none" aria-hidden="true"></i>
@@ -10675,26 +10780,6 @@
       renderMainContent(true);
     }
 
-    function openDraftPasteModal(dayIdx) {
-      const trip = getActiveTrip();
-      if (!guardTripUnlocked(trip)) return;
-      const day = trip.days[dayIdx];
-      openModal(`
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-semibold text-[#3A3734]">貼上整日文字草稿 (${formatShortDate(day.date)})</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <form onsubmit="parseAndInsertDraftEvents(event, ${dayIdx})" class="space-y-3 text-xs">
-          <p class="text-[11px] text-[#7D766D]">每行輸入一個地點或行程，可帶時間（如 10:00 淺草寺）或純文字地點，不強迫填寫時間。</p>
-          <textarea id="draftLinesTextarea" rows="7" required placeholder="09:30 築地場外市場早餐&#10;銀座 LOFT 與無印良品旗艦店&#10;15:00 藍瓶咖啡休息&#10;六本木夜景展望台"
-            class="w-full bg-white border border-[#EAE6DF] rounded-xl p-3 leading-relaxed"></textarea>
-          <button type="submit" class="w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">
-            批量建立行程
-          </button>
-        </form>
-      `);
-    }
-
     function parseAndInsertDraftEvents(e, dayIdx) {
       e.preventDefault();
       const trip = getActiveTrip();
@@ -10861,6 +10946,10 @@
         }, { targetVault: appState.candidateVault });
 
         if (savedVaultItem?.id) payload.sourceTemplateId = savedVaultItem.id;
+      }
+
+      if (mode === 'trip' && typeof syncVaultAfterTripChange === 'function') {
+        syncVaultAfterTripChange(getActiveTrip());
       }
 
       if (eventId) {
@@ -11053,6 +11142,7 @@
         targetEv.shoppingItems.push({
           id: shopItem.id,
           masterId: shopItem.masterId || '',
+          luxuryId: shopItem.luxuryId || '',
           name: shopItem.name,
           note: shopItem.note || '',
           bought: Boolean(shopItem.bought),
@@ -11128,11 +11218,13 @@
       if (item) item.bought = nextBought;
       if (listItem) listItem.bought = nextBought;
 
-      const masterId = (item && item.masterId) || (listItem && listItem.masterId);
-      if (nextBought && masterId) {
-        const master = (appState.masterShoppingVault || []).find(m => m.id === masterId);
-        if (master) master.lastBoughtInfo = trip.name;
-      }
+      const syncedItem = listItem || {
+        ...item,
+        masterId: item.masterId || '',
+        luxuryId: item.luxuryId || '',
+        eventTitle: item.eventTitle || stripLeadingVisualIcons(ev?.title || '')
+      };
+      applyShopBoughtSync(trip, syncedItem);
 
       saveState();
       renderMainContent(true);
@@ -11179,11 +11271,15 @@
     // --- 11E. 本趟購物清單子視圖與 CRUD ---
     function renderShopSubView(container, trip) {
       const locked = isTripLocked(trip);
-      const locations = [...new Set(trip.shoppingList.map(i => (i.location || '').trim()).filter(Boolean))];
-      const total = trip.shoppingList.length;
-      const boughtCount = trip.shoppingList.filter(i => i.bought).length;
+      const shoppingList = Array.isArray(trip?.shoppingList) ? trip.shoppingList : [];
+      const masterVault = Array.isArray(appState.masterShoppingVault) ? appState.masterShoppingVault : [];
+      const luxuryVault = Array.isArray(appState.luxuryVault) ? appState.luxuryVault : [];
 
-      let filtered = [...trip.shoppingList];
+      const locations = [...new Set(shoppingList.map(i => (i.location || '').trim()).filter(Boolean))];
+      const total = shoppingList.length;
+      const boughtCount = shoppingList.filter(i => i.bought).length;
+
+      let filtered = [...shoppingList];
       if (shopStatusFilter === 'unbought') filtered = filtered.filter(i => !i.bought);
       else if (shopStatusFilter === 'bought') filtered = filtered.filter(i => i.bought);
 
@@ -11197,14 +11293,18 @@
       ];
 
       return `
-        <section class="grid grid-cols-2 gap-1.5 bg-[#EFECE6] p-1 rounded-xl border border-[#EAE6DF] text-xs">
+        <section class="grid grid-cols-3 gap-1 bg-[#EFECE6] p-1 rounded-xl border border-[#EAE6DF] text-[11px]">
           <button type="button" onclick="shopViewMode='trip'; renderMainContent(true); updateBadges();"
-            class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${shopViewMode === 'trip' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'}">
-            本趟採買清單 (${boughtCount}/${total})
+            class="py-1.5 px-1 rounded-lg font-medium transition-all cursor-pointer truncate ${shopViewMode === 'trip' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'}">
+            本趟清單 (${boughtCount}/${total})
           </button>
           <button type="button" onclick="shopViewMode='vault'; renderMainContent(true); updateBadges();"
-            class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${shopViewMode === 'vault' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'}">
-            購物靈感庫 (${appState.masterShoppingVault.length})
+            class="py-1.5 px-1 rounded-lg font-medium transition-all cursor-pointer truncate ${shopViewMode === 'vault' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'}">
+            購物靈感 (${masterVault.length})
+          </button>
+          <button type="button" onclick="shopViewMode='luxury'; renderMainContent(true); updateBadges();"
+            class="py-1.5 px-1 rounded-lg font-medium transition-all cursor-pointer truncate ${shopViewMode === 'luxury' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'}">
+            專櫃比價 (${luxuryVault.length})
           </button>
         </section>
 
@@ -11255,7 +11355,7 @@
                       ${item.location ? `<span class="bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md font-medium">${escapeHtml(item.location)}</span>` : ''}
                       ${item.dueDate ? `<span class="bg-[#FDF4F4] text-[#9C4646] px-2 py-0.5 rounded-md font-medium">死線 ${formatShortDate(item.dueDate)}</span>` : ''}
                       ${item.eventTitle ? `<span class="bg-[#E9EFEA] text-[#5E7867] px-2 py-0.5 rounded-md font-medium"><i class="fa-solid fa-link mr-1 text-[9px]"></i>已掛載於：${escapeHtml(stripLeadingVisualIcons(item.eventTitle))}</span>` : ''}
-                      ${item.note ? `<span>${escapeHtml(item.note)}</span>` : ''}
+                      ${item.note ? `<span class="whitespace-pre-line">${escapeHtml(item.note)}</span>` : ''}
                     </div>
                   </div>
                 </label>
@@ -11273,7 +11373,7 @@
               </div>
             `).join('')}
           </div>
-        ` : `
+        ` : shopViewMode === 'vault' ? `
           <div class="flex items-center justify-between px-0.5">
             <span class="text-xs text-[#7D766D]">日常購買靈感，可一鍵加入本趟清單</span>
             <button type="button" onclick="openAddVaultShopModal()" class="muji-btn h-7 bg-[#8C7A6B] text-white px-3 text-xs font-medium leading-none inline-flex items-center">
@@ -11282,20 +11382,29 @@
           </div>
 
           <div class="space-y-2.5">
-            ${appState.masterShoppingVault.length === 0 ? `
+            ${masterVault.length === 0 ? `
               <div class="muji-card p-6 text-center text-xs text-[#7D766D]">購物靈感庫目前為空。</div>
-            ` : appState.masterShoppingVault.map(m => {
-              const alreadyInTrip = trip.shoppingList.some(s => s.masterId === m.id || s.name === m.name);
+            ` : masterVault.map(m => {
+              const inTripItem = shoppingList.find(s => s.masterId === m.id || s.name === m.name);
+              const alreadyInTrip = Boolean(inTripItem);
+              const boughtInThisTrip = Boolean(inTripItem && inTripItem.bought);
               return `
-                <div class="muji-card p-3.5 space-y-2">
+                <div class="muji-card p-3.5 space-y-2 ${boughtInThisTrip ? 'opacity-75' : ''}">
                   <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0 flex-1">
-                      <h3 class="text-sm font-semibold text-[#3A3734]">${escapeHtml(m.name)}</h3>
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        ${boughtInThisTrip ? `
+                          <span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#E9EFEA] text-[#5E7867] shrink-0">本趟已買</span>
+                        ` : (alreadyInTrip ? `
+                          <span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#EFECE6] text-[#8C7A6B] shrink-0">待買</span>
+                        ` : '')}
+                        <h3 class="text-sm font-semibold ${boughtInThisTrip ? 'line-through text-[#7D766D]' : 'text-[#3A3734]'}">${escapeHtml(m.name)}</h3>
+                      </div>
                       <div class="flex items-center gap-1.5 flex-wrap mt-1 text-[11px] text-[#7D766D]">
                         ${m.defaultLocation ? `<span class="bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md font-medium">${escapeHtml(m.defaultLocation)}</span>` : ''}
                         ${m.lastBoughtInfo ? `<span class="text-[#5E7867]">上次購買：${escapeHtml(m.lastBoughtInfo)}</span>` : ''}
                       </div>
-                      ${m.note ? `<p class="text-xs text-[#7D766D] mt-1">${escapeHtml(m.note)}</p>` : ''}
+                      ${m.note ? `<p class="text-xs text-[#7D766D] mt-1 whitespace-pre-line">${escapeHtml(m.note)}</p>` : ''}
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
                       <button type="button" onclick="openEditVaultItemModal('${escapeAttr(m.id)}')" title="編輯"
@@ -11308,7 +11417,7 @@
                   <div class="pt-1">
                     ${alreadyInTrip ? `
                       <span class="inline-flex items-center h-6 text-[11px] font-medium text-[#5E7867] bg-[#E9EFEA] px-2.5 rounded-lg leading-none">
-                        <i class="fa-solid fa-check mr-1"></i>已在本趟購物清單中
+                        <i class="fa-solid fa-check mr-1"></i>${boughtInThisTrip ? '本趟已購入完成' : '已在本趟購物清單中'}
                       </span>
                     ` : (!locked ? `
                       <button type="button" onclick="importVaultItemToTrip('${escapeAttr(m.id)}')"
@@ -11322,9 +11431,10 @@
               `;
             }).join('')}
           </div>
-        `}
+        ` : shopViewMode === 'luxury' ? renderLuxuryVaultSection(trip) : ''}
       `;
     }
+
 
     function openAddTripShopModal() {
       const trip = getActiveTrip();
@@ -11596,6 +11706,49 @@
       showToast(`已掛載至 Day ${dIdx + 1}「${cleanEvTitle}」`);
     }
 
+    function syncMasterVaultFromShopItem(trip, shopItem) {
+      if (!shopItem || !shopItem.masterId) return;
+      const master = (appState.masterShoppingVault || []).find(m => m.id === shopItem.masterId);
+      if (!master) return;
+
+      if (shopItem.bought) {
+        master.lastBoughtInfo = (trip && trip.name) ? trip.name : (master.lastBoughtInfo || '');
+      } else if (master.lastBoughtInfo === (trip && trip.name)) {
+        master.lastBoughtInfo = '';
+      }
+    }
+
+    function syncLuxuryStatusFromShopItem(trip, shopItem) {
+      if (!shopItem || !shopItem.luxuryId) return;
+      const vault = typeof ensureLuxuryVault === 'function'
+        ? ensureLuxuryVault()
+        : (Array.isArray(appState.luxuryVault) ? appState.luxuryVault : (appState.luxuryVault = []));
+      const lux = vault.find(x => x.id === shopItem.luxuryId);
+      if (!lux) return;
+
+      if (shopItem.bought) {
+        lux.status = 'bought';
+        lux.purchaseTrip = (trip && trip.name) ? trip.name : (lux.purchaseTrip || '');
+        lux.purchaseDate = lux.purchaseDate || getLocalTodayStr();
+        if (shopItem.eventTitle && !lux.purchasePlace) {
+          lux.purchasePlace = stripLeadingVisualIcons(shopItem.eventTitle);
+        } else if (shopItem.location && shopItem.location !== '不限地點' && !lux.purchasePlace) {
+          lux.purchasePlace = shopItem.location;
+        }
+      } else if (lux.status === 'bought') {
+        lux.status = 'watching';
+      }
+    }
+
+
+    function applyShopBoughtSync(trip, shopItem) {
+      if (!trip || !shopItem) return;
+      syncMasterVaultFromShopItem(trip, shopItem);
+      syncLuxuryStatusFromShopItem(trip, shopItem);
+    }
+
+
+
     function toggleTripShopItem(shopId) {
       const trip = getActiveTrip();
       if (!guardTripUnlocked(trip)) return;
@@ -11607,10 +11760,7 @@
         nested.bought = item.bought;
       });
 
-      if (item.bought && item.masterId) {
-        const master = appState.masterShoppingVault.find(m => m.id === item.masterId);
-        if (master) master.lastBoughtInfo = trip.name;
-      }
+      applyShopBoughtSync(trip, item);
       saveState();
       renderApp();
     }
@@ -11722,7 +11872,7 @@
       }
       return [];
     }
-
+    
     function isCandidateGroupBundle(item) {
       if (!item || typeof item !== 'object') return false;
       const subs = getGroupBundleSubItems(item);
@@ -11988,18 +12138,80 @@
       commitGroupMutationAndRefresh(`已更新分項「${vals.title}」`);
     }
 
+    let candidateRegionFilter = 'all';
+
+    function getCandidateRegion(item) {
+      const raw = String(item?.location || '').trim();
+      if (!raw) return '未分類';
+      return raw.split('·')[0].trim() || raw;
+    }
+
+    function isCandidateConsumedInTrip(trip, cand) {
+      if (!trip || !cand) return false;
+      const targetName = stripLeadingVisualIcons(cand.name || cand.title || '').trim().toLowerCase();
+
+      // 1. 已排入這趟每日時間軸（含群組子項）
+      const inDays = (trip.days || []).some(d =>
+        (d.events || []).some(ev => {
+          const evName = stripLeadingVisualIcons(ev.title || '').trim().toLowerCase();
+          return (cand.id && (ev.sourceTemplateId === cand.id || ev.sourceVaultId === cand.id))
+            || (targetName && evName === targetName);
+        })
+      );
+      if (inDays) return true;
+
+      // 2. 已轉入這趟正式預訂（含住宿／車次）
+      const inBookings = [
+        ...(trip.reservations || []),
+        ...(trip.hotels || []),
+        ...(trip.transitBookings || [])
+      ].some(b => {
+        const bName = stripLeadingVisualIcons(b.name || '').trim().toLowerCase();
+        return (cand.id && (b.sourceCandidateId === cand.id || b.sourceVaultId === cand.id))
+          || (targetName && bName === targetName);
+      });
+      return inBookings;
+    }
+
+    function syncVaultAfterTripChange(trip = getActiveTrip()) {
+      if (!trip || !Array.isArray(appState.candidateVault)) return 0;
+      const before = appState.candidateVault.length;
+
+      appState.candidateVault = appState.candidateVault.filter(cand => {
+        if (!cand) return false;
+        if (cand.starred) return true; // 置頂愛店保留
+        return !isCandidateConsumedInTrip(trip, cand);
+      });
+
+      return before - appState.candidateVault.length;
+    }
+
     function renderCandidateSubView(container, trip) {
       const locked = isTripLocked(trip);
-      const list = candidateViewMode === 'trip' ? (trip.candidateEvents || []) : (appState.candidateVault || []);
+      const isVault = candidateViewMode === 'vault';
+      const list = isVault ? (appState.candidateVault || []) : (trip.candidateEvents || []);
       const cats = ['all', '美食', '購物', '行程', '住宿', '交通', '備用', '連帶群組'];
-      const filtered = candidateCategoryFilter === 'all'
-        ? list
-        : list.filter(c => {
-            const isBundle = isCandidateGroupBundle(c);
-            if (candidateCategoryFilter === '連帶群組') return isBundle;
-            const normCat = (c.category === '店家') ? '購物' : (c.category || '備用');
-            return normCat === candidateCategoryFilter;
-          });
+
+      // 只有踩點靈感庫需要區域分組
+      const regions = isVault
+        ? [...new Set(list.map(getCandidateRegion).filter(Boolean))]
+        : [];
+
+      // 若目前選中的區域已不存在，自動退回全部
+      if (isVault && candidateRegionFilter !== 'all' && !regions.includes(candidateRegionFilter)) {
+        candidateRegionFilter = 'all';
+      }
+
+      const filtered = list.filter(c => {
+        if (isVault && candidateRegionFilter !== 'all') {
+          if (getCandidateRegion(c) !== candidateRegionFilter) return false;
+        }
+        if (candidateCategoryFilter === 'all') return true;
+        const isBundle = isCandidateGroupBundle(c);
+        if (candidateCategoryFilter === '連帶群組') return isBundle;
+        const normCat = (c.category === '店家') ? '購物' : (c.category || '備用');
+        return normCat === candidateCategoryFilter;
+      });
 
       return `
         <section class="grid grid-cols-2 gap-1.5 bg-[#EFECE6] p-1 rounded-xl border border-[#EAE6DF] text-xs">
@@ -12008,10 +12220,25 @@
             本趟口袋名單 (${(trip.candidateEvents || []).length})
           </button>
           <button type="button" onclick="candidateViewMode='vault'; renderMainContent(true);"
-            class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${candidateViewMode === 'vault' ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'}">
+            class="py-1.5 rounded-lg font-medium transition-all cursor-pointer ${isVault ? 'bg-white text-[#3A3734] font-semibold' : 'text-[#7D766D]'}">
             踩點靈感庫 (${(appState.candidateVault || []).length})
           </button>
         </section>
+
+        ${isVault && regions.length > 1 ? `
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 px-0.5">
+            <button type="button" onclick="candidateRegionFilter='all'; renderMainContent(true);"
+              class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${
+                candidateRegionFilter === 'all' ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
+              }">全部區域</button>
+            ${regions.map(reg => `
+              <button type="button" data-reg="${escapeHtml(reg)}" onclick="candidateRegionFilter=this.dataset.reg; renderMainContent(true);"
+                class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${
+                  candidateRegionFilter === reg ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
+                }">${escapeHtml(reg)}</button>
+            `).join('')}
+          </div>
+        ` : ''}
 
         <div class="flex items-center justify-between gap-2 px-0.5">
           <div class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">
@@ -12023,7 +12250,7 @@
             `).join('')}
           </div>
 
-          ${!locked || candidateViewMode === 'vault' ? `
+          ${!locked || isVault ? `
             <button type="button" onclick="openCandidateModal('${escapeAttr(candidateViewMode)}')" class="muji-btn h-7 bg-[#8C7A6B] text-white px-3 text-xs font-medium leading-none inline-flex items-center shrink-0">
               <i class="fa-solid fa-plus text-[10px] mr-1"></i>新增行程
             </button>
@@ -12041,9 +12268,12 @@
             const splitLoc = normalizeLocationAndAddress(rawLocForDisplay, c.address || '');
             const displayLoc = splitLoc.location;
             const cleanAddress = splitLoc.address;
-            const hasTopMeta = Boolean(displayLoc || isGroupBundle);
             const safeWebUrl = sanitizeUrl(c.webUrl);
             const safeMapUrl = sanitizeUrl(c.mapUrl);
+            const linkInfo = typeof getLinkedBookingForCandidate === 'function'
+              ? getLinkedBookingForCandidate(trip, c)
+              : null;
+            const hasTopMeta = Boolean(displayLoc || isGroupBundle || linkInfo);
 
             return `
               <div class="muji-card p-3.5 space-y-2">
@@ -12061,6 +12291,15 @@
                           ${escapeHtml(displayLoc)}
                         </span>
                       ` : ''}
+                      ${linkInfo?.stage === 'pending' ? `
+                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#FDF8EE] text-[#8A5A18] border border-[#E6D4AA] shrink-0">
+                          待預約${linkInfo.record?.openDate ? ` · ${formatShortDate(linkInfo.record.openDate)}` : ''}
+                        </span>
+                      ` : (linkInfo?.stage === 'booked' ? `
+                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#E9EFEA] text-[#5E7867] border border-[#5E7867]/30 shrink-0">
+                          已預約
+                        </span>
+                      ` : '')}
                     </div>
 
                     <div class="flex items-center gap-0.5 shrink-0">
@@ -12160,6 +12399,13 @@
                       <span class="leading-none">加入時間軸</span>
                     </button>
                   ` : ''}
+                  ${!isGroupBundle ? `
+                    <button type="button" onclick="openPromoteCandidateToBookingModal('${escapeAttr(c.id)}', '${escapeAttr(candidateViewMode)}')"
+                      class="h-7 px-2 rounded-lg text-[11px] text-[#8C7A6B] hover:text-[#3A3734] hover:bg-[#EFECE6] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors">
+                      <i class="fa-regular fa-clock text-[10px] leading-none" aria-hidden="true"></i>
+                      <span class="leading-none">${linkInfo?.stage === 'pending' ? '更新待預約' : '轉待預約'}</span>
+                    </button>
+                  ` : ''}
                 </div>
               </div>
             `;
@@ -12167,7 +12413,6 @@
         </div>
       `;
     }
-
     function openCandidateModal(mode, candId = null) {
       const resolved = resolveCandidateListByMode(mode, { requireUnlocked: true });
       if (!resolved) return;
@@ -12546,7 +12791,656 @@
       updateBadges();
       showToast(`已排入 Day ${dayIdx + 1}`);
     }
-// =========================================================================
+
+    // --- 雙邊預約連動（踩點靈感庫 / 本趟口袋名單 ↔ 待預約 ↔ 正式預約） ---
+    function ensureBookingLinkMap(trip) {
+      if (!trip || typeof trip !== 'object') return {};
+      if (!trip.bookingLinks || typeof trip.bookingLinks !== 'object') {
+        trip.bookingLinks = {};
+      }
+      return trip.bookingLinks;
+    }
+
+    function findCandidateRecord(sourceMode, candidateId) {
+      const trip = getActiveTrip();
+      const list = sourceMode === 'vault'
+        ? (appState.candidateVault || [])
+        : (trip?.candidateEvents || []);
+      return list.find(item => item.id === candidateId) || null;
+    }
+
+    function getLinkedBookingForCandidate(trip, cand) {
+      if (!trip || !cand) return null;
+      const links = ensureBookingLinkMap(trip);
+      const keys = [cand.id, cand.sourceVaultId, cand.linkedBookingId].filter(Boolean);
+      const bookings = Array.isArray(trip.pendingBookings) ? trip.pendingBookings : [];
+      const reservations = Array.isArray(trip.reservations) ? trip.reservations : [];
+
+      for (const k of keys) {
+        const mappedId = links[k] || k;
+        const pb = bookings.find(b => b.id === mappedId || b.sourceCandidateId === cand.id || b.sourceVaultId === cand.id);
+        if (pb) return { stage: 'pending', record: pb };
+        const res = reservations.find(r => r.id === mappedId || r.sourceBookingId === mappedId || r.sourceCandidateId === cand.id);
+        if (res) return { stage: 'booked', record: res };
+      }
+      return null;
+    }
+
+    function syncBookingStatusToSources(trip, booking, reservationId) {
+      if (!trip || !booking) return;
+      const links = ensureBookingLinkMap(trip);
+      if (reservationId) {
+        links[booking.id] = reservationId;
+        if (booking.sourceVaultId) links[booking.sourceVaultId] = reservationId;
+        if (booking.sourceCandidateId) links[booking.sourceCandidateId] = reservationId;
+      }
+      booking.status = 'booked';
+      booking.reservationId = reservationId || booking.reservationId || '';
+    }
+
+    function openPromoteCandidateToBookingModal(candidateId, sourceMode = 'trip') {
+      const activeTrip = getActiveTrip();
+      const cand = findCandidateRecord(sourceMode, candidateId);
+      if (!cand) {
+        showToast('找不到這筆候選店家');
+        return;
+      }
+
+      const trips = Array.isArray(appState.trips) ? appState.trips : [];
+      const unlockedTrips = trips.filter(t => !isTripLocked(t));
+      const candidateTrips = unlockedTrips.length > 0 ? unlockedTrips : trips;
+      const defaultTripId = (!isTripLocked(activeTrip) ? activeTrip?.id : '') || candidateTrips[0]?.id || '';
+
+      if (!defaultTripId) {
+        showToast('目前沒有可寫入待預約的旅程');
+        return;
+      }
+
+      const targetTrip = trips.find(t => t.id === defaultTripId) || activeTrip;
+      const existingLink = getLinkedBookingForCandidate(targetTrip, cand);
+      const existingPb = existingLink?.stage === 'pending' ? existingLink.record : null;
+
+      const mappedCategory = existingPb?.category || (
+        cand.category === '美食' ? 'food'
+          : cand.category === '住宿' ? 'hotel'
+          : cand.category === '交通' ? 'transit'
+          : 'spot'
+      );
+
+      const cleanName = stripLeadingVisualIcons(cand.name || cand.title || '').trim();
+      const defaultDate = existingPb?.targetDate || targetTrip.days?.[selectedDayIndex]?.date || targetTrip.startDate || '';
+
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <div class="min-w-0 pr-2">
+            <h3 class="text-sm font-semibold text-[#3A3734] truncate">${existingPb ? '更新待預約' : '轉為待預約'}：${escapeHtml(cleanName)}</h3>
+            <p class="text-[10px] text-[#7D766D] mt-0.5">可直接從靈感庫建單，並與本趟口袋名單雙向連動</p>
+          </div>
+          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <form onsubmit="saveCandidateAsPendingBooking(event, '${escapeAttr(candidateId)}', '${escapeAttr(sourceMode)}')" class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">寫入旅程</label>
+              <select id="promoTargetTripId" class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5 font-medium">
+                ${candidateTrips.map(t => `
+                  <option value="${escapeAttr(t.id)}" ${t.id === defaultTripId ? 'selected' : ''}>${escapeHtml(t.name || t.id)}</option>
+                `).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">預約類型</label>
+              <select id="promoBookingCat" class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5 font-medium">
+                <option value="food" ${mappedCategory === 'food' ? 'selected' : ''}>餐廳訂位</option>
+                <option value="spot" ${mappedCategory === 'spot' ? 'selected' : ''}>行程門票</option>
+                <option value="transit" ${mappedCategory === 'transit' ? 'selected' : ''}>車次／交通</option>
+                <option value="hotel" ${mappedCategory === 'hotel' ? 'selected' : ''}>住宿飯店</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">預計日期</label>
+              <input type="date" id="promoTargetDate" value="${escapeHtml(defaultDate)}" class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2">
+            </div>
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">開位日期</label>
+              <input type="date" id="promoOpenDate" value="${escapeHtml(existingPb?.openDate || '')}" class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2">
+            </div>
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">開位時間</label>
+              <input type="time" id="promoOpenTime" value="${escapeHtml(existingPb?.openTime || '')}" class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2">
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-medium text-[#7D766D] mb-1">預約連結（TableCheck / 官網）</label>
+            <input type="url" id="promoWebUrl" value="${escapeHtml(existingPb?.webUrl || cand.webUrl || '')}" placeholder="https://..."
+              class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3">
+          </div>
+
+          <div>
+            <label class="block font-medium text-[#7D766D] mb-1">備註</label>
+            <input type="text" id="promoNote" value="${escapeHtml(existingPb?.note || cand.note || cand.hours || '')}"
+              class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3">
+          </div>
+
+          ${sourceMode === 'vault' ? `
+            <label class="flex items-center gap-2 text-[11px] text-[#3A3734] cursor-pointer select-none pt-0.5">
+              <input type="checkbox" id="promoAlsoCandidate" class="w-3.5 h-3.5 accent-[#5E7867] rounded">
+              <span>同時加入該趟的「本趟口袋名單」</span>
+            </label>
+          ` : ''}
+
+          <button type="submit" class="w-full muji-btn bg-[#5E7867] text-white py-2.5 font-semibold text-xs">
+            ${existingPb ? '更新待預約紀錄' : '建立待預約並連動'}
+          </button>
+        </form>
+      `);
+    }
+
+    function saveCandidateAsPendingBooking(e, candidateId, sourceMode = 'trip') {
+      e.preventDefault();
+      const cand = findCandidateRecord(sourceMode, candidateId);
+      if (!cand) {
+        showToast('找不到這筆候選店家');
+        return;
+      }
+
+      const targetTripId = document.getElementById('promoTargetTripId')?.value || getActiveTrip()?.id;
+      const trip = (appState.trips || []).find(t => t.id === targetTripId);
+      if (!trip || !guardTripUnlocked(trip)) return;
+
+      if (!Array.isArray(trip.pendingBookings)) trip.pendingBookings = [];
+      const links = ensureBookingLinkMap(trip);
+      const cleanName = stripLeadingVisualIcons(cand.name || cand.title || '').trim();
+      const sourceVaultId = sourceMode === 'vault' ? cand.id : (cand.sourceVaultId || '');
+
+      let booking = trip.pendingBookings.find(
+        b => b.id === links[cand.id] || (sourceVaultId && b.sourceVaultId === sourceVaultId) || b.sourceCandidateId === cand.id
+      );
+
+      const payload = {
+        category: document.getElementById('promoBookingCat')?.value || 'food',
+        name: cleanName,
+        openDate: document.getElementById('promoOpenDate')?.value || '',
+        openTime: document.getElementById('promoOpenTime')?.value || '',
+        targetDate: document.getElementById('promoTargetDate')?.value || '',
+        webUrl: (document.getElementById('promoWebUrl')?.value || '').trim(),
+        mapUrl: (cand.mapUrl || '').trim(),
+        note: (document.getElementById('promoNote')?.value || '').trim(),
+        sourceCandidateId: sourceMode === 'trip' ? cand.id : (cand.sourceCandidateId || ''),
+        sourceVaultId
+      };
+
+      if (booking) {
+        Object.assign(booking, payload);
+      } else {
+        booking = { id: generateIndependentItemId('pb'), ...payload };
+        trip.pendingBookings.push(booking);
+      }
+
+      links[cand.id] = booking.id;
+      if (sourceVaultId) links[sourceVaultId] = booking.id;
+      if (payload.sourceCandidateId) links[payload.sourceCandidateId] = booking.id;
+
+      const alsoAddToTripCand = Boolean(document.getElementById('promoAlsoCandidate')?.checked);
+      if (alsoAddToTripCand && sourceMode === 'vault') {
+        if (!Array.isArray(trip.candidateEvents)) trip.candidateEvents = [];
+        let tripCand = trip.candidateEvents.find(x => x.id === cand.id || x.sourceVaultId === cand.id);
+        if (!tripCand) {
+          tripCand = { ...deepCloneWithoutSharedRef(cand), sourceVaultId: cand.id };
+          trip.candidateEvents.push(tripCand);
+        }
+        links[tripCand.id] = booking.id;
+      }
+
+      if (!saveState()) {
+        showToast('儲存失敗，請檢查本機空間');
+        return;
+      }
+
+      closeModal();
+      renderApp();
+      if (typeof updateBadges === 'function') updateBadges();
+      showToast(`已同步至「${trip.name}」待預約`);
+    }
+    
+// --- 11G. 跨趟共用專櫃比價與入手紀錄庫（Luxury Vault） ---
+    let luxuryStatusFilter = 'all';
+    let luxurySearchQuery = '';
+    let luxuryTaxFreeTrial = true;
+    let overviewIdeasMode = 'general';
+
+    const LUXURY_CATEGORIES = ['底妝', '防曬', '唇膏', '腮紅', '打亮／修容', '眼妝', '保養', '香水', '其他'];
+
+    function ensureLuxuryVault() {
+      if (!Array.isArray(appState.luxuryVault)) appState.luxuryVault = [];
+      return appState.luxuryVault;
+    }
+
+    // 參考官網價 → 統一換算成「約等於日幣 ¥」與「折合台幣 NT$」
+    function calcLuxuryPriceCompare(item, jpyRate = 0.212, usdRate = 32.0, applyTaxFree = true) {
+      const tw = Number(item?.twPrice) || 0;
+      const jpRaw = Number(item?.jpPrice) || 0;
+      const us = Number(item?.usPrice) || 0;
+
+      const jpEffective = (jpRaw > 0 && applyTaxFree) ? Math.round(jpRaw / 1.1) : jpRaw;
+      const jpInTwd = jpEffective > 0 ? Math.round(jpEffective * jpyRate) : 0;
+
+      const twInJpy = (tw > 0 && jpyRate > 0) ? Math.round(tw / jpyRate) : 0;
+      const usInTwd = us > 0 ? Math.round(us * usdRate) : 0;
+      const usInJpy = (usInTwd > 0 && jpyRate > 0) ? Math.round(usInTwd / jpyRate) : 0;
+
+      const diffTwJpTwd = (tw > 0 && jpInTwd > 0) ? (tw - jpInTwd) : null;
+      const savePct = (tw > 0 && diffTwJpTwd !== null) ? Math.round((diffTwJpTwd / tw) * 100) : null;
+
+      return {
+        tw, twInJpy,
+        jpRaw, jpEffective, jpInTwd,
+        us, usInTwd, usInJpy,
+        diffTwJpTwd, savePct
+      };
+    }
+
+    function renderLuxuryVaultSection(activeTrip = null) {
+      const vault = ensureLuxuryVault();
+      const jpyRate = typeof getCurrentJpyToTwdRate === 'function' ? getCurrentJpyToTwdRate(activeTrip) : 0.212;
+      const q = luxurySearchQuery.trim().toLowerCase();
+
+      const filtered = vault.filter(item => {
+        if (luxuryStatusFilter !== 'all' && (item.status || 'watching') !== luxuryStatusFilter) return false;
+        if (q) {
+          const hay = `${item.brand || ''} ${item.category || ''} ${item.name || ''} ${item.note || ''} ${item.purchasePlace || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const counts = {
+        all: vault.length,
+        watching: vault.filter(i => (i.status || 'watching') === 'watching').length,
+        bought: vault.filter(i => i.status === 'bought').length,
+        skipped: vault.filter(i => i.status === 'skipped').length
+      };
+
+      const statusLabelMap = {
+        watching: '比價中',
+        bought: '已入手',
+        skipped: '略過'
+      };
+
+      return `
+        <div class="flex items-center justify-between px-0.5">
+          <span class="text-xs text-[#7D766D]">專櫃比價與入手紀錄（跨趟共用）</span>
+          <button type="button" onclick="openLuxuryItemModal('')" class="muji-btn h-7 bg-[#8C7A6B] text-white px-3 text-xs font-medium leading-none inline-flex items-center">
+            <i class="fa-solid fa-plus text-[10px] mr-1"></i>新增專櫃品
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input type="text" value="${escapeHtml(luxurySearchQuery)}"
+            oninput="luxurySearchQuery=this.value; renderMainContent(true);"
+            placeholder="搜尋品牌、分類或色號..."
+            class="flex-1 min-w-0 h-8 bg-white border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-3 text-xs">
+          <label class="h-8 px-2.5 rounded-xl border border-[#EAE6DF] bg-white inline-flex items-center gap-1.5 text-[11px] text-[#7D766D] cursor-pointer shrink-0 select-none">
+            <input type="checkbox" ${luxuryTaxFreeTrial ? 'checked' : ''}
+              onchange="luxuryTaxFreeTrial=this.checked; renderMainContent(true);"
+              class="w-3.5 h-3.5 accent-[#5E7867] rounded">
+            <span>免稅 ÷1.1</span>
+          </label>
+        </div>
+
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" onclick="luxuryStatusFilter='all'; renderMainContent(true);"
+            class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${luxuryStatusFilter === 'all' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">全部 (${counts.all})</button>
+          <button type="button" onclick="luxuryStatusFilter='watching'; renderMainContent(true);"
+            class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${luxuryStatusFilter === 'watching' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">比價中 (${counts.watching})</button>
+          <button type="button" onclick="luxuryStatusFilter='bought'; renderMainContent(true);"
+            class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${luxuryStatusFilter === 'bought' ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">已入手 (${counts.bought})</button>
+          <button type="button" onclick="luxuryStatusFilter='skipped'; renderMainContent(true);"
+            class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${luxuryStatusFilter === 'skipped' ? 'bg-[#7D766D] text-white border-[#7D766D] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">略過 (${counts.skipped})</button>
+        </div>
+
+        <div class="space-y-2.5">
+          ${filtered.length === 0 ? `
+            <div class="muji-card p-6 text-center text-xs text-[#7D766D]">${vault.length === 0 ? '專櫃比價庫目前為空。' : '此篩選條件下尚無項目。'}</div>
+          ` : filtered.map(item => {
+            const st = item.status || 'watching';
+            const cmp = calcLuxuryPriceCompare(item, jpyRate, 32.0, luxuryTaxFreeTrial);
+            const boughtJpy = Number(item.boughtJpyPrice || item.actualPrice || 0);
+            const boughtEstTwd = boughtJpy > 0 ? Math.round(boughtJpy * jpyRate) : 0;
+            const boughtDiffTw = (cmp.twInJpy > 0 && boughtJpy > 0) ? (cmp.twInJpy - boughtJpy) : null;
+
+            const refLines = [];
+            if (cmp.tw > 0) refLines.push(`台 NT$${cmp.tw.toLocaleString()}(≈¥${cmp.twInJpy.toLocaleString()})`);
+            if (cmp.jpRaw > 0) refLines.push(`日 ¥${cmp.jpRaw.toLocaleString()}${luxuryTaxFreeTrial ? `(免稅估¥${cmp.jpEffective.toLocaleString()})` : ''}`);
+            if (cmp.us > 0) refLines.push(`美 US$${cmp.us}(≈¥${cmp.usInJpy.toLocaleString()})`);
+
+            const displayFullName = `${item.brand ? item.brand + ' ' : ''}${item.name || ''}`.trim();
+            const alreadyInActiveTrip = Boolean(activeTrip && (activeTrip.shoppingList || []).some(s => s.luxuryId === item.id || s.name === displayFullName));
+
+            return `
+              <div class="muji-card p-3.5 space-y-2 ${st === 'skipped' ? 'opacity-65' : ''}">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-medium shrink-0 ${st === 'bought' ? 'bg-[#E9EFEA] text-[#5E7867]' : 'bg-[#EFECE6] text-[#8C7A6B]'}">${statusLabelMap[st] || '比價中'}</span>
+                      ${item.category ? `<span class="bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md text-[10px] font-medium shrink-0">${escapeHtml(item.category)}</span>` : ''}
+                      <h3 class="text-sm font-semibold min-w-0 ${st === 'skipped' ? 'line-through text-[#7D766D]' : 'text-[#3A3734]'}">${escapeHtml(displayFullName)}</h3>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 flex-wrap mt-1 text-[11px] text-[#7D766D]">
+                      ${st === 'bought' ? `
+                        <span class="text-[#5E7867] font-medium tabular-nums">
+                          入手 ¥${boughtJpy.toLocaleString()}${Number(item.boughtTwdStatement) > 0 ? `（帳單 NT$${Number(item.boughtTwdStatement).toLocaleString()}）` : (boughtEstTwd > 0 ? `（≈NT$${boughtEstTwd.toLocaleString()}）` : '')}
+                        </span>
+                      ` : (cmp.diffTwJpTwd !== null ? `
+                        <span class="font-medium tabular-nums ${cmp.diffTwJpTwd >= 0 ? 'text-[#5E7867]' : 'text-[#9C4646]'}">
+                          ${cmp.diffTwJpTwd >= 0 ? `日本省約 NT$${cmp.diffTwJpTwd.toLocaleString()}` : `台灣省約 NT$${Math.abs(cmp.diffTwJpTwd).toLocaleString()}`}
+                        </span>
+                      ` : '')}
+                    </div>
+
+                    ${st === 'bought' ? `
+                      <p class="text-[11px] text-[#7D766D] mt-1 tabular-nums">
+                        ${[item.purchaseTrip, item.purchasePlace, item.purchaseDate ? formatShortDate(item.purchaseDate) : '', item.feeNote].filter(Boolean).join(' · ') || ''}
+                        ${boughtDiffTw !== null ? `${(item.purchaseTrip || item.purchasePlace || item.feeNote) ? '｜' : ''}${boughtDiffTw >= 0 ? `比台官省約 ¥${boughtDiffTw.toLocaleString()}` : `比台官貴約 ¥${Math.abs(boughtDiffTw).toLocaleString()}`}` : ''}
+                      </p>
+                    ` : (refLines.length > 0 ? `
+                      <p class="text-[11px] text-[#7D766D] mt-1 tabular-nums">${escapeHtml(refLines.join(' · '))}</p>
+                    ` : '')}
+
+                    ${item.dutyFreeNote ? `<p class="text-[11px] text-[#8C7A6B] mt-0.5">${escapeHtml(item.dutyFreeNote)}</p>` : ''}
+                    ${item.note ? `<p class="text-xs text-[#7D766D] mt-1 whitespace-pre-line">${escapeHtml(item.note)}</p>` : ''}
+                  </div>
+
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="openLuxuryItemModal('${escapeAttr(item.id)}')" title="編輯／更新入手價與狀態"
+                      class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs cursor-pointer transition-colors"><i class="fa-solid fa-pen"></i></button>
+                    <button type="button" onclick="deleteLuxuryItem('${escapeAttr(item.id)}')" title="刪除"
+                      class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center justify-center text-xs cursor-pointer transition-colors"><i class="fa-solid fa-trash-can"></i></button>
+                  </div>
+                </div>
+
+                ${activeTrip && !isTripLocked(activeTrip) && st !== 'bought' ? `
+                  <div class="pt-1">
+                    ${alreadyInActiveTrip ? `
+                      <span class="inline-flex items-center h-6 text-[11px] font-medium text-[#5E7867] bg-[#E9EFEA] px-2.5 rounded-lg leading-none">
+                        <i class="fa-solid fa-check mr-1"></i>已在本趟購物清單中
+                      </span>
+                    ` : `
+                      <button type="button" onclick="importLuxuryItemToActiveTrip('${escapeAttr(item.id)}')"
+                        class="h-7 px-2 rounded-lg text-[11px] text-[#7D766D] hover:text-[#5E7867] hover:bg-[#F7F6F2] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors shrink-0">
+                        <i class="fa-solid fa-cart-plus text-[10px]" aria-hidden="true"></i>
+                        <span>加入本趟購物清單</span>
+                      </button>
+                    `}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+
+    function importLuxuryItemToActiveTrip(luxId) {
+      const trip = getActiveTrip();
+      if (!trip || !guardTripUnlocked(trip)) return;
+      const item = ensureLuxuryVault().find(x => x.id === luxId);
+      if (!item) return;
+
+      const displayName = `${item.brand ? item.brand + ' ' : ''}${item.name}`.trim();
+      const exists = (trip.shoppingList || []).some(s => s.luxuryId === luxId || s.name === displayName);
+      if (exists) {
+        showToast(`「${displayName}」已在本趟購物清單中`);
+        return;
+      }
+
+      const jpyRate = typeof getCurrentJpyToTwdRate === 'function' ? getCurrentJpyToTwdRate(trip) : 0.212;
+      const cmp = calcLuxuryPriceCompare(item, jpyRate, 32.0, luxuryTaxFreeTrial);
+      const priceHints = [];
+      if (cmp.tw > 0) priceHints.push(`台NT$${cmp.tw}`);
+      if (cmp.jpEffective > 0) priceHints.push(`日免稅約¥${cmp.jpEffective}`);
+
+      trip.shoppingList.unshift({
+        id: generateIndependentItemId('sh'),
+        luxuryId: item.id,
+        name: displayName,
+        location: '專櫃／免稅店', // 統一歸類，不再把品牌名混進地點篩選
+        note: [priceHints.join(' / '), item.dutyFreeNote, item.note].filter(Boolean).join('｜'),
+        bought: false
+      });
+      saveState();
+      renderApp();
+      showToast(`已將「${displayName}」加入本趟購物清單`);
+    }
+
+    function openLuxuryItemModal(itemId = '') {
+      const vault = ensureLuxuryVault();
+      const item = itemId ? vault.find(x => x.id === itemId) : null;
+      const st = item?.status || 'watching';
+
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-semibold text-[#3A3734]">${item ? '編輯專櫃商品' : '新增專櫃比價商品'}</h3>
+          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form onsubmit="saveLuxuryItem(event, '${escapeAttr(itemId)}')" class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">品牌</label>
+              <input type="text" id="luxBrand" value="${escapeHtml(item?.brand || '')}" placeholder="如 Dior"
+                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5 font-medium">
+            </div>
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">分類</label>
+              <input type="text" id="luxCategory" list="luxCatPresets" value="${escapeHtml(item?.category || '')}" placeholder="如 底妝、防曬、唇膏"
+                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5 font-medium">
+              <datalist id="luxCatPresets">
+                ${LUXURY_CATEGORIES.map(c => `<option value="${c}"></option>`).join('')}
+              </datalist>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-medium text-[#7D766D] mb-1">品名與色號 *</label>
+            <input type="text" id="luxName" required value="${escapeHtml(item?.name || '')}" placeholder="如 Glow 粉底液 0N"
+              class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium">
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">台灣 (NT$)</label>
+              <input type="number" inputmode="numeric" id="luxTwPrice" value="${escapeHtml(item?.twPrice ?? '')}" placeholder="2600"
+                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5 tabular-nums">
+            </div>
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">日本含稅 (¥)</label>
+              <input type="number" inputmode="numeric" id="luxJpPrice" value="${escapeHtml(item?.jpPrice ?? '')}" placeholder="7700"
+                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5 tabular-nums">
+            </div>
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">美國 (US$)</label>
+              <input type="number" inputmode="decimal" step="any" id="luxUsPrice" value="${escapeHtml(item?.usPrice ?? '')}" placeholder="60"
+                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5 tabular-nums">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">目前狀態</label>
+              <select id="luxStatus" class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5 font-medium">
+                <option value="watching" ${st === 'watching' ? 'selected' : ''}>比價中</option>
+                <option value="bought" ${st === 'bought' ? 'selected' : ''}>已入手</option>
+                <option value="skipped" ${st === 'skipped' ? 'selected' : ''}>放棄略過</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">免稅／優惠備註</label>
+              <input type="text" id="luxDutyFree" value="${escapeHtml(item?.dutyFreeNote || '')}" placeholder="如：機場 95 折"
+                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5">
+            </div>
+          </div>
+
+          ${renderNoteFieldHtml({ id: 'luxNote', label: '備註（質地、色號、放棄原因）', value: item?.note || '', rows: 2 })}
+
+          <button type="submit" class="w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">
+            儲存至專櫃比價庫
+          </button>
+        </form>
+      `);
+    }
+
+    function saveLuxuryItem(e, itemId) {
+      e.preventDefault();
+      const vault = ensureLuxuryVault();
+      const name = (document.getElementById('luxName')?.value || '').trim();
+      if (!name) return;
+
+      const existing = itemId ? vault.find(x => x.id === itemId) : null;
+      const payload = {
+        id: itemId || generateIndependentItemId('lux'),
+        brand: (document.getElementById('luxBrand')?.value || '').trim(),
+        category: (document.getElementById('luxCategory')?.value || '').trim(),
+        name,
+        status: document.getElementById('luxStatus')?.value || 'watching',
+        twPrice: document.getElementById('luxTwPrice')?.value ?? '',
+        jpPrice: document.getElementById('luxJpPrice')?.value ?? '',
+        usPrice: document.getElementById('luxUsPrice')?.value ?? '',
+        dutyFreeNote: (document.getElementById('luxDutyFree')?.value || '').trim(),
+        note: (document.getElementById('luxNote')?.value || '').trim(),
+        boughtJpyPrice: existing?.boughtJpyPrice ?? existing?.actualPrice ?? '',
+        boughtTwdStatement: existing?.boughtTwdStatement ?? '',
+        feeNote: existing?.feeNote ?? '',
+        actualPrice: existing?.actualPrice ?? existing?.boughtJpyPrice ?? '',
+        actualCurr: existing?.actualCurr || 'JPY',
+        purchaseDate: existing?.purchaseDate || '',
+        purchasePlace: existing?.purchasePlace || '',
+        purchaseTrip: existing?.purchaseTrip || ''
+      };
+
+      if (existing) {
+        Object.assign(existing, payload);
+      } else {
+        vault.unshift(payload);
+      }
+
+      saveState();
+      closeModal();
+      renderMainContent(true);
+      showToast(existing ? '已更新專櫃商品' : '已加入專櫃比價庫');
+    }
+
+    function openLuxuryMarkBoughtModal(itemId) {
+      const vault = ensureLuxuryVault();
+      const item = vault.find(x => x.id === itemId);
+      if (!item) return;
+      const activeTrip = appState.activeViewMode === 'trip' ? getActiveTrip() : null;
+      const defaultTripName = item.purchaseTrip || (activeTrip ? activeTrip.name : '');
+      const initJpy = item.boughtJpyPrice ?? item.actualPrice ?? item.jpPrice ?? '';
+      const initTwdStmt = item.boughtTwdStatement ?? '';
+      const initFeeNote = item.feeNote ?? '';
+
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">標記已入手：${escapeHtml(item.name)}</h3>
+          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form onsubmit="confirmLuxuryMarkBought(event, '${escapeAttr(itemId)}')" class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-medium text-[#5E7867] mb-1">入手日幣 (¥)・主記</label>
+              <input type="number" inputmode="numeric" id="luxBoughtJpy" value="${escapeHtml(initJpy)}" placeholder="如 7805"
+                class="w-full h-9 bg-white border border-[#5E7867]/40 rounded-xl px-3 font-bold text-[#3A3734] tabular-nums">
+            </div>
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">台幣帳單金額 (NT$)・選填</label>
+              <input type="number" inputmode="numeric" id="luxBoughtTwdStmt" value="${escapeHtml(initTwdStmt)}" placeholder="帳單出來再補"
+                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium text-[#3A3734] tabular-nums">
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-medium text-[#7D766D] mb-1">手續費／回饋／匯差備註（選填）</label>
+            <input type="text" id="luxBoughtFeeNote" value="${escapeHtml(initFeeNote)}" placeholder="例如：海外1.5% - 幣倍3% / 免稅95折"
+              class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3">
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">購買地點</label>
+              <input type="text" id="luxBoughtPlace" value="${escapeHtml(item.purchasePlace || '')}" placeholder="如：成田免稅店"
+                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5">
+            </div>
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">來源旅程</label>
+              <input type="text" id="luxBoughtTrip" value="${escapeHtml(defaultTripName)}" placeholder="如：2025.11 東京"
+                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5">
+            </div>
+          </div>
+
+          <button type="submit" class="w-full muji-btn bg-[#5E7867] text-white py-2.5 font-semibold text-xs">
+            確認標記為已入手
+          </button>
+        </form>
+      `);
+    }
+
+    function confirmLuxuryMarkBought(e, itemId) {
+      e.preventDefault();
+      const item = ensureLuxuryVault().find(x => x.id === itemId);
+      if (!item) return;
+
+      const boughtJpy = (document.getElementById('luxBoughtJpy')?.value ?? '').trim();
+      const boughtTwdStmt = (document.getElementById('luxBoughtTwdStmt')?.value ?? '').trim();
+      const feeNote = (document.getElementById('luxBoughtFeeNote')?.value || '').trim();
+
+      item.status = 'bought';
+      item.boughtJpyPrice = boughtJpy;
+      item.boughtTwdStatement = boughtTwdStmt;
+      item.feeNote = feeNote;
+      item.actualCurr = 'JPY';
+      item.actualPrice = boughtJpy;
+      item.purchasePlace = (document.getElementById('luxBoughtPlace')?.value || '').trim();
+      item.purchaseTrip = (document.getElementById('luxBoughtTrip')?.value || '').trim();
+      item.purchaseDate = item.purchaseDate || getLocalTodayStr();
+
+      saveState();
+      closeModal();
+      renderMainContent(true);
+      showToast(`已將「${item.name}」標記為已入手`);
+    }
+
+    function setLuxuryItemStatus(itemId, status) {
+      const item = ensureLuxuryVault().find(x => x.id === itemId);
+      if (!item) return;
+      item.status = status;
+      saveState();
+      renderMainContent(true);
+      showToast(status === 'skipped' ? `已略過「${item.name}」` : `已改回比價中`);
+    }
+
+    function deleteLuxuryItem(itemId) {
+      const target = ensureLuxuryVault().find(x => x.id === itemId);
+      if (!target) return;
+      openConfirmModal({
+        title: '刪除專櫃紀錄',
+        message: `確定要從專櫃比價庫刪除「${target.name}」嗎？`,
+        onConfirm: () => {
+          appState.luxuryVault = ensureLuxuryVault().filter(x => x.id !== itemId);
+          saveState();
+          renderMainContent(true);
+          showToast('已刪除專櫃紀錄');
+        }
+      });
+    }
+
+    // =========================================================================
     // BLOCK 12. 旅途完成（總結、Top 5、退稅雙幣核銷、未完成清單、封存複製）
     // =========================================================================
     function commitVaultTransfers(items, {
@@ -14746,9 +15640,13 @@
 
       finalizeTaxRefundSave(trip, companyId, editId ? '已更新退稅紀錄' : '已新增退稅紀錄');
     }
-// =========================================================================
+
+
+    // =========================================================================
     // BLOCK 13. Google Sheets 雲端同步、離線 JSON 備份與應用程式啟動掛載
     // =========================================================================
+
+    // --- 13A. 共用工具：下載檔案與狀態防呆 ---
     function downloadJsonFile(payload, filename, toastMsg = '') {
       const dataStr = JSON.stringify(payload, null, 2);
       const blob = new Blob([dataStr], { type: 'application/json' });
@@ -14763,26 +15661,33 @@
       if (toastMsg) showToast(toastMsg);
     }
 
-    function applyRestoredFullState(nextState, { webhookUrl = '', toastMsg = '' } = {}) {
-      if (!nextState || !Array.isArray(nextState.trips) || nextState.trips.length === 0) {
-        return false;
-      }
-      if (!Array.isArray(nextState.masterShoppingVault)) nextState.masterShoppingVault = [];
-      if (!Array.isArray(nextState.hotelVault)) nextState.hotelVault = [];
-      if (!Array.isArray(nextState.candidateVault)) nextState.candidateVault = [];
-      if (!Array.isArray(nextState.packingTemplates) || nextState.packingTemplates.length === 0) {
-        nextState.packingTemplates = [
+    function ensureStateCollections(state) {
+      if (!state || typeof state !== 'object') return;
+      if (!Array.isArray(state.trips)) state.trips = [];
+      if (!Array.isArray(state.masterShoppingVault)) state.masterShoppingVault = [];
+      if (!Array.isArray(state.luxuryVault)) state.luxuryVault = [];
+      if (!Array.isArray(state.hotelVault)) state.hotelVault = [];
+      if (!Array.isArray(state.candidateVault)) state.candidateVault = [];
+      if (!Array.isArray(state.packingTemplates) || state.packingTemplates.length === 0) {
+        state.packingTemplates = [
           { id: 'tpl_base_wardrobe', name: '班底基礎裝備（全季通用）', seasonTag: '常駐班底', items: [...BASE_WARDROBE_PACKING] },
           { id: 'tpl_winter_5deg', name: '5度以下／冬季過敏防寒版', seasonTag: '5度以下・冬', items: [...COLD_WINTER_PACKING] }
         ];
       }
-      if (!nextState.cloudSettings) nextState.cloudSettings = { webhookUrl: '', lastSyncedAt: '' };
-      if (!nextState.activeViewMode) nextState.activeViewMode = 'overview';
-      if (!nextState.overviewTab) nextState.overviewTab = 'all';
+      if (!state.cloudSettings) state.cloudSettings = { webhookUrl: '', lastSyncedAt: '' };
+      if (!state.activeViewMode) state.activeViewMode = 'overview';
+      if (!state.overviewTab) state.overviewTab = 'all';
+    }
 
+    function applyRestoredFullState(nextState, { webhookUrl = '', toastMsg = '' } = {}) {
+      if (!nextState || !Array.isArray(nextState.trips) || nextState.trips.length === 0) {
+        return false;
+      }
+
+      ensureStateCollections(nextState);
       nextState.trips.forEach(t => {
-        normalizeTrip(t);
-        syncAllBookingsToDays(t);
+        if (typeof normalizeTrip === 'function') normalizeTrip(t);
+        if (typeof syncAllBookingsToDays === 'function') syncAllBookingsToDays(t);
       });
 
       appState = nextState;
@@ -14791,7 +15696,7 @@
         appState.cloudSettings.lastSyncedAt = new Date().toLocaleString('zh-TW', { hour12: false });
       }
 
-      applyAutoDateDetection(appState);
+      if (typeof applyAutoDateDetection === 'function') applyAutoDateDetection(appState);
       saveState();
       closeModal();
       renderApp();
@@ -14799,6 +15704,7 @@
       return true;
     }
 
+    // --- 13B. Google Sheets 雲端同步 ---
     function switchSyncModalTab(tab) {
       syncModalTab = tab;
       openSyncModal();
@@ -14814,7 +15720,7 @@
         return false;
       }
       if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(\?|$)/i.test(url)) {
-        showToast('網址格式不符，應為 https://script.google.com/macros/s/.../exec');
+        showToast('網址格式不符，應為 [https://script.google.com/macros/s/.../exec](https://script.google.com/macros/s/.../exec)');
         return false;
       }
       return true;
@@ -14840,8 +15746,7 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action: 'saveBackup', updatedAt: new Date().toISOString(), state: appState })
         });
-        const nowStr = new Date().toLocaleString('zh-TW', { hour12: false });
-        appState.cloudSettings.lastSyncedAt = nowStr;
+        appState.cloudSettings.lastSyncedAt = new Date().toLocaleString('zh-TW', { hour12: false });
         saveState();
         openSyncModal();
         showToast('已送出雲端備份請求（可點「從雲端還原」驗證寫入）');
@@ -14870,9 +15775,7 @@
               webhookUrl: url,
               toastMsg: '已從 Google Sheets 還原最新資料'
             });
-            if (!applied) {
-              showToast('雲端尚未有有效備份資料');
-            }
+            if (!applied) showToast('雲端尚未有有效備份資料');
           } catch (err) {
             showToast('讀取失敗，請確認 Apps Script 部署權限設為「所有人」');
           }
@@ -14880,6 +15783,7 @@
       });
     }
 
+    // --- 13C. 同步與備份管理彈窗 ---
     function openSyncModal() {
       const webhookUrl = appState.cloudSettings?.webhookUrl || '';
       const lastSynced = appState.cloudSettings?.lastSyncedAt || '尚未同步';
@@ -14923,7 +15827,7 @@
                 </span>
               </div>
               <input type="url" id="cloudWebhookInput" value="${escapeHtml(webhookUrl)}"
-                placeholder="https://script.google.com/macros/s/.../exec"
+                placeholder="[https://script.google.com/macros/s/.../exec]"
                 class="w-full h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#5E7867] focus:outline-none rounded-lg px-2.5 text-[11px] font-mono">
             </div>
 
@@ -14964,11 +15868,233 @@
               <span class="text-[10px] text-[#7D766D]">完整備份將覆蓋本機；單趟旅程將匯入或更新</span>
               <input type="file" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden">
             </label>
+
+            <button type="button" onclick="openJsonVaultImportModal('trips')"
+              class="w-full bg-white border border-[#EAE6DF] hover:border-[#5E7867] rounded-xl p-3 flex items-center justify-between text-left transition-all cursor-pointer">
+              <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-lg bg-[#E9EFEA] text-[#5E7867] inline-flex items-center justify-center">
+                  <i class="fa-solid fa-paste"></i>
+                </span>
+                <div>
+                  <div class="font-semibold text-[#3A3734]">貼上 JSON 片段匯入</div>
+                  <div class="text-[10px] text-[#7D766D]">安全合併單趟旅程或踩點靈感（依 id 去重）</div>
+                </div>
+              </div>
+              <i class="fa-solid fa-chevron-right text-[10px] text-[#7D766D]"></i>
+            </button>
           </div>
         `}
       `);
     }
 
+    // --- 13D. 貼上 JSON 片段安全合併匯入 ---
+    function openJsonVaultImportModal(defaultTarget = 'trips') {
+      const target = defaultTarget === 'candidateVault' ? 'candidateVault' : 'trips';
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-semibold text-[#3A3734]">貼上 JSON 匯入並合併</h3>
+            <p class="text-[11px] text-[#7D766D] mt-0.5">支援單筆物件、陣列，或整段備份片段（依 id 安全去重）</p>
+          </div>
+          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <form onsubmit="applyPastedJsonVaultImport(event)" class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">匯入目標</label>
+              <select id="jsonImportTarget" class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5 font-medium text-[#3A3734]">
+                <option value="trips" ${target === 'trips' ? 'selected' : ''}>旅程紀錄 (appState.trips)</option>
+                <option value="candidateVault" ${target === 'candidateVault' ? 'selected' : ''}>踩點靈感庫 (appState.candidateVault)</option>
+              </select>
+            </div>
+            <div class="flex items-end pb-1">
+              <label class="flex items-center gap-1.5 text-[11px] text-[#3A3734] cursor-pointer select-none">
+                <input type="checkbox" id="jsonImportOverwrite" class="w-3.5 h-3.5 accent-[#5E7867] rounded">
+                <span>同 ID 覆寫現有資料</span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-medium text-[#7D766D] mb-1">貼上 JSON 內容 *</label>
+            <textarea id="jsonImportTextarea" rows="10" required
+              placeholder='可貼上 {...}、[{...}]，或包含 "trips": [...] 的片段'
+              class="w-full bg-white border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl p-2.5 font-mono text-[11px] leading-relaxed"></textarea>
+          </div>
+
+          <div id="jsonImportPreview" class="text-[11px] text-[#7D766D] bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl px-3 py-2 hidden"></div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="previewPastedJsonVaultImport()"
+              class="flex-1 h-9 rounded-xl border border-[#EAE6DF] bg-white hover:border-[#8C7A6B] text-[#3A3734] font-medium cursor-pointer">
+              先檢查格式
+            </button>
+            <button type="submit" class="flex-1 muji-btn bg-[#5E7867] text-white h-9 font-semibold text-xs">
+              安全合併匯入
+            </button>
+          </div>
+        </form>
+      `);
+    }
+
+    function extractImportRecords(rawText, target) {
+      let cleaned = String(rawText || '')
+        .trim()
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+
+      if (/^"(?:trips|candidateVault)"\s*:/i.test(cleaned)) {
+        cleaned = `{${cleaned}}`;
+      }
+
+      const parsed = JSON.parse(cleaned);
+      let records = [];
+
+      if (Array.isArray(parsed)) {
+        records = parsed;
+      } else if (parsed && typeof parsed === 'object') {
+        if (Array.isArray(parsed[target])) records = parsed[target];
+        else if (target === 'trips' && Array.isArray(parsed.trips)) records = parsed.trips;
+        else if (target === 'candidateVault' && Array.isArray(parsed.candidateVault)) records = parsed.candidateVault;
+        else records = [parsed];
+      }
+
+      return records.filter(item => item && typeof item === 'object');
+    }
+
+    function normalizeImportedTrip(trip) {
+      const normalized = { ...trip };
+      if (typeof normalized.isLocked !== 'boolean') {
+        normalized.isLocked = Boolean(normalized.locked);
+      }
+      delete normalized.locked;
+
+      normalized.id = String(normalized.id || generateIndependentItemId('trip')).trim();
+      normalized.name = String(normalized.name || '未命名旅程').trim();
+      normalized.days = Array.isArray(normalized.days) ? normalized.days : [];
+      normalized.flights = Array.isArray(normalized.flights) ? normalized.flights : [];
+      normalized.hotels = Array.isArray(normalized.hotels) ? normalized.hotels : [];
+      normalized.reservations = Array.isArray(normalized.reservations) ? normalized.reservations : [];
+      normalized.shoppingList = Array.isArray(normalized.shoppingList) ? normalized.shoppingList : [];
+      normalized.candidateEvents = Array.isArray(normalized.candidateEvents) ? normalized.candidateEvents : [];
+      normalized.quickShopNotes = Array.isArray(normalized.quickShopNotes) ? normalized.quickShopNotes : [];
+      normalized.prepChecklist = Array.isArray(normalized.prepChecklist) ? normalized.prepChecklist : [];
+      normalized.pendingBookings = Array.isArray(normalized.pendingBookings) ? normalized.pendingBookings : [];
+      normalized.transitBookings = Array.isArray(normalized.transitBookings) ? normalized.transitBookings : [];
+      normalized.routeMaps = Array.isArray(normalized.routeMaps) ? normalized.routeMaps : [];
+      normalized.taxRefunds = Array.isArray(normalized.taxRefunds) ? normalized.taxRefunds : [];
+      normalized.taxCompanies = Array.isArray(normalized.taxCompanies) ? normalized.taxCompanies : [];
+      normalized.topPicks = Array.isArray(normalized.topPicks) ? normalized.topPicks : [];
+      if (!normalized.taxSettlements || typeof normalized.taxSettlements !== 'object') {
+        normalized.taxSettlements = {};
+      }
+
+      if (typeof normalizeTrip === 'function') normalizeTrip(normalized);
+      if (typeof syncAllBookingsToDays === 'function') syncAllBookingsToDays(normalized);
+      return normalized;
+    }
+
+    function normalizeImportedCandidate(item) {
+      return {
+        ...item,
+        id: String(item.id || generateIndependentItemId('cand')).trim(),
+        category: String(item.category || '行程').trim(),
+        name: String(item.name || item.title || '').trim(),
+        location: String(item.location || '').trim(),
+        address: String(item.address || '').trim(),
+        hours: String(item.hours || '').trim(),
+        webUrl: String(item.webUrl || '').trim(),
+        mapUrl: String(item.mapUrl || '').trim(),
+        note: String(item.note || '').trim(),
+        shoppingItems: Array.isArray(item.shoppingItems) ? item.shoppingItems : []
+      };
+    }
+
+    function previewPastedJsonVaultImport() {
+      const target = document.getElementById('jsonImportTarget')?.value || 'trips';
+      const rawText = document.getElementById('jsonImportTextarea')?.value || '';
+      const previewEl = document.getElementById('jsonImportPreview');
+      if (!previewEl) return;
+
+      previewEl.classList.remove('hidden');
+      try {
+        const records = extractImportRecords(rawText, target);
+        if (records.length === 0) {
+          previewEl.innerHTML = `<span class="text-[#9C4646]">格式正確但沒有找到可匯入的物件。</span>`;
+          return;
+        }
+        const sampleNames = records.slice(0, 4).map(r => r.name || r.title || r.id || '(無名稱)').join('、');
+        previewEl.innerHTML = `<span class="text-[#5E7867] font-medium">格式通過</span>：共 ${records.length} 筆（${escapeHtml(sampleNames)}${records.length > 4 ? '…' : ''}）`;
+      } catch (err) {
+        previewEl.innerHTML = `<span class="text-[#9C4646]">JSON 解析失敗：${escapeHtml(err.message || String(err))}</span>`;
+      }
+    }
+
+    function applyPastedJsonVaultImport(e) {
+      e.preventDefault();
+      const target = document.getElementById('jsonImportTarget')?.value || 'trips';
+      const overwrite = Boolean(document.getElementById('jsonImportOverwrite')?.checked);
+      const rawText = document.getElementById('jsonImportTextarea')?.value || '';
+
+      let incoming = [];
+      try {
+        incoming = extractImportRecords(rawText, target);
+      } catch (err) {
+        showToast(`JSON 格式有誤：${err.message || '無法解析'}`);
+        return;
+      }
+
+      if (incoming.length === 0) {
+        showToast('沒有可匯入的資料');
+        return;
+      }
+
+      ensureStateCollections(appState);
+      const list = target === 'trips' ? appState.trips : appState.candidateVault;
+      const indexById = new Map(list.map((item, idx) => [item?.id, idx]));
+
+      let added = 0;
+      let updated = 0;
+      let skipped = 0;
+
+      incoming.forEach(rawItem => {
+        const normalized = target === 'trips'
+          ? normalizeImportedTrip(rawItem)
+          : normalizeImportedCandidate(rawItem);
+
+        if (target === 'candidateVault' && !normalized.name) {
+          skipped += 1;
+          return;
+        }
+
+        if (indexById.has(normalized.id)) {
+          if (overwrite) {
+            list[indexById.get(normalized.id)] = normalized;
+            updated += 1;
+          } else {
+            skipped += 1;
+          }
+        } else {
+          list.push(normalized);
+          indexById.set(normalized.id, list.length - 1);
+          added += 1;
+        }
+      });
+
+      if (!saveState()) {
+        showToast('儲存失敗，請檢查空間或資料內容');
+        return;
+      }
+
+      closeModal();
+      renderApp();
+      if (typeof updateBadges === 'function') updateBadges();
+      showToast(`匯入完成：新增 ${added} 筆、更新 ${updated} 筆、略過 ${skipped} 筆`);
+    }
+
+    // --- 13E. 離線 JSON 檔匯出與匯入 ---
     function exportBackupJson() {
       downloadJsonFile(
         appState,
@@ -14988,8 +16114,10 @@
     }
 
     function importBackupJson(event) {
-      const file = event.target.files && event.target.files[0];
+      const input = event.target;
+      const file = input && input.files && input.files[0];
       if (!file) return;
+
       const reader = new FileReader();
       reader.onload = () => {
         try {
@@ -14999,8 +16127,8 @@
               toastMsg: '已成功還原完整備份資料'
             });
           } else if (parsed && parsed.id && parsed.name && Array.isArray(parsed.days)) {
-            normalizeTrip(parsed);
-            syncAllBookingsToDays(parsed);
+            if (typeof normalizeTrip === 'function') normalizeTrip(parsed);
+            if (typeof syncAllBookingsToDays === 'function') syncAllBookingsToDays(parsed);
             const idx = appState.trips.findIndex(t => t.id === parsed.id);
             if (idx !== -1) appState.trips[idx] = parsed;
             else appState.trips.unshift(parsed);
@@ -15016,6 +16144,8 @@
           }
         } catch (err) {
           showToast('無法解析 JSON 檔案');
+        } finally {
+          if (input) input.value = '';
         }
       };
       reader.readAsText(file);
