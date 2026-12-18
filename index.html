@@ -856,6 +856,11 @@
     let pendingScrollToCurrentTime = false;
     let syncModalTab = 'cloud';
     let _lastAutoScrolledTaxKey = '';
+    let shoppingIdeaBrandFilter = 'all'; // 'all' | 'unbranded' | 正規化品牌名
+    let shoppingIdeaLocationFilter = 'all'; // 'all' | 'unlocated' | 購買地點
+
+
+    const SHOPPING_IDEA_CATEGORIES = ['底妝', '彩妝', '保養', '香氛', '藥妝', '零食', '服飾', '雜貨'];
     const prepSectionToggleState = {};
     const postTripTaxMethodExpanded = {};
     const postTripTaxCompanyExpanded = {};
@@ -887,32 +892,20 @@
       };
     }
 
+
     function buildDefaultState() {
       const defaultTrip = createEmptyTripShell('trip_default', '尚未匯入旅程');
-      const state = {
+      return {
         activeViewMode: 'overview',
         overviewTab: 'all',
         activeTripId: defaultTrip.id,
         activePerspective: 'prep',
         prepSubView: 'packing',
         intripSubView: 'daily',
-        cloudSettings: {
-          webhookUrl: '',
-          lastSyncedAt: ''
-        },
+        cloudSettings: { webhookUrl: '', lastSyncedAt: '' },
         packingTemplates: [
-          {
-            id: 'tpl_base_wardrobe',
-            name: '班底基礎裝備（全季通用）',
-            seasonTag: '常駐班底',
-            items: [...BASE_WARDROBE_PACKING]
-          },
-          {
-            id: 'tpl_winter_5deg',
-            name: '5度以下／冬季過敏防寒版',
-            seasonTag: '5度以下・冬',
-            items: [...COLD_WINTER_PACKING]
-          }
+          { id: 'tpl_base_wardrobe', name: '班底基礎裝備（全季通用）', seasonTag: '常駐班底', items: [...BASE_WARDROBE_PACKING] },
+          { id: 'tpl_winter_5deg', name: '5度以下／冬季過敏防寒版', seasonTag: '5度以下・冬', items: [...COLD_WINTER_PACKING] }
         ],
         masterShoppingVault: [],
         luxuryVault: [],
@@ -920,11 +913,20 @@
         candidateVault: [],
         trips: [defaultTrip]
       };
+    }
 
-      if (typeof syncAllBookingsToDays === 'function') {
-        state.trips.forEach(trip => syncAllBookingsToDays(trip));
+    function initApp() {
+      appState = loadState();
+      (appState.trips || []).forEach(trip => {
+        normalizeTrip(trip);
+        if (typeof syncAllBookingsToDays === 'function') {
+          syncAllBookingsToDays(trip);
+        }
+      });
+      if (typeof applyAutoDateDetection === 'function') {
+        applyAutoDateDetection(appState);
       }
-      return state;
+      renderApp();
     }
 
     function normalizeTrip(trip) {
@@ -1055,20 +1057,38 @@
             if (!parsed.cloudSettings) parsed.cloudSettings = { webhookUrl: '', lastSyncedAt: '' };
             if (!parsed.activeViewMode) parsed.activeViewMode = 'overview';
             if (!parsed.overviewTab) parsed.overviewTab = 'all';
-            parsed.trips.forEach(t => {
-              normalizeTrip(t);
-              syncAllBookingsToDays(t);
-            });
-            applyAutoDateDetection(parsed);
+            parsed.trips.forEach(t => normalizeTrip(t));
             return parsed;
           }
         }
       } catch (err) {
         console.error('Failed to load state:', err);
       }
-      const fallback = buildDefaultState();
-      applyAutoDateDetection(fallback);
-      return fallback;
+      return buildDefaultState();
+    }
+
+
+    function commitState({
+      toast = '',
+      toastIcon = '',
+      closeModals = false,
+      preserveScroll = true,
+      refreshHeader = false,
+      refreshNav = false,
+      refreshBadge = true,
+      afterRender = null
+    } = {}) {
+      const saved = saveState();
+      if (!saved) return false;
+
+      if (closeModals && typeof closeModal === 'function') closeModal();
+      if (refreshHeader && typeof renderHeader === 'function') renderHeader();
+      if (typeof renderMainContent === 'function') renderMainContent(preserveScroll);
+      if (refreshNav && typeof renderBottomNav === 'function') renderBottomNav();
+      if (refreshBadge && typeof updateBadges === 'function') updateBadges();
+      if (typeof afterRender === 'function') afterRender();
+      if (toast) showToast(toast, toastIcon);
+      return true;
     }
 
     function saveState() {
@@ -1140,6 +1160,7 @@
       );
     }
 
+    
     // =========================================================================
     // BLOCK 3. 通用基礎工具庫（日期時間、XSS 跳脫、日本地區解析、圖示、剪貼簿）
     // =========================================================================
@@ -1636,6 +1657,17 @@
 
     function copyText(text, label = '已複製') {
       if (!text) return;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(
+          () => showToast(`${label}：${text}`),
+          () => fallbackCopyText(text, label)
+        );
+        return;
+      }
+      fallbackCopyText(text, label);
+    }
+
+    function fallbackCopyText(text, label = '已複製') {
       const ta = document.createElement('textarea');
       ta.value = text;
       ta.style.position = 'fixed';
@@ -1875,6 +1907,81 @@
         } catch (e) {}
       }
       return JSON.parse(JSON.stringify(obj));
+    }
+
+    function projectTripShoppingToDays(trip) {
+      if (!trip || !Array.isArray(trip.days)) return;
+      const list = Array.isArray(trip.shoppingList) ? trip.shoppingList : [];
+      const byId = new Map(list.filter(s => s && s.id).map(s => [s.id, s]));
+
+      const eventMeta = new Map();
+      trip.days.forEach((d, dIdx) => {
+        (d.events || []).forEach(ev => {
+          eventMeta.set(ev.id, { dIdx, title: stripLeadingVisualIcons(ev.title || '') });
+        });
+      });
+
+      // 1. 以 trip.shoppingList 為準，回寫內嵌購物項目的 bought 狀態
+      trip.days.forEach(d => {
+        (d.events || []).forEach(ev => {
+          if (!Array.isArray(ev.shoppingItems)) return;
+          ev.shoppingItems.forEach(sub => {
+            if (sub && sub.id && byId.has(sub.id)) {
+              sub.bought = Boolean(byId.get(sub.id).bought);
+            }
+          });
+        });
+      });
+
+      // 2. 對齊主清單掛載資訊；若原行程已不在 days 中則標示異動
+      list.forEach(shopItem => {
+        if (!shopItem?.eventId) return;
+        const meta = eventMeta.get(shopItem.eventId);
+        if (meta) {
+          shopItem.dayIdx = meta.dIdx;
+          shopItem.eventTitle = meta.title;
+        } else {
+          delete shopItem.dayIdx;
+          if (shopItem.eventTitle && !shopItem.eventTitle.includes('（原行程已異動）')) {
+            shopItem.eventTitle = `${stripLeadingVisualIcons(shopItem.eventTitle)}（原行程已異動）`;
+          }
+        }
+      });
+    }
+
+    function syncAllBookingsToDays(trip) {
+      if (!trip || !Array.isArray(trip.days)) return;
+
+      const preservedShopMap = new Map();
+      trip.days.forEach(d => {
+        (d.events || []).forEach(ev => {
+          if (Array.isArray(ev.shoppingItems) && ev.shoppingItems.length > 0) {
+            preservedShopMap.set(ev.id, {
+              shoppingItems: [...ev.shoppingItems],
+              shopExpanded: Boolean(ev.shopExpanded)
+            });
+          }
+        });
+      });
+
+      syncReservationsToDays(trip);
+      syncHotelsToDays(trip);
+      syncFlightsToDays(trip);
+      syncTransitBookingsToDays(trip);
+
+      trip.days.forEach(d => {
+        if (!Array.isArray(d.events)) return;
+        sortEventsByTimeInPlace(d.events);
+        d.events.forEach(ev => {
+          const saved = preservedShopMap.get(ev.id);
+          if (saved) {
+            ev.shoppingItems = [...saved.shoppingItems];
+            ev.shopExpanded = saved.shopExpanded;
+          }
+        });
+      });
+
+      projectTripShoppingToDays(trip);
     }
 
     function cloneShoppingItemsSafely(items, idPrefix = 'shop') {
@@ -2854,59 +2961,6 @@
       });
     }
 
-    function syncAllBookingsToDays(trip) {
-      if (!trip || !Array.isArray(trip.days)) return;
-
-      const preservedShopMap = new Map();
-      trip.days.forEach(d => {
-        (d.events || []).forEach(ev => {
-          if (Array.isArray(ev.shoppingItems) && ev.shoppingItems.length > 0) {
-            preservedShopMap.set(ev.id, {
-              shoppingItems: [...ev.shoppingItems],
-              shopExpanded: Boolean(ev.shopExpanded)
-            });
-          }
-        });
-      });
-
-      syncReservationsToDays(trip);
-      syncHotelsToDays(trip);
-      syncFlightsToDays(trip);
-      syncTransitBookingsToDays(trip);
-
-      const activeEventMap = new Map();
-      trip.days.forEach((d, dIdx) => {
-        if (Array.isArray(d.events)) {
-          sortEventsByTimeInPlace(d.events);
-          d.events.forEach(ev => {
-            const saved = preservedShopMap.get(ev.id);
-            if (saved) {
-              ev.shoppingItems = [...saved.shoppingItems];
-              ev.shopExpanded = saved.shopExpanded;
-            }
-            activeEventMap.set(ev.id, {
-              dayIdx: dIdx,
-              title: stripLeadingVisualIcons(ev.title)
-            });
-          });
-        }
-      });
-
-      (trip.shoppingList || []).forEach(shopItem => {
-        if (shopItem.eventId) {
-          if (activeEventMap.has(shopItem.eventId)) {
-            const info = activeEventMap.get(shopItem.eventId);
-            shopItem.dayIdx = info.dayIdx;
-            shopItem.eventTitle = info.title;
-          } else {
-            delete shopItem.dayIdx;
-            if (shopItem.eventTitle) {
-              shopItem.eventTitle = `${stripLeadingVisualIcons(shopItem.eventTitle)}（原行程已異動）`;
-            }
-          }
-        }
-      });
-    }
 
     // =========================================================================
     // BLOCK 6. 應用程式外框、路由切換與徽章更新
@@ -2925,15 +2979,21 @@
         Boolean(t.startDate && t.endDate) && t.startDate <= todayStr && todayStr <= t.endDate
       );
 
-      if (ongoingTrip) {
+      const hasExplicitViewMode = Boolean(state.activeViewMode);
+
+      if (ongoingTrip && !hasExplicitViewMode) {
         state.activeTripId = ongoingTrip.id;
         state.activeViewMode = 'trip';
         state.activePerspective = 'intrip';
         state.intripSubView = 'daily';
         selectedDayIndex = resolveInitialSelectedDay(ongoingTrip);
         requestScrollToCurrentTimeEvent();
-      } else {
+      } else if (!hasExplicitViewMode) {
         state.activeViewMode = 'overview';
+        selectedDayIndex = resolveInitialSelectedDay(
+          state.trips.find(t => t.id === state.activeTripId) || state.trips[0]
+        );
+      } else {
         selectedDayIndex = resolveInitialSelectedDay(
           state.trips.find(t => t.id === state.activeTripId) || state.trips[0]
         );
@@ -3462,8 +3522,8 @@
               </button>
               <button type="button" onclick="openCandidateModal('vault')"
                 class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-lg border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] hover:border-[#8C7A6B] text-[#3A3734] text-[11px] font-medium leading-none cursor-pointer transition-colors">
-                <i class="fa-solid fa-plus text-[10px] text-[#8C7A6B]" aria-hidden="true"></i>
-                <span>完整新增</span>
+                <i class="fa-solid fa-lightbulb text-[10px] text-[#8C7A6B]" aria-hidden="true"></i>
+                <span>新增靈感</span>
               </button>
             </div>
           </div>
@@ -3653,7 +3713,7 @@
                     <button type="button" onclick="openAssignVaultCandidateToTripModal('${escapeAttr(c.id)}')"
                       class="h-7 bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2.5 rounded-lg text-[11px] font-medium leading-none cursor-pointer transition-colors inline-flex items-center gap-1">
                       <i class="${isStarred ? 'fa-solid fa-clone' : 'fa-solid fa-plus'} text-[10px]" aria-hidden="true"></i>
-                      <span>${isStarred ? '複製到其他旅程' : '加入到其他旅程'}</span>
+                      <span>${isStarred ? '複製到其他旅程' : '帶入到其他旅程'}</span>
                     </button>
                   </div>
                 ` : ''}
@@ -3680,107 +3740,512 @@
       }
     }
 
-    function renderOverviewIdeasSection(ideas = []) {
-      const list = Array.isArray(ideas) ? ideas : [];
-      if (!Array.isArray(appState.luxuryVault)) appState.luxuryVault = [];
-      const luxCount = appState.luxuryVault.length;
+    // =========================================================================
+    // 統一購物靈感庫輔助（相容舊 luxuryVault 遷移 + 品牌群組與三態打勾）
+    // =========================================================================
+
+    function isPermanentShoppingIdea(m) {
+      if (!m || typeof m !== 'object') return false;
+      if (typeof m.keepForever === 'boolean') return m.keepForever;
+      return Boolean(String(m.brand || '').trim());
+    }
+
+    function normalizeShoppingIdeaItem(raw) {
+      const item = { ...(raw || {}) };
+      const brand = String(item.brand || '').trim();
+      const name = String(item.name || '').trim();
+      const keepForever = typeof item.keepForever === 'boolean'
+        ? item.keepForever
+        : Boolean(brand);
+
+      return {
+        ...item,
+        id: item.id || generateIndependentItemId('ms'),
+        brand,
+        category: String(item.category || '').trim(),
+        name,
+        keepForever,
+        status: keepForever ? (item.status || 'watching') : 'watching',
+        defaultLocation: String(item.defaultLocation || '').trim(),
+        note: String(item.note || '').trim(),
+        lastBoughtInfo: String(item.lastBoughtInfo || '').trim()
+      };
+    }
+
+    function ensureUnifiedShoppingVault() {
+      if (!Array.isArray(appState.masterShoppingVault)) appState.masterShoppingVault = [];
+      appState.masterShoppingVault = appState.masterShoppingVault
+        .filter(Boolean)
+        .map(normalizeShoppingIdeaItem);
+
+      const legacyLux = Array.isArray(appState.luxuryVault) ? appState.luxuryVault : [];
+      if (legacyLux.length > 0 && !appState.__luxuryMergedToMaster) {
+        const existingKeys = new Set(
+          appState.masterShoppingVault.map(m =>
+            `${normalizeLuxuryBrandKey(m.brand)}::${String(m.name || '').trim().toLowerCase()}`
+          )
+        );
+
+        legacyLux.forEach(item => {
+          if (!item || !item.name) return;
+          const brand = String(item.brand || '').trim();
+          const name = String(item.name || '').trim();
+          const key = `${normalizeLuxuryBrandKey(brand)}::${name.toLowerCase()}`;
+          if (existingKeys.has(key)) return;
+
+          existingKeys.add(key);
+          appState.masterShoppingVault.unshift(normalizeShoppingIdeaItem({
+            id: item.id || generateIndependentItemId('ms'),
+            brand,
+            category: item.category || '',
+            name,
+            keepForever: true,
+            status: item.status || 'watching',
+            defaultLocation: item.purchasePlace || '',
+            note: item.note || '',
+            lastBoughtInfo: item.status === 'bought'
+              ? (item.purchaseTrip || item.purchasePlace || '已買過')
+              : ''
+          }));
+        });
+
+        appState.__luxuryMergedToMaster = true;
+      }
+
+      return appState.masterShoppingVault;
+    }
+
+    function getShoppingIdeaStatusRank(status) {
+      if (status === 'bought') return 1;
+      if (status === 'skipped') return 2;
+      return 0;
+    }
+
+    function cycleShoppingIdeaStatus(masterId) {
+      const vault = ensureUnifiedShoppingVault();
+      const item = vault.find(m => m && String(m.id) === String(masterId));
+      if (!item) return;
+
+      const permanent = isPermanentShoppingIdea(item);
+      const activeTrip = (typeof getActiveTrip === 'function') ? getActiveTrip() : null;
+
+      if (!permanent) {
+        // 普通消耗性：點勾選視為已買完，直接從靈感庫移出
+        const idx = vault.findIndex(m => m && String(m.id) === String(masterId));
+        if (idx !== -1) vault.splice(idx, 1);
+        saveState();
+        renderMainContent(true);
+        if (typeof renderBottomNav === 'function') renderBottomNav();
+        showToast(`已移除普通靈感「${item.name}」`);
+        return;
+      }
+
+      const cur = item.status || 'watching';
+      if (cur === 'watching') {
+        item.status = 'bought';
+        item.lastBoughtInfo = item.lastBoughtInfo || (activeTrip ? activeTrip.name : '已買過');
+      } else if (cur === 'bought') {
+        item.status = 'skipped';
+      } else {
+        item.status = 'watching';
+      }
+
+      saveState();
+      renderMainContent(true);
+      if (typeof renderBottomNav === 'function') renderBottomNav();
+    }
+    window.cycleShoppingIdeaStatus = cycleShoppingIdeaStatus;
+
+
+    function renderUnifiedShoppingVaultSection(activeTrip = null, {
+      allowAddToTrip = false,
+      locked = false,
+      composerMode = 'inline'
+    } = {}) {
+      const vault = ensureUnifiedShoppingVault();
+      const tripShopList = Array.isArray(activeTrip?.shoppingList) ? activeTrip.shoppingList : [];
+
+      // 1. 品牌統計
+      const brandCounts = new Map();
+      let unbrandedCount = 0;
+      vault.forEach(item => {
+        const rawBrand = String(item?.brand || '').trim();
+        if (!rawBrand) {
+          unbrandedCount++;
+          return;
+        }
+        const key = normalizeLuxuryBrandKey(rawBrand);
+        brandCounts.set(key, (brandCounts.get(key) || 0) + 1);
+      });
+
+      const brandTabs = Array.from(brandCounts.entries()).sort((a, b) => {
+        if (b[1] !== a[1]) return b[1] - a[1];
+        return a[0].localeCompare(b[0], 'zh-Hant');
+      });
+
+      const activeBrandFilter = (
+        shoppingIdeaBrandFilter === 'unbranded' ||
+        (shoppingIdeaBrandFilter !== 'all' && brandCounts.has(shoppingIdeaBrandFilter))
+      ) ? shoppingIdeaBrandFilter : 'all';
+
+      // 2. 購買地點統計（依目前品牌篩選後的項目計算，避免點出 0 筆）
+      const brandScopedVault = vault.filter(item => {
+        const rawBrand = String(item?.brand || '').trim();
+        const brandKey = rawBrand ? normalizeLuxuryBrandKey(rawBrand) : 'unbranded';
+        if (activeBrandFilter === 'unbranded') return brandKey === 'unbranded';
+        if (activeBrandFilter !== 'all') return brandKey === activeBrandFilter;
+        return true;
+      });
+
+      const locCounts = new Map();
+      let unlocatedCount = 0;
+      brandScopedVault.forEach(item => {
+        const loc = String(item?.defaultLocation || '').trim();
+        if (!loc) {
+          unlocatedCount++;
+          return;
+        }
+        locCounts.set(loc, (locCounts.get(loc) || 0) + 1);
+      });
+
+      const locTabs = Array.from(locCounts.entries()).sort((a, b) => {
+        if (b[1] !== a[1]) return b[1] - a[1];
+        return a[0].localeCompare(b[0], 'zh-Hant');
+      });
+
+      const activeLocFilter = (
+        shoppingIdeaLocationFilter === 'unlocated' ||
+        (shoppingIdeaLocationFilter !== 'all' && locCounts.has(shoppingIdeaLocationFilter))
+      ) ? shoppingIdeaLocationFilter : 'all';
+
+      // 3. 最終篩選
+      const filtered = brandScopedVault.filter(item => {
+        const loc = String(item?.defaultLocation || '').trim();
+        if (activeLocFilter === 'unlocated') return !loc;
+        if (activeLocFilter !== 'all') return loc === activeLocFilter;
+        return true;
+      });
+
+      // 4. 分組（有品牌聚成群組卡；無品牌歸為「一般靈感」）
+      const groupsMap = new Map();
+      filtered.forEach(item => {
+        const rawBrand = String(item?.brand || '').trim();
+        const groupKey = rawBrand ? normalizeLuxuryBrandKey(rawBrand) : '一般靈感';
+        if (!groupsMap.has(groupKey)) groupsMap.set(groupKey, []);
+        groupsMap.get(groupKey).push(item);
+      });
+
+      const groups = Array.from(groupsMap.entries())
+        .map(([groupKey, items]) => {
+          const sortedItems = [...items].sort((a, b) => {
+            const diff = getShoppingIdeaStatusRank(a.status || 'watching') - getShoppingIdeaStatusRank(b.status || 'watching');
+            if (diff !== 0) return diff;
+            return String(a.name || '').localeCompare(String(b.name || ''), 'zh-Hant');
+          });
+          const bestRank = Math.min(...sortedItems.map(i => getShoppingIdeaStatusRank(i.status || 'watching')));
+          return { groupKey, isUnbranded: groupKey === '一般靈感', items: sortedItems, bestRank };
+        })
+        .sort((a, b) => {
+          if (a.isUnbranded !== b.isUnbranded) return a.isUnbranded ? 1 : -1;
+          if (a.bestRank !== b.bestRank) return a.bestRank - b.bestRank;
+          return a.groupKey.localeCompare(b.groupKey, 'zh-Hant');
+        });
 
       return `
-        <section class="space-y-2.5">
-          <div class="grid grid-cols-2 border-b border-[#EAE6DF] text-xs">
-            <button type="button" onclick="overviewIdeasMode='general'; renderMainContent(true);"
-              class="py-2 border-b-2 transition-colors cursor-pointer ${
-                overviewIdeasMode !== 'luxury'
-                  ? 'border-[#3A3734] text-[#3A3734] font-semibold'
-                  : 'border-transparent text-[#7D766D] hover:text-[#3A3734]'
-              }">
-              日常購物靈感 (${list.length})
+        <div class="flex items-center justify-between gap-2 px-0.5">
+          <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5 min-w-0">
+            <i class="fa-solid fa-bag-shopping text-[#8C7A6B] text-xs shrink-0" aria-hidden="true"></i>
+            <span class="truncate">購物靈感庫 (${vault.length})</span>
+          </h2>
+            <button type="button" onclick="openAddVaultShopModal()"
+              class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-lg border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] hover:border-[#8C7A6B] text-[#3A3734] text-[11px] font-medium leading-none cursor-pointer transition-colors shrink-0">
+              <i class="fa-solid fa-lightbulb text-[10px] text-[#8C7A6B]" aria-hidden="true"></i>
+              <span>新增靈感</span>
             </button>
-            <button type="button" onclick="overviewIdeasMode='luxury'; renderMainContent(true);"
-              class="py-2 border-b-2 transition-colors cursor-pointer ${
-                overviewIdeasMode === 'luxury'
-                  ? 'border-[#3A3734] text-[#3A3734] font-semibold'
-                  : 'border-transparent text-[#7D766D] hover:text-[#3A3734]'
-              }">
-              專櫃比價庫 (${luxCount})
-            </button>
-          </div>
+        </div>
 
-          ${overviewIdeasMode === 'luxury' ? renderLuxuryVaultSection(null) : `
-            <div class="flex items-center justify-between gap-2 px-0.5">
-              <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5 min-w-0">
-                <i class="fa-solid fa-bag-shopping text-[#8C7A6B] text-xs shrink-0" aria-hidden="true"></i>
-                <span class="truncate">購物靈感庫 (${list.length})</span>
-              </h2>
-              <button type="button" onclick="openAddVaultShopModal()"
-                class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-lg border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] hover:border-[#8C7A6B] text-[#3A3734] text-[11px] font-medium leading-none cursor-pointer transition-colors shrink-0">
-                <i class="fa-solid fa-plus text-[10px] text-[#8C7A6B]" aria-hidden="true"></i>
-                <span>完整新增</span>
+        ${composerMode === 'inline' ? `
+          <form onsubmit="addOverviewIdeaQuick(event)" class="muji-card p-3 space-y-2 text-xs">
+            <div class="flex gap-1.5">
+              <input type="text" id="ovIdeaBrand" placeholder="品牌（選填，如 DIOR）"
+                class="w-32 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-2.5 h-9 text-[11px] shrink-0">
+              <input type="text" id="ovIdeaName" required placeholder="想買的商品名稱 *"
+                class="flex-1 min-w-0 h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-3 font-medium">
+              <button type="submit" class="muji-btn bg-[#3A3734] hover:bg-[#5B4F46] text-white px-3.5 py-2 text-xs font-medium shrink-0">
+                加入
               </button>
             </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="ovIdeaLoc" placeholder="預設地點（如：藥妝店、銀座）"
+                class="h-8 bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl px-2.5 text-[11px]">
+              <input type="text" id="ovIdeaNote" placeholder="規格、顏色或備註"
+                class="h-8 bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl px-2.5 text-[11px]">
+            </div>
+          </form>
+        ` : ''}
 
-            <form onsubmit="addOverviewIdeaQuick(event)" class="muji-card p-3 space-y-2 text-xs">
-              <div class="flex gap-1.5">
-                <input type="text" id="ovIdeaName" required placeholder="想買的商品名稱 *"
-                  class="flex-1 min-w-0 h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-3 font-medium">
-                <button type="submit" class="muji-btn bg-[#3A3734] hover:bg-[#5B4F46] text-white px-3.5 py-2 text-xs font-medium shrink-0">
-                    加入
-                  </button>
-              </div>
-              <div class="grid grid-cols-2 gap-2">
-                <input type="text" id="ovIdeaLoc" placeholder="預設地點（如：藥妝店、銀座）"
-                  class="h-8 bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl px-2.5 text-[11px]">
-                <input type="text" id="ovIdeaNote" placeholder="規格、顏色或備註"
-                  class="h-8 bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl px-2.5 text-[11px]">
-              </div>
-            </form>
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" onclick="shoppingIdeaBrandFilter='all'; shoppingIdeaLocationFilter='all'; renderMainContent(true);"
+            class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${activeBrandFilter === 'all' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">全部品牌 (${vault.length})</button>
+          ${unbrandedCount > 0 ? `
+            <button type="button" onclick="shoppingIdeaBrandFilter='unbranded'; shoppingIdeaLocationFilter='all'; renderMainContent(true);"
+              class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${activeBrandFilter === 'unbranded' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">一般 (${unbrandedCount})</button>
+          ` : ''}
+          ${brandTabs.map(([brandKey, count]) => `
+            <button type="button" data-brand="${escapeHtml(brandKey)}" onclick="shoppingIdeaBrandFilter=this.dataset.brand; shoppingIdeaLocationFilter='all'; renderMainContent(true);"
+              class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${activeBrandFilter === brandKey ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">${escapeHtml(brandKey)} (${count})</button>
+          `).join('')}
+        </div>
 
-            ${list.length === 0 ? `
-              <div class="muji-card p-6 text-center text-xs text-[#7D766D]">
-                購物靈感庫目前還沒有項目，平時看到想買的好物可隨時記在這裡。
-              </div>
-            ` : list.map(m => `
-              <div class="muji-card p-3.5 space-y-2">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="min-w-0 flex-1">
-                    <h3 class="text-sm font-semibold text-[#3A3734] truncate">${escapeHtml(m.name || '')}</h3>
-                    <div class="flex items-center gap-1.5 flex-wrap mt-1 text-[11px] text-[#7D766D]">
-                      ${m.defaultLocation ? `
-                        <span class="bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md font-medium">${escapeHtml(m.defaultLocation)}</span>
-                      ` : ''}
-                      ${m.lastBoughtInfo ? `
-                        <span class="text-[#5E7867]">上次紀錄：${escapeHtml(m.lastBoughtInfo)}</span>
-                      ` : ''}
-                    </div>
-                    ${m.note ? `<p class="text-xs text-[#7D766D] mt-1 whitespace-pre-line">${escapeHtml(m.note)}</p>` : ''}
-                  </div>
-                  <div class="flex items-center gap-0.5 shrink-0">
-                    <button type="button" onclick="openEditVaultItemModal('${escapeAttr(m.id)}')" title="編輯"
-                      class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs cursor-pointer transition-colors">
-                      <i class="fa-solid fa-pen" aria-hidden="true"></i>
-                    </button>
-                    <button type="button" onclick="deleteVaultShopItem('${escapeAttr(m.id)}'); renderBottomNav();" title="刪除"
-                      class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center justify-center text-xs cursor-pointer transition-colors">
-                      <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
-                    </button>
+        ${(locTabs.length > 0 || unlocatedCount > 0) ? `
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <button type="button" onclick="shoppingIdeaLocationFilter='all'; renderMainContent(true);"
+              class="shrink-0 h-6 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${activeLocFilter === 'all' ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">全部地點 (${brandScopedVault.length})</button>
+            ${locTabs.map(([loc, count]) => `
+              <button type="button" data-loc="${escapeHtml(loc)}" onclick="shoppingIdeaLocationFilter=this.dataset.loc; renderMainContent(true);"
+                class="shrink-0 h-6 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${activeLocFilter === loc ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">${escapeHtml(loc)} (${count})</button>
+            `).join('')}
+            ${unlocatedCount > 0 && locTabs.length > 0 ? `
+              <button type="button" onclick="shoppingIdeaLocationFilter='unlocated'; renderMainContent(true);"
+                class="shrink-0 h-6 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${activeLocFilter === 'unlocated' ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">未標記地點 (${unlocatedCount})</button>
+            ` : ''}
+          </div>
+        ` : ''}
+
+        <div class="space-y-3">
+          ${groups.length === 0 ? `
+            <div class="rounded-2xl border border-[#EAE6DF] bg-[#FAF8F4] p-6 text-center text-xs text-[#7D766D]">${vault.length === 0 ? '購物靈感庫目前還沒有項目，平時看到想買的好物可隨時記在這裡。' : '此篩選條件下尚無項目。'}</div>
+          ` : groups.map(group => {
+            const boughtCount = group.items.filter(i => i.status === 'bought').length;
+            return `
+              <div class="rounded-2xl border border-[#EAE6DF] bg-[#FAF8F4] p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-sm font-semibold text-[#3A3734] truncate">${escapeHtml(group.groupKey)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#E9EFEA] text-[#5E7867] tabular-nums shrink-0">
+                      ${boughtCount > 0 ? `已買 ${boughtCount}/${group.items.length}` : `${group.items.length} 項`}
+                    </span>
                   </div>
                 </div>
 
-                ${(appState.trips || []).length > 0 ? `
-                  <div class="pt-1.5 border-t border-[#EAE6DF] flex justify-end">
-                    <button type="button" onclick="openAssignIdeaToTripModal('${escapeAttr(m.id)}')"
-                      class="h-7 bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2.5 rounded-lg text-[11px] font-medium leading-none cursor-pointer transition-colors inline-flex items-center gap-1">
-                      <i class="fa-solid fa-cart-plus text-[10px]" aria-hidden="true"></i>
-                      <span>帶入旅程清單</span>
-                    </button>
-                  </div>
-                ` : ''}
+                <div class="space-y-2">
+                  ${group.items.map(m => {
+                    const st = m.status || 'watching';
+                    const inTripItem = tripShopList.find(s => s.masterId === m.id || s.name === m.name);
+                    const alreadyInTrip = Boolean(inTripItem);
+                    const boughtInThisTrip = Boolean(inTripItem && inTripItem.bought);
+
+                    return `
+                      <div class="rounded-xl border border-[#E6E1D8] px-3 py-2.5 transition-colors ${st === 'bought' ? 'bg-[#F5F7F4]/90' : 'bg-white'}">
+                        <div class="flex items-center justify-between gap-2">
+                          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                            ${renderLuxuryCheckButton(st, m.id, 'cycleShoppingIdeaStatus')}
+                            <button type="button" onclick="cycleShoppingIdeaStatus('${escapeAttr(m.id)}')"
+                              class="text-sm font-medium truncate text-left cursor-pointer ${
+                                st === 'skipped' ? 'line-through text-[#9A9288]' : st === 'bought' ? 'text-[#6E6A63]' : 'text-[#3A3734]'
+                              }">${escapeHtml(m.name || '')}</button>
+                          </div>
+
+                          <div class="flex items-center gap-0.5 shrink-0">
+                            <button type="button" onclick="openEditVaultItemModal('${escapeAttr(m.id)}')" title="編輯"
+                              class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
+                            <button type="button" onclick="deleteVaultShopItem('${escapeAttr(m.id)}'); renderBottomNav();" title="刪除"
+                              class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center justify-center text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
+                          </div>
+                        </div>
+
+                        ${(m.category || m.defaultLocation || m.lastBoughtInfo || m.note) ? `
+                          <div class="pl-7 mt-1 space-y-0.5 text-[11px] text-[#7D766D]">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                              ${m.category ? `<span class="bg-[#F2EFEA] text-[#6E6257] px-2 py-0.5 rounded-md">${escapeHtml(m.category)}</span>` : ''}
+                              ${m.defaultLocation ? `<span class="bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md font-medium">${escapeHtml(m.defaultLocation)}</span>` : ''}
+                              ${m.lastBoughtInfo ? `<span class="text-[#5E7867]">上次紀錄：${escapeHtml(m.lastBoughtInfo)}</span>` : ''}
+                            </div>
+                            ${m.note ? `<div class="whitespace-pre-line">${escapeHtml(m.note)}</div>` : ''}
+                          </div>
+                        ` : ''}
+
+                        ${allowAddToTrip ? `
+                          <div class="pl-7 mt-1.5">
+                            ${alreadyInTrip ? `
+                              <span class="inline-flex items-center h-6 text-[11px] font-medium text-[#5E7867] bg-[#E9EFEA] px-2.5 rounded-lg leading-none">
+                                <i class="fa-solid fa-check mr-1"></i>${boughtInThisTrip ? '本趟已購入完成' : '已在本趟購物清單中'}
+                              </span>
+                            ` : (!locked ? `
+                              <button type="button" onclick="importVaultItemToTrip('${escapeAttr(m.id)}')"
+                                class="h-7 px-2 rounded-lg text-[11px] text-[#7D766D] hover:text-[#5E7867] hover:bg-[#F7F6F2] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors">
+                                <i class="fa-solid fa-cart-plus text-[10px]" aria-hidden="true"></i>
+                                <span>加入本趟購物清單</span>
+                              </button>
+                            ` : '')}
+                          </div>
+                        ` : ((appState.trips || []).length > 0 ? `
+                          <div class="pl-7 mt-1.5 flex justify-end">
+                            <button type="button" onclick="openAssignIdeaToTripModal('${escapeAttr(m.id)}')"
+                              class="h-7 bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2.5 rounded-lg text-[11px] font-medium leading-none cursor-pointer transition-colors inline-flex items-center gap-1">
+                              <i class="fa-solid fa-cart-plus text-[10px]" aria-hidden="true"></i>
+                              <span>帶入旅程清單</span>
+                            </button>
+                          </div>
+                        ` : '')}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
               </div>
-            `).join('')}
-          `}
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 1. 首頁總覽：購物靈感庫（已合併專櫃資料庫）
+    // =========================================================================
+    function renderOverviewIdeasSection(ideas = []) {
+      const vault = ensureUnifiedShoppingVault();
+      const fallbackList = Array.isArray(ideas) ? ideas : [];
+      if (vault.length === 0 && fallbackList.length > 0) {
+        appState.masterShoppingVault = [...fallbackList];
+      }
+
+      return `
+        <section class="space-y-2.5">
+          ${renderUnifiedShoppingVaultSection(null, {
+            allowAddToTrip: false,
+            locked: false,
+            composerMode: 'inline'
+          })}
         </section>
       `;
     }
+
+    // =========================================================================
+    // 2. 旅途中：本趟購物清單 & 統一購物靈感庫
+    // =========================================================================
+    function renderShopSubView(container, trip) {
+      const locked = isTripLocked(trip);
+      const shoppingList = Array.isArray(trip?.shoppingList) ? trip.shoppingList : [];
+      const unifiedVault = ensureUnifiedShoppingVault();
+
+      const locations = [...new Set(shoppingList.map(i => (i.location || '').trim()).filter(Boolean))];
+      const total = shoppingList.length;
+      const boughtCount = shoppingList.filter(i => i.bought).length;
+
+      const activeSubTab = shopViewMode === 'trip' ? 'trip' : 'vault';
+
+      let filtered = [...shoppingList];
+      if (shopStatusFilter === 'unbought') filtered = filtered.filter(i => !i.bought);
+      else if (shopStatusFilter === 'bought') filtered = filtered.filter(i => i.bought);
+
+      if (shopLocationFilter !== 'all') {
+        filtered = filtered.filter(i => (i.location || '') === shopLocationFilter);
+      }
+
+      const sortedFiltered = [
+        ...filtered.filter(i => !i.bought),
+        ...filtered.filter(i => i.bought)
+      ];
+
+      return `
+        <section class="grid grid-cols-2 border-b border-[#EAE6DF] text-xs">
+          <button type="button" onclick="shopViewMode='trip'; renderMainContent(true); updateBadges();"
+            class="py-2 px-1 border-b-2 transition-colors cursor-pointer truncate ${
+              activeSubTab === 'trip'
+                ? 'border-[#5E7867] text-[#3A3734] font-semibold'
+                : 'border-transparent text-[#7D766D] hover:text-[#3A3734]'
+            }">
+            本趟購物清單 (${boughtCount}/${total})
+          </button>
+          <button type="button" onclick="shopViewMode='vault'; renderMainContent(true); updateBadges();"
+            class="py-2 px-1 border-b-2 transition-colors cursor-pointer truncate ${
+              activeSubTab === 'vault'
+                ? 'border-[#5E7867] text-[#3A3734] font-semibold'
+                : 'border-transparent text-[#7D766D] hover:text-[#3A3734]'
+            }">
+            購物靈感庫 (${unifiedVault.length})
+          </button>
+        </section>
+
+        ${activeSubTab === 'trip' ? `
+          <div class="flex items-center justify-between gap-2 px-0.5">
+            <div class="flex items-center gap-1.5 text-xs">
+              <button type="button" onclick="shopStatusFilter='all'; renderMainContent(true);"
+                class="h-7 px-2.5 rounded-lg border leading-none inline-flex items-center cursor-pointer ${shopStatusFilter === 'all' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">全部</button>
+              <button type="button" onclick="shopStatusFilter='unbought'; renderMainContent(true);"
+                class="h-7 px-2.5 rounded-lg border leading-none inline-flex items-center cursor-pointer ${shopStatusFilter === 'unbought' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">未買</button>
+              <button type="button" onclick="shopStatusFilter='bought'; renderMainContent(true);"
+                class="h-7 px-2.5 rounded-lg border leading-none inline-flex items-center cursor-pointer ${shopStatusFilter === 'bought' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">已買</button>
+            </div>
+
+            ${!locked ? `
+              <button type="button" onclick="openAddTripShopModal()" 
+              class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-lg border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] hover:border-[#8C7A6B] text-[#3A3734] text-[11px] font-medium leading-none cursor-pointer transition-colors shrink-0">
+              <i class="fa-solid fa-plus text-[10px] text-[#8C7A6B]" aria-hidden="true"></i>
+                <span>新增本趟品項</span>
+            </button>
+            ` : ''}
+          </div>
+
+          ${locations.length > 0 ? `
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              <button type="button" onclick="shopLocationFilter='all'; renderMainContent(true);"
+                class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${
+                  shopLocationFilter === 'all' ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
+                }">全部地點</button>
+              ${locations.map(loc => `
+                <button type="button" data-loc="${escapeHtml(loc)}" onclick="shopLocationFilter=this.dataset.loc; renderMainContent(true);"
+                  class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${
+                    shopLocationFilter === loc ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
+                  }">${escapeHtml(loc)}</button>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          <div class="space-y-2">
+            ${sortedFiltered.length === 0 ? `
+              <div class="muji-card p-6 text-center text-xs text-[#7D766D]">此篩選條件下尚無購物項目。</div>
+            ` : sortedFiltered.map(item => `
+              <div class="muji-card p-3 flex items-start justify-between gap-2.5 transition-opacity ${item.bought ? 'opacity-60' : ''}">
+                <label class="flex items-start gap-2.5 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'}">
+                  <input type="checkbox" ${item.bought ? 'checked' : ''} ${locked ? 'disabled' : `onchange="toggleTripShopItem('${escapeAttr(item.id)}')"`}
+                    class="w-4 h-4 mt-0.5 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
+                  <div class="min-w-0 flex-1">
+                    <div class="text-sm font-medium ${item.bought ? 'line-through text-[#7D766D]' : 'text-[#3A3734]'}">${escapeHtml(item.name)}</div>
+                    <div class="flex items-center gap-1.5 flex-wrap mt-1 text-[11px] text-[#7D766D]">
+                      ${item.location ? `<span class="bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md font-medium">${escapeHtml(item.location)}</span>` : ''}
+                      ${item.dueDate ? `<span class="bg-[#FDF4F4] text-[#9C4646] px-2 py-0.5 rounded-md font-medium">死線 ${formatShortDate(item.dueDate)}</span>` : ''}
+                      ${item.eventTitle ? `<span class="bg-[#E9EFEA] text-[#5E7867] px-2 py-0.5 rounded-md font-medium"><i class="fa-solid fa-link mr-1 text-[9px]"></i>已掛載於：${escapeHtml(stripLeadingVisualIcons(item.eventTitle))}</span>` : ''}
+                      ${item.note ? `<span class="whitespace-pre-line">${escapeHtml(item.note)}</span>` : ''}
+                    </div>
+                  </div>
+                </label>
+
+                <div class="flex items-center gap-1 shrink-0">
+                  ${!locked ? `
+                    <button type="button" onclick="openAssignShopToEventModal('${escapeAttr(item.id)}')" title="掛載至某天某個行程地點"
+                      class="h-7 bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2 rounded-lg text-[11px] font-medium leading-none inline-flex items-center cursor-pointer transition-colors">
+                      掛載至地點
+                    </button>
+                    <button type="button" onclick="deleteTripShopItem('${escapeAttr(item.id)}')" title="移除"
+                      class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center justify-center text-xs cursor-pointer transition-colors"><i class="fa-solid fa-xmark"></i></button>
+                  ` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : `
+          <div class="space-y-2.5">
+            ${renderUnifiedShoppingVaultSection(trip, {
+              allowAddToTrip: true,
+              locked,
+              composerMode: 'modal'
+            })}
+          </div>
+        `}
+      `;
+    }
+
 
     function addOverviewCandidateQuick(e) {
       e.preventDefault();
@@ -4075,22 +4540,29 @@
 
     function addOverviewIdeaQuick(e) {
       e.preventDefault();
-      const name = document.getElementById('ovIdeaName').value.trim();
-      const defaultLocation = document.getElementById('ovIdeaLoc').value.trim();
-      const note = document.getElementById('ovIdeaNote').value.trim();
+      const brand = (document.getElementById('ovIdeaBrand')?.value || '').trim();
+      const name = (document.getElementById('ovIdeaName')?.value || '').trim();
+      const defaultLocation = (document.getElementById('ovIdeaLoc')?.value || '').trim();
+      const note = (document.getElementById('ovIdeaNote')?.value || '').trim();
       if (!name) return;
 
-      appState.masterShoppingVault.unshift({
+      const keepForever = Boolean(brand);
+      ensureUnifiedShoppingVault().unshift(normalizeShoppingIdeaItem({
         id: generateIndependentItemId('ms'),
+        brand,
+        category: '',
         name,
+        keepForever,
+        status: 'watching',
         defaultLocation,
         note,
         lastBoughtInfo: ''
-      });
+      }));
+
       saveState();
       renderBottomNav();
       renderMainContent(true);
-      showToast(`已新增購物靈感庫「${name}」`);
+      showToast(keepForever ? `已加入常駐靈感「${name}」` : `已新增購物靈感庫「${name}」`);
     }
 
     function openAssignIdeaToTripModal(masterId) {
@@ -4152,8 +4624,12 @@
     }
 
     function openEditVaultItemModal(masterId) {
-      const m = (appState.masterShoppingVault || []).find(x => x.id === masterId);
+      const vault = ensureUnifiedShoppingVault();
+      const m = vault.find(x => x.id === masterId);
       if (!m) return;
+
+      const permanent = isPermanentShoppingIdea(m);
+      const st = m.status || 'watching';
 
       openModal(`
         <div class="flex items-center justify-between mb-3">
@@ -4161,21 +4637,65 @@
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="saveEditedVaultItem(event, '${escapeAttr(m.id)}')" class="space-y-3 text-xs">
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">商品名稱 *</label>
-            <input type="text" id="editVaultName" required value="${escapeHtml(m.name)}"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">品牌（選填）</label>
+              <input type="text" id="editVaultBrand" value="${escapeHtml(m.brand || '')}" placeholder="如 DIOR、SUQQU"
+                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium">
+            </div>
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">分類（選填）</label>
+              <input type="text" id="editVaultCategory" list="vaultCatPresets" value="${escapeHtml(m.category || '')}" placeholder="如 底妝、保養、藥妝"
+                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3">
+              <datalist id="vaultCatPresets">
+                ${SHOPPING_IDEA_CATEGORIES.map(c => `<option value="${c}"></option>`).join('')}
+              </datalist>
+            </div>
           </div>
+
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">預設購買地點</label>
-            <input type="text" id="editVaultLoc" value="${escapeHtml(m.defaultLocation || '')}" placeholder="例如：藥妝店 / 博多 AMU"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+            <label class="block font-medium text-[#7D766D] mb-1">商品名稱／型號／色號 *</label>
+            <input type="text" id="editVaultName" required value="${escapeHtml(m.name || '')}"
+              class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium">
           </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">狀態</label>
+              <select id="editVaultStatus" class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5 font-medium">
+                <option value="watching" ${st === 'watching' ? 'selected' : ''}>待買</option>
+                <option value="bought" ${st === 'bought' ? 'selected' : ''}>已買過</option>
+                <option value="skipped" ${st === 'skipped' ? 'selected' : ''}>保留</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">預設購買地點</label>
+              <input type="text" id="editVaultLoc" value="${escapeHtml(m.defaultLocation || '')}"
+                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3">
+            </div>
+          </div>
+
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">備註</label>
-            <input type="text" id="editVaultNote" value="${escapeHtml(m.note || '')}" placeholder="規格、顏色或備忘..."
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+            <label class="block font-medium text-[#7D766D] mb-1">上次購買紀錄（防重複用，選填）</label>
+            <input type="text" id="editVaultLastBought" value="${escapeHtml(m.lastBoughtInfo || '')}" placeholder="例如：2026 九州 / 機場免稅"
+              class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3">
           </div>
+
+          <label class="flex items-start gap-2 bg-[#F4F7F5] border border-[#5E7867]/25 px-3 py-2 rounded-xl cursor-pointer">
+            <input type="checkbox" id="editVaultKeepForever" ${permanent ? 'checked' : ''}
+              class="w-4 h-4 mt-0.5 accent-[#5E7867] shrink-0">
+            <span class="text-[11px] leading-snug text-[#3A3734]">
+              <strong class="font-semibold text-[#5E7867]">常駐保留（專櫃／防重複）</strong>
+              <span class="block text-[10px] text-[#7D766D] mt-0.5">未勾選為普通消耗性：本趟買完勾選會自動從靈感庫移除</span>
+            </span>
+          </label>
+
+          <div>
+            <label class="block font-medium text-[#7D766D] mb-1">備註（規格、容量、避雷點）</label>
+            <textarea id="editVaultNote" rows="2"
+              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 resize-none">${escapeHtml(m.note || '')}</textarea>
+          </div>
+
           <button type="submit" class="w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">
             儲存修改
           </button>
@@ -4185,26 +4705,35 @@
 
     function saveEditedVaultItem(e, masterId) {
       e.preventDefault();
-      const m = (appState.masterShoppingVault || []).find(x => x.id === masterId);
+      const vault = ensureUnifiedShoppingVault();
+      const m = vault.find(x => x.id === masterId);
       if (!m) return;
 
-      const nextName = document.getElementById('editVaultName').value.trim();
-      const nextLoc = document.getElementById('editVaultLoc').value.trim();
-      const nextNote = document.getElementById('editVaultNote').value.trim();
+      const nextName = (document.getElementById('editVaultName')?.value || '').trim();
       if (!nextName) return;
 
       const prevName = m.name;
       const prevDefaultLoc = m.defaultLocation || '';
+      const keepForever = Boolean(document.getElementById('editVaultKeepForever')?.checked);
+
+      m.brand = (document.getElementById('editVaultBrand')?.value || '').trim();
+      m.category = (document.getElementById('editVaultCategory')?.value || '').trim();
       m.name = nextName;
-      m.defaultLocation = nextLoc;
-      m.note = nextNote;
+      m.keepForever = keepForever;
+      m.status = keepForever ? (document.getElementById('editVaultStatus')?.value || 'watching') : 'watching';
+      m.defaultLocation = (document.getElementById('editVaultLoc')?.value || '').trim();
+      m.lastBoughtInfo = (document.getElementById('editVaultLastBought')?.value || '').trim();
+      m.note = (document.getElementById('editVaultNote')?.value || '').trim();
 
       let syncedTripCount = 0;
+      let lockedTripCount = 0;
 
       (appState.trips || []).forEach(trip => {
-        if (isTripLocked(trip)) return;
+        if (isTripLocked(trip)) {
+          lockedTripCount++;
+          return;
+        }
         let matchedInTrip = false;
-
         (trip.shoppingList || []).forEach(item => {
           const isMatch = item.masterId === masterId || (!item.masterId && item.name === prevName);
           if (isMatch) {
@@ -4212,27 +4741,11 @@
             item.masterId = item.masterId || masterId;
             item.name = nextName;
             if (!item.location || item.location === '不限地點' || item.location === prevName || item.location === prevDefaultLoc) {
-              if (nextLoc) item.location = nextLoc;
+              if (m.defaultLocation) item.location = m.defaultLocation;
             }
-            item.note = nextNote;
+            item.note = m.note;
           }
         });
-
-        (trip.days || []).forEach(d => {
-          (d.events || []).forEach(ev => {
-            if (!Array.isArray(ev.shoppingItems)) return;
-            ev.shoppingItems.forEach(sub => {
-              const isSubMatch = sub.masterId === masterId || (!sub.masterId && sub.name === prevName);
-              if (isSubMatch) {
-                matchedInTrip = true;
-                sub.masterId = sub.masterId || masterId;
-                sub.name = nextName;
-                sub.note = nextNote;
-              }
-            });
-          });
-        });
-
         if (matchedInTrip) syncedTripCount++;
       });
 
@@ -4240,11 +4753,8 @@
       closeModal();
       renderBottomNav();
       renderMainContent(true);
-      showToast(
-        syncedTripCount > 0
-          ? `已更新購物靈感庫並同步 ${syncedTripCount} 趟旅程`
-          : '已更新購物靈感庫'
-      );
+      const lockSuffix = lockedTripCount > 0 ? `（已跳過 ${lockedTripCount} 趟鎖定旅程）` : '';
+      showToast(syncedTripCount > 0 ? `已更新購物靈感並同步 ${syncedTripCount} 趟旅程${lockSuffix}` : `已更新購物靈感${lockSuffix}`);
     }
 
     // --- 7A. 常用飯店庫（Hotel Vault）與歷史均價試算 ---
@@ -6879,14 +7389,6 @@
       showToast('已刪除車次預約');
     }
 
-    function cleanupBookingLinksForTarget(trip, targetId) {
-      if (!trip?.bookingLinks || !targetId) return;
-      Object.keys(trip.bookingLinks).forEach(k => {
-        if (trip.bookingLinks[k] === targetId) {
-          delete trip.bookingLinks[k];
-        }
-      });
-    }
 
     function openTransitImagePreviewById(transitId) {
       const trip = getActiveTrip();
@@ -8697,44 +9199,6 @@
           ? `已建立連帶群組「${groupName}」(${finalGroupTime})`
           : `已建立連帶群組「${groupName}」`
       );
-    }
-
-    function saveGroupToCandidateVault(dayIdx, eventOrName) {
-      const groupName = resolveGroupNameArg(eventOrName);
-      const trip = getActiveTrip();
-      const day = trip?.days?.[dayIdx];
-      if (!trip || !day || !groupName) return;
-      const items = getGroupScheduleMembers(day, groupName);
-      if (items.length === 0) return;
-
-      const groupTime = (items[0].groupTime || items[0].time || '').trim();
-      const groupRegion = resolveGroupRegionFromItems(items);
-
-      if (!Array.isArray(appState.candidateVault)) appState.candidateVault = [];
-      appState.candidateVault.unshift({
-        id: generateIndependentItemId('cv_grp'),
-        isBundle: true,
-        category: '連帶群組',
-        name: groupName,
-        time: groupTime,
-        location: groupRegion,
-        note: items.map(i => stripLeadingVisualIcons(i.title)).join(' → '),
-        bundleEvents: items.map(i => ({
-          title: stripLeadingVisualIcons(i.title),
-          type: i.type || 'spot',
-          hours: i.hours || '',
-          address: i.address || '',
-          mapUrl: i.mapUrl || '',
-          webUrl: i.webUrl || '',
-          note: i.note || '',
-          shoppingItems: Array.isArray(i.shoppingItems)
-            ? i.shoppingItems.map(s => ({ ...s, id: generateIndependentItemId('ns_grp'), bought: false }))
-            : []
-        }))
-      });
-      saveState();
-      renderBottomNav();
-      showToast(`已將連帶群組「${groupName}」存入踩點靈感庫`);
     }
 
     function returnGroupToCandidatePool(dayIdx, eventOrName) {
@@ -11067,40 +11531,6 @@
       renderMainContent(true);
     }
 
-    function parseAndInsertDraftEvents(e, dayIdx) {
-      e.preventDefault();
-      const trip = getActiveTrip();
-      if (!guardTripUnlocked(trip)) return;
-      const day = trip.days[dayIdx];
-      const lines = document.getElementById('draftLinesTextarea').value.split('\n').map(l => l.trim()).filter(Boolean);
-      if (lines.length === 0) return;
-
-      lines.forEach(line => {
-        const match = line.match(/^(\d{1,2}[:：]\d{2})\s*(.+)$/);
-        const time = match ? (normalize24hTimeInput(match[1], true) || '') : '';
-        const title = match ? match[2].trim() : line;
-        day.events.push({
-          id: generateIndependentItemId('ev_draft'),
-          time,
-          title,
-          type: 'spot',
-          hours: '',
-          address: '',
-          mapUrl: '',
-          webUrl: '',
-          note: '',
-          shopExpanded: false,
-          shoppingItems: []
-        });
-      });
-
-      sortEventsByTimeInPlace(day.events);
-      saveState();
-      closeModal();
-      renderMainContent(true);
-      showToast(`已建立 ${lines.length} 筆草稿行程`);
-    }
-
     function openEventModal(dayIdx, eventId = null) {
       const trip = getActiveTrip();
       if (!guardTripUnlocked(trip)) return;
@@ -11238,6 +11668,9 @@
       if (eventId) {
         const idx = day.events.findIndex(item => item.id === eventId);
         if (idx !== -1) day.events[idx] = payload;
+      } else {
+        if (!Array.isArray(day.events)) day.events = [];
+        day.events.push(payload);
       }
 
       sortEventsByTimeInPlace(day.events);
@@ -11543,184 +11976,6 @@
     }
 
     // --- 11E. 本趟購物清單子視圖與 CRUD ---
-    function renderShopSubView(container, trip) {
-      const locked = isTripLocked(trip);
-      const shoppingList = Array.isArray(trip?.shoppingList) ? trip.shoppingList : [];
-      const masterVault = Array.isArray(appState.masterShoppingVault) ? appState.masterShoppingVault : [];
-      const luxuryVault = Array.isArray(appState.luxuryVault) ? appState.luxuryVault : [];
-
-      const locations = [...new Set(shoppingList.map(i => (i.location || '').trim()).filter(Boolean))];
-      const total = shoppingList.length;
-      const boughtCount = shoppingList.filter(i => i.bought).length;
-
-      let filtered = [...shoppingList];
-      if (shopStatusFilter === 'unbought') filtered = filtered.filter(i => !i.bought);
-      else if (shopStatusFilter === 'bought') filtered = filtered.filter(i => i.bought);
-
-      if (shopLocationFilter !== 'all') {
-        filtered = filtered.filter(i => (i.location || '') === shopLocationFilter);
-      }
-
-      const sortedFiltered = [
-        ...filtered.filter(i => !i.bought),
-        ...filtered.filter(i => i.bought)
-      ];
-
-      return `
-        <section class="grid grid-cols-3 border-b border-[#EAE6DF] text-[11px]">
-          <button type="button" onclick="shopViewMode='trip'; renderMainContent(true); updateBadges();"
-            class="py-2 px-1 border-b-2 transition-colors cursor-pointer truncate ${
-              shopViewMode === 'trip'
-                ? 'border-[#5E7867] text-[#3A3734] font-semibold'
-                : 'border-transparent text-[#7D766D] hover:text-[#3A3734]'
-            }">
-            本趟清單 (${boughtCount}/${total})
-          </button>
-          <button type="button" onclick="shopViewMode='vault'; renderMainContent(true); updateBadges();"
-            class="py-2 px-1 border-b-2 transition-colors cursor-pointer truncate ${
-              shopViewMode === 'vault'
-                ? 'border-[#5E7867] text-[#3A3734] font-semibold'
-                : 'border-transparent text-[#7D766D] hover:text-[#3A3734]'
-            }">
-            購物靈感 (${masterVault.length})
-          </button>
-          <button type="button" onclick="shopViewMode='luxury'; renderMainContent(true); updateBadges();"
-            class="py-2 px-1 border-b-2 transition-colors cursor-pointer truncate ${
-              shopViewMode === 'luxury'
-                ? 'border-[#5E7867] text-[#3A3734] font-semibold'
-                : 'border-transparent text-[#7D766D] hover:text-[#3A3734]'
-            }">
-            專櫃比價 (${luxuryVault.length})
-          </button>
-        </section>
-
-        ${shopViewMode === 'trip' ? `
-          <div class="flex items-center justify-between gap-2 px-0.5">
-            <div class="flex items-center gap-1.5 text-xs">
-              <button type="button" onclick="shopStatusFilter='all'; renderMainContent(true);"
-                class="h-7 px-2.5 rounded-lg border leading-none inline-flex items-center cursor-pointer ${shopStatusFilter === 'all' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">全部</button>
-              <button type="button" onclick="shopStatusFilter='unbought'; renderMainContent(true);"
-                class="h-7 px-2.5 rounded-lg border leading-none inline-flex items-center cursor-pointer ${shopStatusFilter === 'unbought' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">未買</button>
-              <button type="button" onclick="shopStatusFilter='bought'; renderMainContent(true);"
-                class="h-7 px-2.5 rounded-lg border leading-none inline-flex items-center cursor-pointer ${shopStatusFilter === 'bought' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">已買</button>
-            </div>
-
-            ${!locked ? `
-              <button type="button" onclick="openAddTripShopModal()" class="muji-btn h-7 bg-[#8C7A6B] text-white px-3 text-xs font-medium leading-none inline-flex items-center">
-                <i class="fa-solid fa-plus text-[10px] mr-1"></i>新增品項
-              </button>
-            ` : ''}
-          </div>
-
-          ${locations.length > 0 ? `
-            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              <button type="button" onclick="shopLocationFilter='all'; renderMainContent(true);"
-                class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${
-                  shopLocationFilter === 'all' ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
-                }">全部地點</button>
-              ${locations.map(loc => `
-                <button type="button" data-loc="${escapeHtml(loc)}" onclick="shopLocationFilter=this.dataset.loc; renderMainContent(true);"
-                  class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${
-                    shopLocationFilter === loc ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
-                  }">${escapeHtml(loc)}</button>
-              `).join('')}
-            </div>
-          ` : ''}
-
-          <div class="space-y-2">
-            ${sortedFiltered.length === 0 ? `
-              <div class="muji-card p-6 text-center text-xs text-[#7D766D]">此篩選條件下尚無購物項目。</div>
-            ` : sortedFiltered.map(item => `
-              <div class="muji-card p-3 flex items-start justify-between gap-2.5 transition-opacity ${item.bought ? 'opacity-60' : ''}">
-                <label class="flex items-start gap-2.5 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'}">
-                  <input type="checkbox" ${item.bought ? 'checked' : ''} ${locked ? 'disabled' : `onchange="toggleTripShopItem('${escapeAttr(item.id)}')"`}
-                    class="w-4 h-4 mt-0.5 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
-                  <div class="min-w-0 flex-1">
-                    <div class="text-sm font-medium ${item.bought ? 'line-through text-[#7D766D]' : 'text-[#3A3734]'}">${escapeHtml(item.name)}</div>
-                    <div class="flex items-center gap-1.5 flex-wrap mt-1 text-[11px] text-[#7D766D]">
-                      ${item.location ? `<span class="bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md font-medium">${escapeHtml(item.location)}</span>` : ''}
-                      ${item.dueDate ? `<span class="bg-[#FDF4F4] text-[#9C4646] px-2 py-0.5 rounded-md font-medium">死線 ${formatShortDate(item.dueDate)}</span>` : ''}
-                      ${item.eventTitle ? `<span class="bg-[#E9EFEA] text-[#5E7867] px-2 py-0.5 rounded-md font-medium"><i class="fa-solid fa-link mr-1 text-[9px]"></i>已掛載於：${escapeHtml(stripLeadingVisualIcons(item.eventTitle))}</span>` : ''}
-                      ${item.note ? `<span class="whitespace-pre-line">${escapeHtml(item.note)}</span>` : ''}
-                    </div>
-                  </div>
-                </label>
-
-                <div class="flex items-center gap-1 shrink-0">
-                  ${!locked ? `
-                    <button type="button" onclick="openAssignShopToEventModal('${escapeAttr(item.id)}')" title="掛載至某天某個行程地點"
-                      class="h-7 bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2 rounded-lg text-[11px] font-medium leading-none inline-flex items-center cursor-pointer transition-colors">
-                      掛載至地點
-                    </button>
-                    <button type="button" onclick="deleteTripShopItem('${escapeAttr(item.id)}')" title="移除"
-                      class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center justify-center text-xs cursor-pointer transition-colors"><i class="fa-solid fa-xmark"></i></button>
-                  ` : ''}
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        ` : shopViewMode === 'vault' ? `
-          <div class="flex items-center justify-between px-0.5">
-            <span class="text-xs text-[#7D766D]">日常購買靈感，可一鍵加入本趟清單</span>
-            <button type="button" onclick="openAddVaultShopModal()" class="muji-btn h-7 bg-[#8C7A6B] text-white px-3 text-xs font-medium leading-none inline-flex items-center">
-              <i class="fa-solid fa-plus text-[10px] mr-1"></i>新增靈感
-            </button>
-          </div>
-
-          <div class="space-y-2.5">
-            ${masterVault.length === 0 ? `
-              <div class="muji-card p-6 text-center text-xs text-[#7D766D]">購物靈感庫目前為空。</div>
-            ` : masterVault.map(m => {
-              const inTripItem = shoppingList.find(s => s.masterId === m.id || s.name === m.name);
-              const alreadyInTrip = Boolean(inTripItem);
-              const boughtInThisTrip = Boolean(inTripItem && inTripItem.bought);
-              return `
-                <div class="muji-card p-3.5 space-y-2 ${boughtInThisTrip ? 'opacity-75' : ''}">
-                  <div class="flex items-start justify-between gap-2">
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center gap-1.5 flex-wrap">
-                        ${boughtInThisTrip ? `
-                          <span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#E9EFEA] text-[#5E7867] shrink-0">本趟已買</span>
-                        ` : (alreadyInTrip ? `
-                          <span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#EFECE6] text-[#8C7A6B] shrink-0">待買</span>
-                        ` : '')}
-                        <h3 class="text-sm font-semibold ${boughtInThisTrip ? 'line-through text-[#7D766D]' : 'text-[#3A3734]'}">${escapeHtml(m.name)}</h3>
-                      </div>
-                      <div class="flex items-center gap-1.5 flex-wrap mt-1 text-[11px] text-[#7D766D]">
-                        ${m.defaultLocation ? `<span class="bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md font-medium">${escapeHtml(m.defaultLocation)}</span>` : ''}
-                        ${m.lastBoughtInfo ? `<span class="text-[#5E7867]">上次購買：${escapeHtml(m.lastBoughtInfo)}</span>` : ''}
-                      </div>
-                      ${m.note ? `<p class="text-xs text-[#7D766D] mt-1 whitespace-pre-line">${escapeHtml(m.note)}</p>` : ''}
-                    </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                      <button type="button" onclick="openEditVaultItemModal('${escapeAttr(m.id)}')" title="編輯"
-                        class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs cursor-pointer transition-colors"><i class="fa-solid fa-pen"></i></button>
-                      <button type="button" onclick="deleteVaultShopItem('${escapeAttr(m.id)}')" title="刪除"
-                        class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center justify-center text-xs cursor-pointer transition-colors"><i class="fa-solid fa-trash-can"></i></button>
-                    </div>
-                  </div>
-
-                  <div class="pt-1">
-                    ${alreadyInTrip ? `
-                      <span class="inline-flex items-center h-6 text-[11px] font-medium text-[#5E7867] bg-[#E9EFEA] px-2.5 rounded-lg leading-none">
-                        <i class="fa-solid fa-check mr-1"></i>${boughtInThisTrip ? '本趟已購入完成' : '已在本趟購物清單中'}
-                      </span>
-                    ` : (!locked ? `
-                      <button type="button" onclick="importVaultItemToTrip('${escapeAttr(m.id)}')"
-                        class="h-7 px-2 rounded-lg text-[11px] text-[#7D766D] hover:text-[#5E7867] hover:bg-[#F7F6F2] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors shrink-0">
-                        <i class="fa-solid fa-cart-plus text-[10px]" aria-hidden="true"></i>
-                        <span>加入本趟購物清單</span>
-                      </button>
-                    ` : '')}
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        ` : shopViewMode === 'luxury' ? renderLuxuryVaultSection(trip) : ''}
-      `;
-    }
-
 
     function openAddTripShopModal() {
       const trip = getActiveTrip();
@@ -11994,35 +12249,26 @@
 
     function syncMasterVaultFromShopItem(trip, shopItem) {
       if (!shopItem || !shopItem.masterId) return;
-      const master = (appState.masterShoppingVault || []).find(m => m.id === shopItem.masterId);
-      if (!master) return;
+      const vault = ensureUnifiedShoppingVault();
+      const idx = vault.findIndex(m => m && m.id === shopItem.masterId);
+      if (idx === -1) return;
+
+      const master = vault[idx];
+      const permanent = isPermanentShoppingIdea(master);
 
       if (shopItem.bought) {
-        master.lastBoughtInfo = (trip && trip.name) ? trip.name : (master.lastBoughtInfo || '');
-      } else if (master.lastBoughtInfo === (trip && trip.name)) {
-        master.lastBoughtInfo = '';
-      }
-    }
-
-    function syncLuxuryStatusFromShopItem(trip, shopItem) {
-      if (!shopItem || !shopItem.luxuryId) return;
-      const vault = typeof ensureLuxuryVault === 'function'
-        ? ensureLuxuryVault()
-        : (Array.isArray(appState.luxuryVault) ? appState.luxuryVault : (appState.luxuryVault = []));
-      const lux = vault.find(x => x.id === shopItem.luxuryId);
-      if (!lux) return;
-
-      if (shopItem.bought) {
-        lux.status = 'bought';
-        lux.purchaseTrip = (trip && trip.name) ? trip.name : (lux.purchaseTrip || '');
-        lux.purchaseDate = lux.purchaseDate || getLocalTodayStr();
-        if (shopItem.eventTitle && !lux.purchasePlace) {
-          lux.purchasePlace = stripLeadingVisualIcons(shopItem.eventTitle);
-        } else if (shopItem.location && shopItem.location !== '不限地點' && !lux.purchasePlace) {
-          lux.purchasePlace = shopItem.location;
+        if (permanent) {
+          master.status = 'bought';
+          master.lastBoughtInfo = (trip && trip.name) ? trip.name : (master.lastBoughtInfo || '已買過');
+        } else {
+          // 普通消耗性：本趟勾選已買，自動從靈感庫移除（旅程內紀錄保留）
+          vault.splice(idx, 1);
         }
-      } else if (lux.status === 'bought') {
-        lux.status = 'watching';
+      } else if (permanent && master.status === 'bought') {
+        master.status = 'watching';
+        if (master.lastBoughtInfo === (trip && trip.name)) {
+          master.lastBoughtInfo = '';
+        }
       }
     }
 
@@ -12030,7 +12276,6 @@
     function applyShopBoughtSync(trip, shopItem) {
       if (!trip || !shopItem) return;
       syncMasterVaultFromShopItem(trip, shopItem);
-      syncLuxuryStatusFromShopItem(trip, shopItem);
     }
 
 
@@ -12073,42 +12318,101 @@
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="saveNewVaultShopItem(event)" class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">品牌（填寫預設常駐）</label>
+              <input type="text" id="vShopBrand" oninput="syncVaultModalKeepForeverDefault('vShopBrand', 'vShopKeepForever')"
+                placeholder="如 DIOR、SUQQU"
+                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium">
+            </div>
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">分類（選填）</label>
+              <input type="text" id="vShopCategory" list="vShopCatPresets" placeholder="如 底妝、保養、藥妝"
+                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3">
+              <datalist id="vShopCatPresets">
+                ${SHOPPING_IDEA_CATEGORIES.map(c => `<option value="${c}"></option>`).join('')}
+              </datalist>
+            </div>
+          </div>
+
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">商品名稱 *</label>
-            <input type="text" id="vShopName" required placeholder="例如：日本眼藥水 / 常備腸胃藥"
+            <label class="block font-medium text-[#7D766D] mb-1">商品名稱／型號／色號 *</label>
+            <input type="text" id="vShopName" required placeholder="例如：晶采艷澤粉霜 110 / 日本眼藥水"
               class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium">
           </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">狀態</label>
+              <select id="vShopStatus" class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5 font-medium">
+                <option value="watching" selected>待買</option>
+                <option value="bought">已買過</option>
+                <option value="skipped">保留</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-medium text-[#7D766D] mb-1">預設購買地點</label>
+              <input type="text" id="vShopLoc" placeholder="例如：銀座三越、藥妝店"
+                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3">
+            </div>
+          </div>
+
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">預設購買地點</label>
-            <input type="text" id="vShopLoc" placeholder="例如：藥妝店 / 成田機場免稅店"
+            <label class="block font-medium text-[#7D766D] mb-1">上次購買紀錄（防重複用，選填）</label>
+            <input type="text" id="vShopLastBought" placeholder="例如：2026 九州 / 機場免稅"
               class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3">
           </div>
+
+          <label class="flex items-start gap-2 bg-[#F4F7F5] border border-[#5E7867]/25 px-3 py-2 rounded-xl cursor-pointer">
+            <input type="checkbox" id="vShopKeepForever" data-manual-override="0"
+              onchange="this.dataset.manualOverride='1'"
+              class="w-4 h-4 mt-0.5 accent-[#5E7867] shrink-0">
+            <span class="text-[11px] leading-snug text-[#3A3734]">
+              <strong class="font-semibold text-[#5E7867]">常駐保留（專櫃／防重複）</strong>
+              <span class="block text-[10px] text-[#7D766D] mt-0.5">未勾選為普通消耗性：本趟買完勾選會自動從靈感庫移除</span>
+            </span>
+          </label>
+
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">備註</label>
-            <input type="text" id="vShopNote" placeholder="規格、顏色或購買提醒..."
-              class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3">
+            <label class="block font-medium text-[#7D766D] mb-1">備註（規格、容量、避雷點）</label>
+            <textarea id="vShopNote" rows="2" placeholder="規格、色號、容量或避雷點..."
+              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 resize-none"></textarea>
           </div>
+
           <button type="submit" class="w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">
-            移至購物靈感庫
+            加入購物靈感庫
           </button>
         </form>
       `);
     }
 
+    function syncVaultModalKeepForeverDefault(brandInputId, checkboxId) {
+      const brandEl = document.getElementById(brandInputId);
+      const cbEl = document.getElementById(checkboxId);
+      if (!brandEl || !cbEl || cbEl.dataset.manualOverride === '1') return;
+      cbEl.checked = Boolean(brandEl.value.trim());
+    }
+
     function saveNewVaultShopItem(e) {
       e.preventDefault();
-      const name = document.getElementById('vShopName').value.trim();
-      const defaultLocation = document.getElementById('vShopLoc').value.trim();
-      const note = document.getElementById('vShopNote').value.trim();
+      const name = (document.getElementById('vShopName')?.value || '').trim();
       if (!name) return;
 
-      appState.masterShoppingVault.unshift({
+      const brand = (document.getElementById('vShopBrand')?.value || '').trim();
+      const keepForever = Boolean(document.getElementById('vShopKeepForever')?.checked);
+
+      ensureUnifiedShoppingVault().unshift(normalizeShoppingIdeaItem({
         id: generateIndependentItemId('ms'),
+        brand,
+        category: (document.getElementById('vShopCategory')?.value || '').trim(),
         name,
-        defaultLocation,
-        note,
-        lastBoughtInfo: ''
-      });
+        keepForever,
+        status: keepForever ? (document.getElementById('vShopStatus')?.value || 'watching') : 'watching',
+        defaultLocation: (document.getElementById('vShopLoc')?.value || '').trim(),
+        note: (document.getElementById('vShopNote')?.value || '').trim(),
+        lastBoughtInfo: (document.getElementById('vShopLastBought')?.value || '').trim()
+      }));
+
       saveState();
       closeModal();
       renderBottomNav();
@@ -12116,10 +12420,11 @@
       showToast('已加入購物靈感庫');
     }
 
+
     function importVaultItemToTrip(masterId) {
       const trip = getActiveTrip();
       if (!guardTripUnlocked(trip)) return;
-      const m = appState.masterShoppingVault.find(item => item.id === masterId);
+      const m = ensureUnifiedShoppingVault().find(item => item.id === masterId);
       if (!m) return;
 
       if ((trip.shoppingList || []).some(item => item.masterId === masterId)) {
@@ -12127,17 +12432,33 @@
         return;
       }
 
-      trip.shoppingList.unshift({
-        id: generateIndependentItemId('sh'),
-        masterId: m.id,
-        name: m.name,
-        location: m.defaultLocation || '不限地點',
-        note: m.note || '',
-        bought: false
-      });
-      saveState();
-      renderApp();
-      showToast(`已將「${m.name}」加入本趟購物清單`);
+      const displayName = `${m.brand ? m.brand + ' ' : ''}${m.name}`.trim();
+      const doImport = () => {
+        trip.shoppingList.unshift({
+          id: generateIndependentItemId('sh'),
+          masterId: m.id,
+          name: displayName,
+          location: m.defaultLocation || (isPermanentShoppingIdea(m) ? '專櫃' : '不限地點'),
+          note: m.note || '',
+          bought: false
+        });
+        saveState();
+        renderApp();
+        showToast(`已將「${displayName}」加入本趟購物清單`);
+      };
+
+      if (isPermanentShoppingIdea(m) && m.status === 'bought') {
+        openConfirmModal({
+          title: '已買過防重複提醒',
+          message: `「${displayName}」已標記為已買過${m.lastBoughtInfo ? `（${m.lastBoughtInfo}）` : ''}，確定還要加入本趟購物清單嗎？`,
+          confirmText: '仍要加入',
+          isDanger: false,
+          onConfirm: doImport
+        });
+        return;
+      }
+
+      doImport();
     }
 
     function deleteVaultShopItem(masterId) {
@@ -13342,437 +13663,44 @@
       showToast(`已同步至「${trip.name}」待預約`);
     }
 
-    
-// --- 11G. 跨趟共用專櫃比價與入手紀錄庫（Luxury Vault） ---
-    let luxuryStatusFilter = 'all';
-    let luxurySearchQuery = '';
-    let luxuryTaxFreeTrial = true;
-    let overviewIdeasMode = 'general';
-
-    const LUXURY_CATEGORIES = ['底妝', '防曬', '唇膏', '腮紅', '打亮／修容', '眼妝', '保養', '香水', '其他'];
-
-    function ensureLuxuryVault() {
-      if (!Array.isArray(appState.luxuryVault)) appState.luxuryVault = [];
-      return appState.luxuryVault;
+   // --- 11G. 共用品牌正規化與打勾按鈕（原 Luxury Vault 已併入統一購物靈感庫） ---
+    function normalizeLuxuryBrandKey(rawBrand) {
+      const trimmed = String(rawBrand || '').trim();
+      if (!trimmed) return '未標記品牌';
+      return /^[a-z0-9\s&.-]+$/i.test(trimmed) ? trimmed.toUpperCase() : trimmed;
     }
 
-    // 參考官網價 → 統一換算成「約等於日幣 ¥」與「折合台幣 NT$」
-    function calcLuxuryPriceCompare(item, jpyRate = 0.212, usdRate = 32.0, applyTaxFree = true) {
-      const tw = Number(item?.twPrice) || 0;
-      const jpRaw = Number(item?.jpPrice) || 0;
-      const us = Number(item?.usPrice) || 0;
-
-      const jpEffective = (jpRaw > 0 && applyTaxFree) ? Math.round(jpRaw / 1.1) : jpRaw;
-      const jpInTwd = jpEffective > 0 ? Math.round(jpEffective * jpyRate) : 0;
-
-      const twInJpy = (tw > 0 && jpyRate > 0) ? Math.round(tw / jpyRate) : 0;
-      const usInTwd = us > 0 ? Math.round(us * usdRate) : 0;
-      const usInJpy = (usInTwd > 0 && jpyRate > 0) ? Math.round(usInTwd / jpyRate) : 0;
-
-      const diffTwJpTwd = (tw > 0 && jpInTwd > 0) ? (tw - jpInTwd) : null;
-      const savePct = (tw > 0 && diffTwJpTwd !== null) ? Math.round((diffTwJpTwd / tw) * 100) : null;
-
-      return {
-        tw, twInJpy,
-        jpRaw, jpEffective, jpInTwd,
-        us, usInTwd, usInJpy,
-        diffTwJpTwd, savePct
-      };
-    }
-
-    function renderLuxuryVaultSection(activeTrip = null) {
-      const vault = ensureLuxuryVault();
-      const jpyRate = typeof getCurrentJpyToTwdRate === 'function' ? getCurrentJpyToTwdRate(activeTrip) : 0.212;
-      const q = luxurySearchQuery.trim().toLowerCase();
-
-      const filtered = vault.filter(item => {
-        if (luxuryStatusFilter !== 'all' && (item.status || 'watching') !== luxuryStatusFilter) return false;
-        if (q) {
-          const hay = `${item.brand || ''} ${item.category || ''} ${item.name || ''} ${item.note || ''} ${item.purchasePlace || ''}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
-
-      const counts = {
-        all: vault.length,
-        watching: vault.filter(i => (i.status || 'watching') === 'watching').length,
-        bought: vault.filter(i => i.status === 'bought').length,
-        skipped: vault.filter(i => i.status === 'skipped').length
-      };
-
-      const statusLabelMap = {
-        watching: '比價中',
-        bought: '已入手',
-        skipped: '略過'
-      };
-
+    function renderLuxuryCheckButton(st, itemId, onCycleFnName = 'cycleShoppingIdeaStatus') {
+      const idAttr = escapeAttr(itemId);
+      const fnName = /^[A-Za-z_$][\w$]*$/.test(onCycleFnName) ? onCycleFnName : 'cycleShoppingIdeaStatus';
+      if (st === 'bought') {
+        return `
+          <button type="button" onclick="${fnName}('${idAttr}')"
+            aria-pressed="true"
+            title="已買過（點一下切換狀態）"
+            class="w-4 h-4 rounded-[4px] bg-[#5E7867] border border-[#5E7867] text-white inline-flex items-center justify-center shrink-0 cursor-pointer transition-all duration-150 active:scale-90 hover:bg-[#4F6757] shadow-[0_0_0_2px_rgba(94,120,103,0.14)]">
+            <i class="fa-solid fa-check text-[9px]" aria-hidden="true"></i>
+          </button>
+        `;
+      }
+      if (st === 'skipped') {
+        return `
+          <button type="button" onclick="${fnName}('${idAttr}')"
+            aria-pressed="mixed"
+            title="保留（點一下改回待買）"
+            class="w-4 h-4 rounded-[4px] bg-[#EFECE6] border border-[#C9C2B8] text-[#8C857C] inline-flex items-center justify-center shrink-0 cursor-pointer transition-all duration-150 active:scale-90 hover:border-[#8C7A6B]">
+            <span class="text-[10px] font-semibold leading-none" aria-hidden="true">／</span>
+          </button>
+        `;
+      }
       return `
-        <div class="flex items-center justify-between px-0.5">
-          <span class="text-xs text-[#7D766D]">專櫃比價與入手紀錄（跨趟共用）</span>
-          <button type="button" onclick="openLuxuryItemModal('')" class="muji-btn h-7 bg-[#8C7A6B] text-white px-3 text-xs font-medium leading-none inline-flex items-center">
-            <i class="fa-solid fa-plus text-[10px] mr-1"></i>新增專櫃品
-          </button>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <input type="text" value="${escapeHtml(luxurySearchQuery)}"
-            oninput="luxurySearchQuery=this.value; renderMainContent(true);"
-            placeholder="搜尋品牌、分類或色號..."
-            class="flex-1 min-w-0 h-8 bg-white border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-3 text-xs">
-          <label class="h-8 px-2.5 rounded-xl border border-[#EAE6DF] bg-white inline-flex items-center gap-1.5 text-[11px] text-[#7D766D] cursor-pointer shrink-0 select-none">
-            <input type="checkbox" ${luxuryTaxFreeTrial ? 'checked' : ''}
-              onchange="luxuryTaxFreeTrial=this.checked; renderMainContent(true);"
-              class="w-3.5 h-3.5 accent-[#5E7867] rounded">
-            <span>免稅 ÷1.1</span>
-          </label>
-        </div>
-
-        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          <button type="button" onclick="luxuryStatusFilter='all'; renderMainContent(true);"
-            class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${luxuryStatusFilter === 'all' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">全部 (${counts.all})</button>
-          <button type="button" onclick="luxuryStatusFilter='watching'; renderMainContent(true);"
-            class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${luxuryStatusFilter === 'watching' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">比價中 (${counts.watching})</button>
-          <button type="button" onclick="luxuryStatusFilter='bought'; renderMainContent(true);"
-            class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${luxuryStatusFilter === 'bought' ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">已入手 (${counts.bought})</button>
-          <button type="button" onclick="luxuryStatusFilter='skipped'; renderMainContent(true);"
-            class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${luxuryStatusFilter === 'skipped' ? 'bg-[#7D766D] text-white border-[#7D766D] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">略過 (${counts.skipped})</button>
-        </div>
-
-        <div class="space-y-2.5">
-          ${filtered.length === 0 ? `
-            <div class="muji-card p-6 text-center text-xs text-[#7D766D]">${vault.length === 0 ? '專櫃比價庫目前為空。' : '此篩選條件下尚無項目。'}</div>
-          ` : filtered.map(item => {
-            const st = item.status || 'watching';
-            const cmp = calcLuxuryPriceCompare(item, jpyRate, 32.0, luxuryTaxFreeTrial);
-            const boughtJpy = Number(item.boughtJpyPrice || item.actualPrice || 0);
-            const boughtEstTwd = boughtJpy > 0 ? Math.round(boughtJpy * jpyRate) : 0;
-            const boughtDiffTw = (cmp.twInJpy > 0 && boughtJpy > 0) ? (cmp.twInJpy - boughtJpy) : null;
-
-            const refLines = [];
-            if (cmp.tw > 0) refLines.push(`台 NT$${cmp.tw.toLocaleString()}(≈¥${cmp.twInJpy.toLocaleString()})`);
-            if (cmp.jpRaw > 0) refLines.push(`日 ¥${cmp.jpRaw.toLocaleString()}${luxuryTaxFreeTrial ? `(免稅估¥${cmp.jpEffective.toLocaleString()})` : ''}`);
-            if (cmp.us > 0) refLines.push(`美 US$${cmp.us}(≈¥${cmp.usInJpy.toLocaleString()})`);
-
-            const displayFullName = `${item.brand ? item.brand + ' ' : ''}${item.name || ''}`.trim();
-            const alreadyInActiveTrip = Boolean(activeTrip && (activeTrip.shoppingList || []).some(s => s.luxuryId === item.id || s.name === displayFullName));
-
-            return `
-              <div class="muji-card p-3.5 space-y-2 ${st === 'skipped' ? 'opacity-65' : ''}">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="px-2 py-0.5 rounded-md text-[10px] font-medium shrink-0 ${st === 'bought' ? 'bg-[#E9EFEA] text-[#5E7867]' : 'bg-[#EFECE6] text-[#8C7A6B]'}">${statusLabelMap[st] || '比價中'}</span>
-                      ${item.category ? `<span class="bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md text-[10px] font-medium shrink-0">${escapeHtml(item.category)}</span>` : ''}
-                      <h3 class="text-sm font-semibold min-w-0 ${st === 'skipped' ? 'line-through text-[#7D766D]' : 'text-[#3A3734]'}">${escapeHtml(displayFullName)}</h3>
-                    </div>
-
-                    <div class="flex items-center gap-1.5 flex-wrap mt-1 text-[11px] text-[#7D766D]">
-                      ${st === 'bought' ? `
-                        <span class="text-[#5E7867] font-medium tabular-nums">
-                          入手 ¥${boughtJpy.toLocaleString()}${Number(item.boughtTwdStatement) > 0 ? `（帳單 NT$${Number(item.boughtTwdStatement).toLocaleString()}）` : (boughtEstTwd > 0 ? `（≈NT$${boughtEstTwd.toLocaleString()}）` : '')}
-                        </span>
-                      ` : (cmp.diffTwJpTwd !== null ? `
-                        <span class="font-medium tabular-nums ${cmp.diffTwJpTwd >= 0 ? 'text-[#5E7867]' : 'text-[#9C4646]'}">
-                          ${cmp.diffTwJpTwd >= 0 ? `日本省約 NT$${cmp.diffTwJpTwd.toLocaleString()}` : `台灣省約 NT$${Math.abs(cmp.diffTwJpTwd).toLocaleString()}`}
-                        </span>
-                      ` : '')}
-                    </div>
-
-                    ${st === 'bought' ? `
-                      <p class="text-[11px] text-[#7D766D] mt-1 tabular-nums">
-                        ${[item.purchaseTrip, item.purchasePlace, item.purchaseDate ? formatShortDate(item.purchaseDate) : '', item.feeNote].filter(Boolean).join(' · ') || ''}
-                        ${boughtDiffTw !== null ? `${(item.purchaseTrip || item.purchasePlace || item.feeNote) ? '｜' : ''}${boughtDiffTw >= 0 ? `比台官省約 ¥${boughtDiffTw.toLocaleString()}` : `比台官貴約 ¥${Math.abs(boughtDiffTw).toLocaleString()}`}` : ''}
-                      </p>
-                    ` : (refLines.length > 0 ? `
-                      <p class="text-[11px] text-[#7D766D] mt-1 tabular-nums">${escapeHtml(refLines.join(' · '))}</p>
-                    ` : '')}
-
-                    ${item.dutyFreeNote ? `<p class="text-[11px] text-[#8C7A6B] mt-0.5">${escapeHtml(item.dutyFreeNote)}</p>` : ''}
-                    ${item.note ? `<p class="text-xs text-[#7D766D] mt-1 whitespace-pre-line">${escapeHtml(item.note)}</p>` : ''}
-                  </div>
-
-                  <div class="flex items-center gap-1 shrink-0">
-                    <button type="button" onclick="openLuxuryItemModal('${escapeAttr(item.id)}')" title="編輯／更新入手價與狀態"
-                      class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs cursor-pointer transition-colors"><i class="fa-solid fa-pen"></i></button>
-                    <button type="button" onclick="deleteLuxuryItem('${escapeAttr(item.id)}')" title="刪除"
-                      class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center justify-center text-xs cursor-pointer transition-colors"><i class="fa-solid fa-trash-can"></i></button>
-                  </div>
-                </div>
-
-                ${activeTrip && !isTripLocked(activeTrip) && st !== 'bought' ? `
-                  <div class="pt-1">
-                    ${alreadyInActiveTrip ? `
-                      <span class="inline-flex items-center h-6 text-[11px] font-medium text-[#5E7867] bg-[#E9EFEA] px-2.5 rounded-lg leading-none">
-                        <i class="fa-solid fa-check mr-1"></i>已在本趟購物清單中
-                      </span>
-                    ` : `
-                      <button type="button" onclick="importLuxuryItemToActiveTrip('${escapeAttr(item.id)}')"
-                        class="h-7 px-2 rounded-lg text-[11px] text-[#7D766D] hover:text-[#5E7867] hover:bg-[#F7F6F2] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors shrink-0">
-                        <i class="fa-solid fa-cart-plus text-[10px]" aria-hidden="true"></i>
-                        <span>加入本趟購物清單</span>
-                      </button>
-                    `}
-                  </div>
-                ` : ''}
-              </div>
-            `;
-          }).join('')}
-        </div>
+        <button type="button" onclick="${fnName}('${idAttr}')"
+          aria-pressed="false"
+          title="待買（點一下打勾標記已買過）"
+          class="w-4 h-4 rounded-[4px] bg-white border border-[#C9C2B8] text-transparent inline-flex items-center justify-center shrink-0 cursor-pointer transition-all duration-150 active:scale-90 hover:border-[#5E7867] hover:bg-[#F5F8F6] hover:text-[#5E7867]/60">
+          <i class="fa-solid fa-check text-[9px]" aria-hidden="true"></i>
+        </button>
       `;
-    }
-
-
-    function importLuxuryItemToActiveTrip(luxId) {
-      const trip = getActiveTrip();
-      if (!trip || !guardTripUnlocked(trip)) return;
-      const item = ensureLuxuryVault().find(x => x.id === luxId);
-      if (!item) return;
-
-      const displayName = `${item.brand ? item.brand + ' ' : ''}${item.name}`.trim();
-      const exists = (trip.shoppingList || []).some(s => s.luxuryId === luxId || s.name === displayName);
-      if (exists) {
-        showToast(`「${displayName}」已在本趟購物清單中`);
-        return;
-      }
-
-      const jpyRate = typeof getCurrentJpyToTwdRate === 'function' ? getCurrentJpyToTwdRate(trip) : 0.212;
-      const cmp = calcLuxuryPriceCompare(item, jpyRate, 32.0, luxuryTaxFreeTrial);
-      const priceHints = [];
-      if (cmp.tw > 0) priceHints.push(`台NT$${cmp.tw}`);
-      if (cmp.jpEffective > 0) priceHints.push(`日免稅約¥${cmp.jpEffective}`);
-
-      trip.shoppingList.unshift({
-        id: generateIndependentItemId('sh'),
-        luxuryId: item.id,
-        name: displayName,
-        location: '專櫃／免稅店', // 統一歸類，不再把品牌名混進地點篩選
-        note: [priceHints.join(' / '), item.dutyFreeNote, item.note].filter(Boolean).join('｜'),
-        bought: false
-      });
-      saveState();
-      renderApp();
-      showToast(`已將「${displayName}」加入本趟購物清單`);
-    }
-
-    function openLuxuryItemModal(itemId = '') {
-      const vault = ensureLuxuryVault();
-      const item = itemId ? vault.find(x => x.id === itemId) : null;
-      const st = item?.status || 'watching';
-
-      openModal(`
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-semibold text-[#3A3734]">${item ? '編輯專櫃商品' : '新增專櫃比價商品'}</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <form onsubmit="saveLuxuryItem(event, '${escapeAttr(itemId)}')" class="space-y-3 text-xs">
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">品牌</label>
-              <input type="text" id="luxBrand" value="${escapeHtml(item?.brand || '')}" placeholder="如 Dior"
-                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5 font-medium">
-            </div>
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">分類</label>
-              <input type="text" id="luxCategory" list="luxCatPresets" value="${escapeHtml(item?.category || '')}" placeholder="如 底妝、防曬、唇膏"
-                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5 font-medium">
-              <datalist id="luxCatPresets">
-                ${LUXURY_CATEGORIES.map(c => `<option value="${c}"></option>`).join('')}
-              </datalist>
-            </div>
-          </div>
-
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">品名與色號 *</label>
-            <input type="text" id="luxName" required value="${escapeHtml(item?.name || '')}" placeholder="如 Glow 粉底液 0N"
-              class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium">
-          </div>
-
-          <div class="grid grid-cols-3 gap-2">
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">台灣 (NT$)</label>
-              <input type="number" inputmode="numeric" id="luxTwPrice" value="${escapeHtml(item?.twPrice ?? '')}" placeholder="2600"
-                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5 tabular-nums">
-            </div>
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">日本含稅 (¥)</label>
-              <input type="number" inputmode="numeric" id="luxJpPrice" value="${escapeHtml(item?.jpPrice ?? '')}" placeholder="7700"
-                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5 tabular-nums">
-            </div>
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">美國 (US$)</label>
-              <input type="number" inputmode="decimal" step="any" id="luxUsPrice" value="${escapeHtml(item?.usPrice ?? '')}" placeholder="60"
-                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5 tabular-nums">
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">目前狀態</label>
-              <select id="luxStatus" class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5 font-medium">
-                <option value="watching" ${st === 'watching' ? 'selected' : ''}>比價中</option>
-                <option value="bought" ${st === 'bought' ? 'selected' : ''}>已入手</option>
-                <option value="skipped" ${st === 'skipped' ? 'selected' : ''}>放棄略過</option>
-              </select>
-            </div>
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">免稅／優惠備註</label>
-              <input type="text" id="luxDutyFree" value="${escapeHtml(item?.dutyFreeNote || '')}" placeholder="如：機場 95 折"
-                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5">
-            </div>
-          </div>
-
-          ${renderNoteFieldHtml({ id: 'luxNote', label: '備註（質地、色號、放棄原因）', value: item?.note || '', rows: 2 })}
-
-          <button type="submit" class="w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">
-            儲存至專櫃比價庫
-          </button>
-        </form>
-      `);
-    }
-
-    function saveLuxuryItem(e, itemId) {
-      e.preventDefault();
-      const vault = ensureLuxuryVault();
-      const name = (document.getElementById('luxName')?.value || '').trim();
-      if (!name) return;
-
-      const existing = itemId ? vault.find(x => x.id === itemId) : null;
-      const payload = {
-        id: itemId || generateIndependentItemId('lux'),
-        brand: (document.getElementById('luxBrand')?.value || '').trim(),
-        category: (document.getElementById('luxCategory')?.value || '').trim(),
-        name,
-        status: document.getElementById('luxStatus')?.value || 'watching',
-        twPrice: document.getElementById('luxTwPrice')?.value ?? '',
-        jpPrice: document.getElementById('luxJpPrice')?.value ?? '',
-        usPrice: document.getElementById('luxUsPrice')?.value ?? '',
-        dutyFreeNote: (document.getElementById('luxDutyFree')?.value || '').trim(),
-        note: (document.getElementById('luxNote')?.value || '').trim(),
-        boughtJpyPrice: existing?.boughtJpyPrice ?? existing?.actualPrice ?? '',
-        boughtTwdStatement: existing?.boughtTwdStatement ?? '',
-        feeNote: existing?.feeNote ?? '',
-        actualPrice: existing?.actualPrice ?? existing?.boughtJpyPrice ?? '',
-        actualCurr: existing?.actualCurr || 'JPY',
-        purchaseDate: existing?.purchaseDate || '',
-        purchasePlace: existing?.purchasePlace || '',
-        purchaseTrip: existing?.purchaseTrip || ''
-      };
-
-      if (existing) {
-        Object.assign(existing, payload);
-      } else {
-        vault.unshift(payload);
-      }
-
-      saveState();
-      closeModal();
-      renderMainContent(true);
-      showToast(existing ? '已更新專櫃商品' : '已加入專櫃比價庫');
-    }
-
-    function openLuxuryMarkBoughtModal(itemId) {
-      const vault = ensureLuxuryVault();
-      const item = vault.find(x => x.id === itemId);
-      if (!item) return;
-      const activeTrip = appState.activeViewMode === 'trip' ? getActiveTrip() : null;
-      const defaultTripName = item.purchaseTrip || (activeTrip ? activeTrip.name : '');
-      const initJpy = item.boughtJpyPrice ?? item.actualPrice ?? item.jpPrice ?? '';
-      const initTwdStmt = item.boughtTwdStatement ?? '';
-      const initFeeNote = item.feeNote ?? '';
-
-      openModal(`
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">標記已入手：${escapeHtml(item.name)}</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <form onsubmit="confirmLuxuryMarkBought(event, '${escapeAttr(itemId)}')" class="space-y-3 text-xs">
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block font-medium text-[#5E7867] mb-1">入手日幣 (¥)・主記</label>
-              <input type="number" inputmode="numeric" id="luxBoughtJpy" value="${escapeHtml(initJpy)}" placeholder="如 7805"
-                class="w-full h-9 bg-white border border-[#5E7867]/40 rounded-xl px-3 font-bold text-[#3A3734] tabular-nums">
-            </div>
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">台幣帳單金額 (NT$)・選填</label>
-              <input type="number" inputmode="numeric" id="luxBoughtTwdStmt" value="${escapeHtml(initTwdStmt)}" placeholder="帳單出來再補"
-                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium text-[#3A3734] tabular-nums">
-            </div>
-          </div>
-
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">手續費／回饋／匯差備註（選填）</label>
-            <input type="text" id="luxBoughtFeeNote" value="${escapeHtml(initFeeNote)}" placeholder="例如：海外1.5% - 幣倍3% / 免稅95折"
-              class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3">
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">購買地點</label>
-              <input type="text" id="luxBoughtPlace" value="${escapeHtml(item.purchasePlace || '')}" placeholder="如：成田免稅店"
-                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5">
-            </div>
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">來源旅程</label>
-              <input type="text" id="luxBoughtTrip" value="${escapeHtml(defaultTripName)}" placeholder="如：2025.11 東京"
-                class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5">
-            </div>
-          </div>
-
-          <button type="submit" class="w-full muji-btn bg-[#5E7867] text-white py-2.5 font-semibold text-xs">
-            確認標記為已入手
-          </button>
-        </form>
-      `);
-    }
-
-    function confirmLuxuryMarkBought(e, itemId) {
-      e.preventDefault();
-      const item = ensureLuxuryVault().find(x => x.id === itemId);
-      if (!item) return;
-
-      const boughtJpy = (document.getElementById('luxBoughtJpy')?.value ?? '').trim();
-      const boughtTwdStmt = (document.getElementById('luxBoughtTwdStmt')?.value ?? '').trim();
-      const feeNote = (document.getElementById('luxBoughtFeeNote')?.value || '').trim();
-
-      item.status = 'bought';
-      item.boughtJpyPrice = boughtJpy;
-      item.boughtTwdStatement = boughtTwdStmt;
-      item.feeNote = feeNote;
-      item.actualCurr = 'JPY';
-      item.actualPrice = boughtJpy;
-      item.purchasePlace = (document.getElementById('luxBoughtPlace')?.value || '').trim();
-      item.purchaseTrip = (document.getElementById('luxBoughtTrip')?.value || '').trim();
-      item.purchaseDate = item.purchaseDate || getLocalTodayStr();
-
-      saveState();
-      closeModal();
-      renderMainContent(true);
-      showToast(`已將「${item.name}」標記為已入手`);
-    }
-
-    function setLuxuryItemStatus(itemId, status) {
-      const item = ensureLuxuryVault().find(x => x.id === itemId);
-      if (!item) return;
-      item.status = status;
-      saveState();
-      renderMainContent(true);
-      showToast(status === 'skipped' ? `已略過「${item.name}」` : `已改回比價中`);
-    }
-
-    function deleteLuxuryItem(itemId) {
-      const target = ensureLuxuryVault().find(x => x.id === itemId);
-      if (!target) return;
-      openConfirmModal({
-        title: '刪除專櫃紀錄',
-        message: `確定要從專櫃比價庫刪除「${target.name}」嗎？`,
-        onConfirm: () => {
-          appState.luxuryVault = ensureLuxuryVault().filter(x => x.id !== itemId);
-          saveState();
-          renderMainContent(true);
-          showToast('已刪除專櫃紀錄');
-        }
-      });
     }
 
     // =========================================================================
@@ -14672,7 +14600,7 @@
 
     function importGlobalCompaniesToCurrentTrip() {
       const trip = getActiveTrip();
-      if (!trip || isTripLocked(trip)) return;
+      if (!guardTripUnlocked(trip)) return;
       const companies = ensureTripTaxCompanies(trip);
       const vault = ensureGlobalTaxCompanyVault();
       if (vault.length === 0) {
@@ -14726,6 +14654,25 @@
         : defaultOpen;
       postTripTaxCompanyExpanded[groupKey] = !cur;
       renderMainContent(true);
+    }
+
+    function getTaxSettlementKey(companyId = '') {
+      return companyId ? `company_${companyId}` : 'company___unassigned__';
+    }
+
+    function migrateTaxSettlementKey(trip, oldGroupKey, newGroupKey, companyId = '') {
+      const settlements = ensureTripTaxSettlements(trip);
+      const primaryKey = getTaxSettlementKey(companyId);
+      const source = settlements[primaryKey] ?? settlements[oldGroupKey];
+      if (source !== undefined) {
+        settlements[primaryKey] = source;
+        if (newGroupKey && newGroupKey !== oldGroupKey) {
+          settlements[newGroupKey] = source;
+        }
+        if (oldGroupKey && oldGroupKey !== primaryKey && oldGroupKey !== newGroupKey) {
+          delete settlements[oldGroupKey];
+        }
+      }
     }
 
     function getTaxItemGroupKey(trip, item) {
@@ -14790,7 +14737,7 @@
 
     function setGroupReceivedCurrency(groupKey, nextCurr) {
       const trip = getActiveTrip();
-      if (!trip || isTripLocked(trip) || !groupKey) return;
+      if (!trip || !groupKey || !guardTripUnlocked(trip)) return;
       const settlements = ensureTripTaxSettlements(trip);
       const prev = getNormalizedSettlementEntry(trip, settlements, groupKey);
 
@@ -14805,7 +14752,7 @@
 
     function updateGroupActualReceived(groupKey, val, isCreditCard = false) {
       const trip = getActiveTrip();
-      if (!trip || isTripLocked(trip) || !groupKey) return;
+      if (!trip || !groupKey || !guardTripUnlocked(trip)) return;
 
       const trimmed = String(val ?? '').trim();
       let parsedVal = '';
@@ -14848,25 +14795,9 @@
       renderMainContent(true);
     }
 
-    function unlockTaxGroupSettlement(groupKey) {
-      if (!groupKey) return;
-      unlockedTaxSettlementGroups.add(groupKey);
-      postTripTaxCompanyExpanded[groupKey] = true;
-      renderMainContent(true);
-      showToast('已暫時解鎖此筆退稅結算，修改完成後將自動重新鎖定', 'fa-lock-open');
-    }
-
-    function lockTaxGroupSettlement(groupKey) {
-      if (!groupKey) return;
-      unlockedTaxSettlementGroups.delete(groupKey);
-      postTripTaxCompanyExpanded[groupKey] = false;
-      renderMainContent(true);
-      showToast('已核銷並鎖定此筆退稅', 'fa-lock');
-    }
-
     function toggleTaxCompanyCompleted(groupKey) {
       const trip = getActiveTrip();
-      if (!trip || isTripLocked(trip) || !groupKey) return;
+      if (!trip || !groupKey || !guardTripUnlocked(trip)) return;
       const list = ensureTripTaxRefunds(trip);
       const groupItems = list.filter(r => getTaxItemGroupKey(trip, r) === groupKey);
       if (groupItems.length === 0) return;
@@ -14893,6 +14824,41 @@
 
       saveState();
       renderApp();
+    }
+
+    function updateGroupFxRate(groupKey, val) {
+      const trip = getActiveTrip();
+      if (!trip || !groupKey || !guardTripUnlocked(trip)) return;
+      const settlements = ensureTripTaxSettlements(trip);
+      const num = Number(val);
+      if (!(num > 0)) return;
+
+      const prev = getNormalizedSettlementEntry(trip, settlements, groupKey);
+      settlements[groupKey] = {
+        ...prev,
+        received: prev.received ?? '',
+        rate: num
+      };
+
+      saveState();
+      renderMainContent(true);
+    }
+
+
+    function unlockTaxGroupSettlement(groupKey) {
+      if (!groupKey) return;
+      unlockedTaxSettlementGroups.add(groupKey);
+      postTripTaxCompanyExpanded[groupKey] = true;
+      renderMainContent(true);
+      showToast('已暫時解鎖此筆退稅結算，修改完成後將自動重新鎖定', 'fa-lock-open');
+    }
+
+    function lockTaxGroupSettlement(groupKey) {
+      if (!groupKey) return;
+      unlockedTaxSettlementGroups.delete(groupKey);
+      postTripTaxCompanyExpanded[groupKey] = false;
+      renderMainContent(true);
+      showToast('已核銷並鎖定此筆退稅', 'fa-lock');
     }
 
     function deleteTaxRefundItem(refundId) {
@@ -14928,23 +14894,6 @@
       });
     }
 
-    function updateGroupFxRate(groupKey, val) {
-      const trip = getActiveTrip();
-      if (!trip || isTripLocked(trip) || !groupKey) return;
-      const settlements = ensureTripTaxSettlements(trip);
-      const num = Number(val);
-      if (!(num > 0)) return;
-
-      const prev = getNormalizedSettlementEntry(trip, settlements, groupKey);
-      settlements[groupKey] = {
-        ...prev,
-        received: prev.received ?? '',
-        rate: num
-      };
-
-      saveState();
-      renderMainContent(true);
-    }
 
     function openTaxCompanyManagerModal() {
       const trip = getActiveTrip();
@@ -15010,7 +14959,7 @@
 
     function openTaxCompanyFormModal(companyId = '') {
       const trip = getActiveTrip();
-      if (!trip || isTripLocked(trip)) return;
+      if (!guardTripUnlocked(trip)) return;
       const companies = ensureTripTaxCompanies(trip);
       const existing = companyId ? companies.find(c => c.id === companyId) : null;
 
@@ -15073,7 +15022,7 @@
     function saveTaxCompanyFromForm(e, companyId) {
       e.preventDefault();
       const trip = getActiveTrip();
-      if (!trip || isTripLocked(trip)) return;
+      if (!guardTripUnlocked(trip)) return;
       const name = (document.getElementById('tcNameInput')?.value || '').trim();
       if (!name) {
         showToast('請輸入退稅公司名稱');
@@ -15087,15 +15036,20 @@
       const resolvedId = companyId || generateIndependentItemId('tc');
       if (companyId) {
         const target = companies.find(c => c.id === companyId);
-        if (target) Object.assign(target, { name, method, url, note });
+        if (target) {
+          const oldMethodKey = (target.method || '').trim() || '未指定方式';
+          const newMethodKey = method || '未指定方式';
+          const oldKey = `${oldMethodKey}__${companyId}`;
+          const newKey = `${newMethodKey}__${companyId}`;
+
+          if (oldKey !== newKey) {
+            migrateTaxSettlementKey(trip, oldKey, newKey, companyId);
+          }
+          Object.assign(target, { name, method, url, note });
+        }
       } else {
-        companies.push({
-          id: resolvedId,
-          name,
-          method,
-          url,
-          note
-        });
+        // ← 缺了這一段！新增的公司只進了全域常用庫，沒寫進當前旅程
+        companies.push({ id: resolvedId, name, method, url, note });
       }
 
       syncCompanyToGlobalVault({ id: generateIndependentItemId('tcv'), name, method, url, note });
@@ -15107,7 +15061,7 @@
 
     function deleteTaxCompany(companyId) {
       const trip = getActiveTrip();
-      if (!trip || isTripLocked(trip)) return;
+      if (!guardTripUnlocked(trip)) return;
       const target = ensureTripTaxCompanies(trip).find(c => c.id === companyId);
       if (!target) return;
 
@@ -15643,7 +15597,7 @@
 
     function openTaxRefundModal(defaultDate = '', editId = '') {
       const trip = getActiveTrip();
-      if (!trip || isTripLocked(trip)) return;
+      if (!guardTripUnlocked(trip)) return;
       const list = ensureTripTaxRefunds(trip);
       const companies = ensureTripTaxCompanies(trip);
       const existing = editId ? list.find(r => r.id === editId) : null;
@@ -15884,7 +15838,7 @@
 
     function saveTaxRefundFromModal(editId) {
       const trip = getActiveTrip();
-      if (!trip || isTripLocked(trip)) return;
+      if (!guardTripUnlocked(trip)) return;
 
       const date = (document.getElementById('trDateSelect')?.value || '').trim();
       const rawTime = (document.getElementById('trTimeInput')?.value || '').trim();
@@ -16055,7 +16009,7 @@
         return false;
       }
       if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(\?|$)/i.test(url)) {
-        showToast('網址格式不符)');
+        showToast('網址格式不符');
         return false;
       }
       return true;
@@ -16162,7 +16116,6 @@
                 </span>
               </div>
               <input type="url" id="cloudWebhookInput" value="${escapeHtml(webhookUrl)}"
-                placeholder="[https://script.google.com/macros/s/.../exec]"
                 class="w-full h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#5E7867] focus:outline-none rounded-lg px-2.5 text-[11px] font-mono">
             </div>
 
@@ -16393,6 +16346,7 @@
       let added = 0;
       let updated = 0;
       let skipped = 0;
+      let lockedSkipped = 0;
 
       incoming.forEach(rawItem => {
         const normalized = target === 'trips'
@@ -16405,6 +16359,11 @@
         }
 
         if (indexById.has(normalized.id)) {
+          const existingItem = list[indexById.get(normalized.id)];
+          if (target === 'trips' && isTripLocked(existingItem)) {
+            lockedSkipped += 1;
+            return;
+          }
           if (overwrite) {
             list[indexById.get(normalized.id)] = normalized;
             updated += 1;
@@ -16426,7 +16385,8 @@
       closeModal();
       renderApp();
       if (typeof updateBadges === 'function') updateBadges();
-      showToast(`匯入完成：新增 ${added} 筆、更新 ${updated} 筆、略過 ${skipped} 筆`);
+      const lockNote = lockedSkipped > 0 ? `、鎖定略過 ${lockedSkipped} 趟` : '';
+      showToast(`匯入完成：新增 ${added} 筆、更新 ${updated} 筆、略過 ${skipped} 筆${lockNote}`);
     }
 
     // --- 13E. 離線 JSON 檔匯出與匯入 ---
@@ -16462,15 +16422,19 @@
               toastMsg: '已成功還原完整備份資料'
             });
           } else if (parsed && parsed.id && parsed.name && Array.isArray(parsed.days)) {
+            const existingIdx = appState.trips.findIndex(t => t.id === parsed.id);
+            if (existingIdx !== -1 && isTripLocked(appState.trips[existingIdx])) {
+              showToast(`「${appState.trips[existingIdx].name}」目前已鎖定，請先解除鎖定再匯入覆蓋`, 'fa-lock');
+              return;
+            }
             if (typeof normalizeTrip === 'function') normalizeTrip(parsed);
             if (typeof syncAllBookingsToDays === 'function') syncAllBookingsToDays(parsed);
-            const idx = appState.trips.findIndex(t => t.id === parsed.id);
-            if (idx !== -1) appState.trips[idx] = parsed;
+            if (existingIdx !== -1) appState.trips[existingIdx] = parsed;
             else appState.trips.unshift(parsed);
             appState.activeTripId = parsed.id;
             appState.activeViewMode = 'trip';
             selectedDayIndex = resolveInitialSelectedDay(parsed);
-            saveState();
+            if (!saveState()) return;
             closeModal();
             renderApp();
             showToast(`已匯入單趟旅程「${parsed.name}」`);
@@ -16489,8 +16453,8 @@
     // =========================================================================
     // 應用程式初始化與首次渲染啟動
     // =========================================================================
-    let appState = loadState();
-    renderApp();
+    let appState;
+    initApp();
   </script>
 </body>
 </html>
