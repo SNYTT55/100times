@@ -17,7 +17,7 @@
     --muji-subtle: #EFECE6;
     --muji-border: #EAE6DF;
     --muji-text: #3A3734;
-    --muji-muted: #7D766D;
+    --muji-muted: #665F57;
     --muji-accent: #8C7A6B;
     --muji-sage: #5E7867;
   }
@@ -26,6 +26,13 @@
   *::before,
   *::after {
     box-sizing: border-box;
+  }
+
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
   }
 
   body {
@@ -42,11 +49,21 @@
     .app-shell {
       width: 100%;
       height: 100dvh;
+      max-height: 100dvh;
     }
 
-    input,
-    select,
-    textarea {
+    .app-shell [draggable="true"] {
+      -webkit-user-drag: none;
+    }
+
+    .app-shell .fa-grip-vertical,
+    .app-shell .fa-grip-lines {
+      display: none !important;
+    }
+
+    .app-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    .app-shell select,
+    .app-shell textarea {
       font-size: 12px !important;
     }
   }
@@ -111,6 +128,11 @@
     min-width: 0;
   }
 
+  .app-shell .muji-card .text-\[\#7D766D\],
+  #modalBox .text-\[\#7D766D\] {
+    color: var(--muji-muted);
+  }
+
   .whitespace-pre-line {
     white-space: pre-line;
   }
@@ -153,6 +175,8 @@
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x;
   }
 
   .drag-over-card {
@@ -217,6 +241,7 @@
     justify-content: center;
     gap: 0.375rem;
     height: 2.25rem;
+    min-height: 2.25rem;
     padding: 0 0.875rem;
     border-radius: 0.75rem;
     font-size: 0.75rem;
@@ -225,71 +250,31 @@
     cursor: pointer;
   }
 
-  .btn-secondary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.25rem;
-    height: 1.75rem;
-    padding: 0 0.625rem;
-    border-radius: 0.5rem;
-    font-size: 11px;
-    font-weight: 500;
-    line-height: 1;
-    transition: border-color 0.15s ease, background-color 0.15s ease;
-    cursor: pointer;
-  }
-
-  .btn-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    border-radius: 0.5rem;
-    transition: background-color 0.15s ease, color 0.15s ease;
-    cursor: pointer;
-  }
-
-  .btn-icon:hover {
-    background-color: var(--muji-subtle);
-  }
-
-  .ui-btn-l1 {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.25rem;
-    height: 1.75rem;
-    padding: 0 0.625rem;
-    border-radius: 0.5rem;
-    font-size: 11px;
-    font-weight: 500;
-    line-height: 1;
-    white-space: nowrap;
-    flex-shrink: 0;
-    cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
-  }
-
+  .btn-secondary,
+  .ui-btn-l1,
   .ui-btn-l2 {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.25rem;
     height: 1.75rem;
-    padding: 0 0.5rem;
+    min-height: 1.75rem;
+    padding: 0 0.625rem;
     border-radius: 0.5rem;
-    border: 1px solid var(--muji-border);
-    background-color: #FFFFFF;
-    color: var(--muji-text);
     font-size: 11px;
     font-weight: 500;
     line-height: 1;
     white-space: nowrap;
     flex-shrink: 0;
     cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+  }
+
+  .ui-btn-l2 {
+    padding: 0 0.5rem;
+    border: 1px solid var(--muji-border);
+    background-color: #FFFFFF;
+    color: var(--muji-text);
   }
 
   .ui-btn-l2:hover {
@@ -297,6 +282,7 @@
     border-color: var(--muji-accent);
   }
 
+  .btn-icon,
   .ui-icon-btn {
     display: inline-flex;
     align-items: center;
@@ -310,6 +296,20 @@
     transition: background-color 0.15s ease, color 0.15s ease;
   }
 
+  .btn-icon:hover {
+    background-color: var(--muji-subtle);
+  }
+
+  #mainContent {
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #modalBox {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
   #modalOverlay:not(.hidden),
   #taxRefundModal:not(.hidden) {
     animation: modalFadeIn 0.16s ease-out;
@@ -320,7 +320,6 @@
   @keyframes modalFadeIn {
     from { opacity: 0; }
     to { opacity: 1; }
-
   }
 </style>
 </head>
@@ -441,28 +440,30 @@
         name: '3C充電包',
         subItems: [
           '充電頭、萬用轉接頭',
-          '手機充電線、行動電源充電線',
+          '手機充電線、行動電源充電線'
         ]
       },
       {
         name: '保健舒緩包',
         subItems: [
           '日常維他命',
-          '消炎藥、過敏藥',
+          '消炎藥、過敏藥'
         ]
       },
       {
         name: '衣物袋',
         subItems: [
-          '有口袋褲子、廢褲（上限2-3件）',
-          '上衣／短袖',
-          '內搭',
-          '連身衣物',
-          '外套',
+          // 固定班底（不分季節，氣溫建議不會覆蓋或重複）
           '內衣褲',
-          '護髮帽',
+          '連身衣物',
           '睡衣褲、壓力襪',
-          '帽子（帽貼）'
+          '護髮帽',
+          '帽子（帽貼）',
+          // 季節彈性項（若尚未設定氣溫時顯示；有氣溫時會被動態建議取代）
+          '上衣／短袖',
+          '有口袋廢褲（上限2-3件）',
+          '內搭',
+          '外套'
         ]
       },
       {
@@ -514,25 +515,55 @@
       }
     ];
 
-    const COLD_WINTER_PACKING = BASE_WARDROBE_PACKING.map(bag => {
-      if (bag.name === '保健舒緩包') {
-        return { ...bag, subItems: [...bag.subItems, '冬天鼻子過敏噴劑／備藥'] };
-      }
-      if (bag.name === '衣物袋') {
-        return {
-          ...bag,
-          subItems: [
-            '長袖上衣',
-            'Gore-Tex 擋風保暖外套',
-            '擋風保暖長褲（有口袋）',
-            '刷毛內搭／保暖發熱衣',
-            '圍巾／手套／毛帽',
-          ]
-        };
-      }
-      return bag;
-    });
-
+    const PREP_BAG_GROUP_RULES = {
+      隨身包包: [
+        { label: '證件與金流', rank: 10, re: /護照|簽證|外幣|信用卡|交通卡|房卡|支架/ },
+        { label: '通訊與電源', rank: 20, re: /網卡|eSIM|行動電源|充電/ },
+        { label: '隨身用品', rank: 30, re: /眼鏡|墨鏡|衛生紙|雨傘|口罩/ }
+      ],
+      Aesop備品包: [
+        { label: '清潔擦拭', rank: 10, re: /口罩|衛生紙|濕紙巾|酒精紙巾/ },
+        { label: '痠痛舒緩', rank: 20, re: /酸痛貼布|休足時間/ }
+      ],
+      MUJI白扁包: [
+        { label: '清潔與定妝', rank: 10, re: /消毒酒精|定妝噴霧|酒精噴瓶/ },
+        { label: '妝容與鏡子', rank: 20, re: /化妝棉|棉花棒|隱形眼鏡|化妝鏡/ }
+      ],
+      '3C充電包': [
+        { label: '供電與轉接', rank: 10, re: /充電頭|萬用轉接頭/ },
+        { label: '線材', rank: 20, re: /充電線/ }
+      ],
+      保健舒緩包: [
+        { label: '日常與過敏', rank: 10, re: /維他命|過敏|噴劑/ },
+        { label: '腸胃與止痛', rank: 20, re: /腸胃|止痛|消炎/ },
+        { label: '痠痛與舒緩', rank: 30, re: /酸痛|休足|壓力襪|筋膜槍/ }
+      ],
+      衣物袋: [
+        { label: '上衣與內搭', rank: 10, re: /上衣|短袖|長袖|內搭|發熱衣|連身/ },
+        { label: '褲裝與下身', rank: 20, re: /有口袋廢褲|廢褲|褲|裙/ },
+        { label: '外套與保暖', rank: 30, re: /外套|Gore-Tex|擋風|防曬外套|刷毛外套/ },
+        { label: '貼身與配件', rank: 40, re: /睡衣褲|壓力襪|內衣褲|護髮帽|帽子|帽貼|圍巾|手套|毛帽|襪/ }
+      ],
+      臉部與身體保養袋: [
+        { label: '身體與防護', rank: 10, re: /身體乳|防曬|體香|止汗|香水|防蚊/ },
+        { label: '清潔', rank: 20, re: /洗面乳|卸妝/ },
+        { label: '臉部保養', rank: 30, re: /化妝水|精華液|眼霜|乳液|面膜/ }
+      ],
+      網狀濕區保養: [
+        { label: '洗護髮', rank: 10, re: /洗髮|潤髮|護髮|髮油/ },
+        { label: '沐浴與洗劑', rank: 20, re: /洗面乳|卸妝|卸睫毛|沐浴乳|洗碗精|洗衣精/ }
+      ],
+      化妝包: [
+        { label: '底妝', rank: 10, re: /底妝|遮瑕|粉餅|蜜粉/ },
+        { label: '眼眉', rank: 20, re: /眉粉|眼影|刷具|眼線|睫毛/ },
+        { label: '頰彩與唇彩', rank: 30, re: /腮紅|打亮|修容|口紅/ }
+      ],
+      大件獨立袋: [
+        { label: '寢具與裝備', rank: 10, re: /床單|吹風機|筋膜槍/ },
+        { label: '鞋履', rank: 20, re: /鞋/ }
+      ]
+    };
+  
     const CATEGORY_META = {
       spot: { emoji: '📍', label: '行程', cls: 'bg-[#EFECE6] text-[#8C7A6B]', icon: 'fa-location-dot', aliases: ['spot', 'sightseeing', '景點', '觀光', '行程'] },
       food: { emoji: '🍽️', label: '餐飲', cls: 'bg-[#F3ECE4] text-[#8C654B]', icon: 'fa-utensils', aliases: ['food', '美食', '餐廳', '餐飲', '下午茶', '咖啡'] },
@@ -850,6 +881,7 @@
     let overviewCandidateCityFilter = 'all';
     let overviewCandidateCatFilter = 'all';
     let overviewCandidateStarredOnly = false;
+    let candidateRegionFilter = 'all';
     let draggedEventId = null;
     let draggedBoardPayload = null;
     let draggedGroupItemPayload = null;
@@ -904,8 +936,7 @@
         intripSubView: 'daily',
         cloudSettings: { webhookUrl: '', lastSyncedAt: '' },
         packingTemplates: [
-          { id: 'tpl_base_wardrobe', name: '班底基礎裝備（全季通用）', seasonTag: '常駐班底', items: [...BASE_WARDROBE_PACKING] },
-          { id: 'tpl_winter_5deg', name: '5度以下／冬季過敏防寒版', seasonTag: '5度以下・冬', items: [...COLD_WINTER_PACKING] }
+          { id: 'tpl_base_wardrobe', name: '班底基礎裝備（全季通用）', seasonTag: '常駐班底', items: [...BASE_WARDROBE_PACKING] }
         ],
         masterShoppingVault: [],
         luxuryVault: [],
@@ -959,19 +990,47 @@
         hotelPhone: String(trip.vjwInfo.hotelPhone || '')
       };
 
-      trip.prepChecklist = trip.prepChecklist.map((item, idx) => ({
-        id: item.id || generateIndependentItemId('pr'),
-        text: item.text || '',
-        done: Boolean(item.done),
-        expanded: Boolean(item.expanded),
-        subItems: Array.isArray(item.subItems)
-          ? item.subItems.map((s) => ({
-              id: s.id || generateIndependentItemId('sub'),
-              text: typeof s === 'string' ? s : (s.text || ''),
-              done: typeof s === 'string' ? Boolean(item.done) : Boolean(s.done)
-            }))
-          : []
-      }));
+      if (!trip.prepChecklistState || typeof trip.prepChecklistState !== 'object') {
+        trip.prepChecklistState = {};
+      }
+      trip.prepChecklistState = {
+        cash: Boolean(trip.prepChecklistState.cash),
+        esim: Boolean(trip.prepChecklistState.esim),
+        temp: Boolean(trip.prepChecklistState.temp)
+      };
+
+      const inferKey = typeof inferPrepLinkedKey === 'function' ? inferPrepLinkedKey : () => '';
+
+      trip.prepChecklist = trip.prepChecklist.map((item) => {
+        const text = String(item?.text || '').trim();
+        const linkedKey = item?.linkedKey || inferKey(text) || '';
+        return {
+          id: item.id || generateIndependentItemId('pr'),
+          text,
+          ...(linkedKey ? { linkedKey } : {}),
+          ...(item?.customText ? { customText: true } : {}),
+          ...(item?.source ? { source: item.source } : {}),
+          done: Boolean(item.done),
+          expanded: Boolean(item.expanded),
+          subItems: Array.isArray(item.subItems)
+            ? item.subItems.map((s) => {
+                const isObj = s && typeof s === 'object';
+                const subText = String(isObj ? (s.text || '') : (s || '')).trim();
+                const subKey = (isObj ? s.linkedKey : '') || inferKey(subText) || '';
+                const subSource = isObj ? (s.source || '') : '';
+                const hasGroupLabel = isObj && Object.prototype.hasOwnProperty.call(s, 'groupLabel');
+                return {
+                  id: (isObj && s.id) || generateIndependentItemId('sub'),
+                  text: subText,
+                  ...(hasGroupLabel ? { groupLabel: String(s.groupLabel || '').trim() } : {}),
+                  ...(subKey ? { linkedKey: subKey } : {}),
+                  ...(subSource ? { source: subSource } : {}),
+                  done: isObj ? Boolean(s.done) : Boolean(item.done)
+                };
+              })
+            : []
+        };
+      });
 
       if (typeof trip.postTripSummary !== 'string') trip.postTripSummary = '';
       if (!Array.isArray(trip.reservations)) trip.reservations = [];
@@ -1050,7 +1109,6 @@
             if (!Array.isArray(parsed.packingTemplates) || parsed.packingTemplates.length === 0) {
               parsed.packingTemplates = [
                 { id: 'tpl_base_wardrobe', name: '班底基礎裝備（全季通用）', seasonTag: '常駐班底', items: [...BASE_WARDROBE_PACKING] },
-                { id: 'tpl_winter_5deg', name: '5度以下／冬季過敏防寒版', seasonTag: '5度以下・冬', items: [...COLD_WINTER_PACKING] }
               ];
             }
 
@@ -1703,6 +1761,156 @@
       window._toastTimer = toastTimer;
     }
 
+    function getDelegatedActionEl(eventTarget, selector) {
+      if (!eventTarget || typeof eventTarget.closest !== 'function') return null;
+      return eventTarget.closest(selector);
+    }
+
+    function openSanitizedExternalUrl(rawUrl) {
+      const safeUrl = sanitizeUrl(rawUrl);
+      if (!safeUrl) {
+        showToast('連結格式無效，已阻擋開啟');
+        return;
+      }
+      window.open(safeUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    function handleTaxMethodToggleClick(event) {
+      const el = getDelegatedActionEl(event?.target, '[data-tax-method]');
+      if (!el) return;
+      const methodKey = String(el.dataset.taxMethod || '');
+      if (!methodKey) return;
+      const defaultOpen = el.dataset.defaultOpen === 'true';
+      togglePostTripTaxMethodExpand(methodKey, defaultOpen);
+    }
+
+    function handleTaxActionClick(event) {
+      const el = getDelegatedActionEl(event?.target, '[data-tax-action]');
+      if (!el) return;
+      const action = String(el.dataset.taxAction || '');
+      const groupKey = String(el.dataset.taxGroupKey || '');
+      const refundId = String(el.dataset.taxRefundId || '');
+      const isCredit = el.dataset.isCreditCard === 'true';
+
+      if (action === 'toggle-complete' && groupKey) toggleTaxCompanyCompleted(groupKey);
+      else if (action === 'unlock' && groupKey) unlockTaxGroupSettlement(groupKey);
+      else if (action === 'lock' && groupKey) lockTaxGroupSettlement(groupKey);
+      else if (action === 'edit-refund' && refundId) openTaxRefundModal('', refundId);
+      else if (action === 'delete-refund' && refundId) deleteTaxRefundItem(refundId);
+      else if (action === 'settle-received' && groupKey) {
+        const wrap = el.closest('[data-tax-settle-wrap]');
+        const inp = wrap ? wrap.querySelector('input[type="number"]') : null;
+        if (inp) updateGroupActualReceived(groupKey, inp.value, isCredit);
+      }
+    }
+
+    function handleTaxSettlementChange(event) {
+      const el = getDelegatedActionEl(event?.target, '[data-tax-change]');
+      if (!el) return;
+      const changeType = String(el.dataset.taxChange || '');
+      const groupKey = String(el.dataset.taxGroupKey || '');
+      const isCredit = el.dataset.isCreditCard === 'true';
+      if (!groupKey) return;
+
+      if (changeType === 'currency') setGroupReceivedCurrency(groupKey, el.value);
+      else if (changeType === 'received') updateGroupActualReceived(groupKey, el.value, isCredit);
+      else if (changeType === 'fx-rate') updateGroupFxRate(groupKey, el.value);
+    }
+
+    function handleTaxReceivedKeydown(event) {
+      if (event?.key !== 'Enter') return;
+      const el = getDelegatedActionEl(event?.target, '[data-tax-group-key]');
+      if (!el) return;
+      event.preventDefault();
+      updateGroupActualReceived(String(el.dataset.taxGroupKey || ''), el.value, el.dataset.isCreditCard === 'true');
+    }
+
+    function handlePrepSectionToggleClick(event) {
+      const el = getDelegatedActionEl(event?.target, '[data-prep-toggle-key]');
+      if (!el) return;
+      const key = String(el.dataset.prepToggleKey || '');
+      if (!key) return;
+      prepSectionToggleState[key] = !prepSectionToggleState[key];
+      renderMainContent(true);
+    }
+
+    function handleShopJumpClick(event) {
+      const el = getDelegatedActionEl(event?.target, '[data-jump-day-idx]');
+      if (!el) return;
+      const dayIdx = Number(el.dataset.jumpDayIdx);
+      const eventId = String(el.dataset.jumpEventId || '');
+      jumpToTripEventTimeline(Number.isInteger(dayIdx) && dayIdx >= 0 ? dayIdx : 0, eventId);
+    }
+
+    function handleGroupSubActionClick(event) {
+      const el = getDelegatedActionEl(event?.target, '[data-grp-sub-action]');
+      if (!el) return;
+      const action = String(el.dataset.grpSubAction || '');
+      const dayIdx = Number(el.dataset.dayIdx);
+      const eventId = String(el.dataset.eventId || '');
+      const groupName = String(el.dataset.groupName || '');
+      if (!Number.isInteger(dayIdx) || dayIdx < 0) return;
+
+      if (action === 'edit') openGroupSubEventModal(dayIdx, eventId);
+      else if (action === 'ungroup') ungroupSingleEvent(dayIdx, eventId);
+      else if (action === 'reorder-up') reorderEventInGroup(dayIdx, groupName, eventId, -1);
+      else if (action === 'reorder-down') reorderEventInGroup(dayIdx, groupName, eventId, 1);
+      else if (action === 'toggle-shop') toggleEventShopExpand(dayIdx, eventId);
+      else if (action === 'add-shop') openAddNestedShopModal(dayIdx, eventId);
+    }
+
+    function handleNestedShopAction(event) {
+      const el = getDelegatedActionEl(event?.target, '[data-nested-shop-action]');
+      if (!el) return;
+      const action = String(el.dataset.nestedShopAction || '');
+      const dayIdx = Number(el.dataset.dayIdx);
+      const eventId = String(el.dataset.eventId || '');
+      const shopId = String(el.dataset.shopId || '');
+      if (!Number.isInteger(dayIdx) || dayIdx < 0 || !eventId || !shopId) return;
+
+      if (action === 'toggle') toggleNestedShopItem(dayIdx, eventId, shopId);
+      else if (action === 'unassign') unassignNestedShopItem(dayIdx, eventId, shopId);
+      else if (action === 'delete') deleteNestedShopItem(dayIdx, eventId, shopId);
+    }
+
+    // 1. 共用現金估算摘要（渲染與基線都吃同一套）
+    function getTripCashEstimateSummary(trip) {
+      const hasDays = Array.isArray(trip?.days) && trip.days.length > 0;
+      const daysCount = Math.max(1, hasDays ? trip.days.length : 1);
+      const shrineStats = typeof countShrinesInTrip === 'function'
+        ? countShrinesInTrip(trip)
+        : { count: 0, names: [] };
+      const shrineCount = Number(shrineStats?.count) || 0;
+
+      const cashCfg = typeof getTripCashEstimateConfig === 'function'
+        ? getTripCashEstimateConfig(trip)
+        : { dailyBaseJpy: 15000, perShrineJpy: 5000 };
+
+      const dailyBaseJpy = Number(cashCfg?.dailyBaseJpy ?? 15000);
+      const perShrineJpy = Number(cashCfg?.perShrineJpy ?? 5000);
+      const baseJpy = dailyBaseJpy * daysCount;
+      const shrineJpy = shrineCount * perShrineJpy;
+
+      return {
+        daysCount,
+        shrineCount,
+        shrineNames: shrineStats?.names || [],
+        dailyBaseJpy,
+        perShrineJpy,
+        baseJpy,
+        shrineJpy,
+        recommendedJpy: baseJpy + shrineJpy
+      };
+    }
+
+    function formatPrepItemDisplayText(trip, item) {
+      const rawText = String(item?.text || '');
+      if (rawText.trim() === '外幣' && !item?.customText && typeof getTripCashEstimateSummary === 'function') {
+        const { recommendedJpy } = getTripCashEstimateSummary(trip);
+        return `外幣（¥${recommendedJpy.toLocaleString()}）`;
+      }
+      return rawText;
+    }
 
     // =========================================================================
     // BLOCK 4. 通用彈窗引擎、確認對話框與表單元件產生器
@@ -3555,23 +3763,23 @@
           </form>
 
           ${availableCities.length > 0 ? `
-            <div class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
               <button type="button" onclick="overviewCandidateCityFilter='all'; renderMainContent(true);"
-                class="shrink-0 px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
+                class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${
                   overviewCandidateCityFilter === 'all' ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
                 }">全部地區 (${candVault.length})</button>
               ${availableCities.map(city => `
                 <button type="button" data-city="${escapeHtml(city)}" onclick="overviewCandidateCityFilter=this.dataset.city; renderMainContent(true);"
-                  class="shrink-0 px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
+                  class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${
                     overviewCandidateCityFilter === city ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
                   }">${escapeHtml(city)} (${cityCounts.get(city)})</button>
               `).join('')}
             </div>
           ` : ''}
 
-          <div class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             <button type="button" onclick="overviewCandidateStarredOnly=!overviewCandidateStarredOnly; renderMainContent(true);"
-              class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] border cursor-pointer transition-colors ${
+              class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center gap-1 cursor-pointer transition-colors ${
                 overviewCandidateStarredOnly
                   ? 'bg-[#C99A3B] text-white border-[#C99A3B] font-medium'
                   : 'bg-white text-[#8A6720] border-[#E6D4AA] hover:bg-[#FDF8EE]'
@@ -3581,7 +3789,7 @@
             </button>
             ${cats.map(cat => `
               <button type="button" onclick="overviewCandidateCatFilter='${escapeAttr(cat)}'; renderMainContent(true);"
-                class="shrink-0 px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
+                class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${
                   overviewCandidateCatFilter === cat ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
                 }">${cat === 'all' ? '全部分類' : cat}</button>
             `).join('')}
@@ -3984,6 +4192,21 @@
           </form>
         ` : ''}
 
+        ${(locTabs.length > 0 || unlocatedCount > 0) ? `
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <button type="button" onclick="shoppingIdeaLocationFilter='all'; renderMainContent(true);"
+              class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${activeLocFilter === 'all' ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">全部地點 (${brandScopedVault.length})</button>
+            ${locTabs.map(([loc, count]) => `
+              <button type="button" data-loc="${escapeHtml(loc)}" onclick="shoppingIdeaLocationFilter=this.dataset.loc; renderMainContent(true);"
+                class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${activeLocFilter === loc ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">${escapeHtml(loc)} (${count})</button>
+            `).join('')}
+            ${unlocatedCount > 0 && locTabs.length > 0 ? `
+              <button type="button" onclick="shoppingIdeaLocationFilter='unlocated'; renderMainContent(true);"
+                class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${activeLocFilter === 'unlocated' ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">未標記地點 (${unlocatedCount})</button>
+            ` : ''}
+          </div>
+        ` : ''}
+
         <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           <button type="button" onclick="shoppingIdeaBrandFilter='all'; shoppingIdeaLocationFilter='all'; renderMainContent(true);"
             class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${activeBrandFilter === 'all' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">全部品牌 (${vault.length})</button>
@@ -3996,21 +4219,6 @@
               class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${activeBrandFilter === brandKey ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">${escapeHtml(brandKey)} (${count})</button>
           `).join('')}
         </div>
-
-        ${(locTabs.length > 0 || unlocatedCount > 0) ? `
-          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-            <button type="button" onclick="shoppingIdeaLocationFilter='all'; renderMainContent(true);"
-              class="shrink-0 h-6 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${activeLocFilter === 'all' ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">全部地點 (${brandScopedVault.length})</button>
-            ${locTabs.map(([loc, count]) => `
-              <button type="button" data-loc="${escapeHtml(loc)}" onclick="shoppingIdeaLocationFilter=this.dataset.loc; renderMainContent(true);"
-                class="shrink-0 h-6 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${activeLocFilter === loc ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">${escapeHtml(loc)} (${count})</button>
-            `).join('')}
-            ${unlocatedCount > 0 && locTabs.length > 0 ? `
-              <button type="button" onclick="shoppingIdeaLocationFilter='unlocated'; renderMainContent(true);"
-                class="shrink-0 h-6 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${activeLocFilter === 'unlocated' ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">未標記地點 (${unlocatedCount})</button>
-            ` : ''}
-          </div>
-        ` : ''}
 
         <div class="space-y-3">
           ${groups.length === 0 ? `
@@ -4215,7 +4423,15 @@
                     <div class="flex items-center gap-1.5 flex-wrap mt-1 text-[11px] text-[#7D766D]">
                       ${item.location ? `<span class="bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md font-medium">${escapeHtml(item.location)}</span>` : ''}
                       ${item.dueDate ? `<span class="bg-[#FDF4F4] text-[#9C4646] px-2 py-0.5 rounded-md font-medium">死線 ${formatShortDate(item.dueDate)}</span>` : ''}
-                      ${item.eventTitle ? `<span class="bg-[#E9EFEA] text-[#5E7867] px-2 py-0.5 rounded-md font-medium"><i class="fa-solid fa-link mr-1 text-[9px]"></i>已掛載於：${escapeHtml(stripLeadingVisualIcons(item.eventTitle))}</span>` : ''}
+                      ${item.eventTitle ? `
+                        <button type="button"
+                          data-jump-day-idx="${Number.isInteger(item.dayIdx) ? item.dayIdx : 0}"
+                          data-jump-event-id="${escapeAttr(item.eventId || '')}"
+                          onclick="handleShopJumpClick(event)"
+                          class="bg-[#E9EFEA] hover:bg-[#DCE6DF] text-[#5E7867] px-2 py-0.5 rounded-md font-medium cursor-pointer transition-colors">
+                          <i class="fa-solid fa-link mr-1 text-[9px]"></i>已掛載於：${escapeHtml(stripLeadingVisualIcons(item.eventTitle))} →
+                        </button>
+                      ` : ''}
                       ${item.note ? `<span class="whitespace-pre-line">${escapeHtml(item.note)}</span>` : ''}
                     </div>
                   </div>
@@ -4302,10 +4518,6 @@
             </div>
           </div>
 
-          <label class="flex items-center gap-2 bg-[#EFECE6] p-2.5 rounded-xl cursor-pointer">
-            <input type="checkbox" id="newTripApplyBaseline" checked class="w-4 h-4 accent-[#5E7867]">
-            <span class="font-medium text-[#3A3734]">建立個人行前基線清單（前3天網購・前1天切卡・雨具兩雙鞋）</span>
-          </label>
 
           <button type="submit" class="w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">
             建立並進入旅程
@@ -4330,9 +4542,7 @@
       const endDate = document.getElementById('newTripEnd').value;
       if (!name) return;
 
-      const applyBaseline = document.getElementById('newTripApplyBaseline')?.checked;
       const dates = (startDate && endDate) ? generateDateRange(startDate, endDate) : [];
-      const prepChecklist = applyBaseline ? buildPersonalBaselinePrepChecklist(startDate, endDate) : [];
 
       const newTrip = {
         id: generateIndependentItemId('trip'),
@@ -4341,7 +4551,7 @@
         startDate: startDate || '',
         endDate: endDate || '',
         advisorMinTemp: '',
-        prepChecklist,
+        prepChecklist: [],
         postTripSummary: '',
         taxRefunds: [],
         taxCompanies: [],
@@ -8042,13 +8252,21 @@
       event.preventDefault();
       event.stopPropagation();
       if (event.currentTarget) event.currentTarget.classList.remove('drag-over-card');
+
       const trip = getActiveTrip();
       if (!guardTripUnlocked(trip)) return;
 
-      const payload = draggedGroupItemPayload;
+      let payload = draggedGroupItemPayload;
       draggedGroupItemPayload = null;
+
+      if (!payload && event.dataTransfer) {
+        try {
+          payload = JSON.parse(event.dataTransfer.getData('text/plain'));
+        } catch (e) {}
+      }
+
       if (!payload || payload.dayIdx !== dayIdx || payload.groupName !== groupName) return;
-      if (payload.eventId === targetEventId) return;
+      if (!payload.eventId || payload.eventId === targetEventId) return;
 
       moveGroupItemToTarget(dayIdx, groupName, payload.eventId, targetEventId);
     }
@@ -8056,9 +8274,8 @@
     function reorderEventInGroup(dayIdx, groupName, eventId, delta) {
       const trip = getActiveTrip();
       if (!guardTripUnlocked(trip)) return;
-      const day = trip.days?.[dayIdx];
-      if (!day || !Array.isArray(day.events)) return;
 
+      const day = trip.days?.[dayIdx];
       const groupEvents = getGroupScheduleMembers(day, groupName);
       const pos = groupEvents.findIndex(ev => ev.id === eventId);
       const targetPos = pos + delta;
@@ -8069,17 +8286,26 @@
 
     function moveGroupItemToTarget(dayIdx, groupName, sourceId, targetId) {
       const trip = getActiveTrip();
+      if (!guardTripUnlocked(trip)) return false;
+
       const day = trip.days?.[dayIdx];
-      if (!day || !Array.isArray(day.events)) return;
+      const cleanGroup = String(groupName || '').trim();
+      if (!day || !Array.isArray(day.events) || !cleanGroup) return false;
 
-      const fromIdx = day.events.findIndex(ev => ev.id === sourceId);
-      const toIdx = day.events.findIndex(ev => ev.id === targetId);
-      if (fromIdx === -1 || toIdx === -1) return;
+      const fromIdx = day.events.findIndex(
+        ev => ev.id === sourceId && (ev.groupName || '').trim() === cleanGroup
+      );
+      const toIdx = day.events.findIndex(
+        ev => ev.id === targetId && (ev.groupName || '').trim() === cleanGroup
+      );
+      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return false;
 
-      if (isAutoSyncedEvent(day.events[fromIdx]) || isAutoSyncedEvent(day.events[toIdx])) return;
+      if (isAutoSyncedEvent(day.events[fromIdx]) || isAutoSyncedEvent(day.events[toIdx])) {
+        showToast('同步鎖定的項目無法在群組內拖曳排序');
+        return false;
+      }
 
-      const insertIdx = fromIdx < toIdx ? toIdx : toIdx;
-      moveEventItemInDay(day, fromIdx, insertIdx, { toastMsg: '已調整群組內順序' });
+      return moveEventItemInDay(day, fromIdx, toIdx, { toastMsg: '已調整群組內順序' });
     }
 
     function openGroupScheduleModal(fromDayIdx, eventOrName) {
@@ -8182,8 +8408,8 @@
         <div class="relative">
           <span class="w-2.5 h-2.5 rounded-full bg-[#5E7867] ring-4 ring-[#F7F6F2] absolute -left-[21.5px] top-4"></span>
           <div class="rounded-2xl border border-[#5E7867]/40 bg-[#F4F7F5] p-3.5 space-y-2.5">
-            <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#5E7867]/20">
-              <div class="flex items-center gap-1.5 min-w-0 flex-1">
+            <div class="space-y-1.5 pb-2 border-b border-[#5E7867]/20">
+              <div class="flex items-center gap-1.5 min-w-0">
                 ${groupTime ? `
                   <span class="inline-flex items-center h-6 text-[11px] font-semibold text-[#5E7867] bg-white border border-[#5E7867]/30 px-2 rounded-md tabular-nums shrink-0 leading-none">
                     ${escapeHtml(groupTime)}
@@ -8195,15 +8421,15 @@
                 `}
 
                 ${canEditGroup ? `
-                  <button type="button" data-group-name="${escapeHtml(blk.groupName)}"
+                  <button type="button" data-group-name="${escapeAttr(blk.groupName)}"
                     onclick="openRenameGroupModal(${dayIdx}, this.dataset.groupName || '')"
                     title="編輯群組名稱或存入靈感庫"
-                    class="inline-flex items-center gap-1 h-6 text-xs font-semibold text-[#3A3734] hover:text-[#5E7867] hover:underline truncate cursor-pointer transition-colors leading-none min-w-0">
+                    class="inline-flex items-center gap-1 h-6 text-xs font-semibold text-[#3A3734] hover:text-[#5E7867] hover:underline truncate cursor-pointer transition-colors leading-none min-w-0 flex-1 text-left">
                     <i class="fa-solid fa-layer-group text-[#5E7867] text-[11px] leading-none shrink-0" aria-hidden="true"></i>
                     <span class="truncate">${escapeHtml(blk.groupName)}</span>
                   </button>
                 ` : `
-                  <span class="inline-flex items-center gap-1 h-6 text-xs font-semibold text-[#3A3734] truncate leading-none min-w-0">
+                  <span class="inline-flex items-center gap-1 h-6 text-xs font-semibold text-[#3A3734] truncate leading-none min-w-0 flex-1">
                     <i class="fa-solid fa-layer-group text-[#5E7867] text-[11px] leading-none shrink-0" aria-hidden="true"></i>
                     <span class="truncate">${escapeHtml(blk.groupName)}</span>
                     <span class="text-[10px] font-normal text-[#7D766D] shrink-0">(${blk.items.length} 項)</span>
@@ -8212,29 +8438,29 @@
               </div>
 
               ${canEditGroup ? `
-                <button type="button" data-group-name="${escapeHtml(blk.groupName)}"
-                   onclick="openAddEventsToGroupModal(${dayIdx}, this.dataset.groupName || '')"
-                   title="把當天其他行程併入此群組"
-                  class="h-7 px-2 rounded-md bg-white border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0 leading-none">
-                  <i class="fa-solid fa-plus text-[9px] text-[#5E7867] leading-none" aria-hidden="true"></i>
-                 <span class="leading-none">併入</span>
-                </button>
-
-                <button type="button" data-group-name="${escapeHtml(blk.groupName)}"
-                  onclick="openGroupScheduleModal(${dayIdx}, this.dataset.groupName || '')"
-                  title="調整群組日期或群組時段"
-                  class="h-7 px-2 rounded-md bg-white border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0 leading-none">
-                  <i class="fa-regular fa-clock text-[10px] text-[#5E7867] leading-none" aria-hidden="true"></i>
-                  <span class="leading-none">改天／時段</span>
-                </button>
-
-                <button type="button" data-group-name="${escapeHtml(blk.groupName)}"
-                  onclick="dissolveGroupBundle(${dayIdx}, this.dataset.groupName || '')"
-                  title="解散整個群組為獨立行程"
-                   class="h-7 px-2 rounded-md bg-white border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0 leading-none">
-                  <i class="fa-solid fa-object-ungroup text-[10px] text-[#5E7867] leading-none" aria-hidden="true"></i>
-                   <span class="leading-none">解散</span>
-                 </button>
+                <div class="flex items-center justify-end gap-1.5 flex-wrap">
+                  <button type="button" data-group-name="${escapeAttr(blk.groupName)}"
+                    onclick="openAddEventsToGroupModal(${dayIdx}, this.dataset.groupName || '')"
+                    title="把當天其他行程併入此群組"
+                    class="h-7 px-2 rounded-md bg-white border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0 leading-none">
+                    <i class="fa-solid fa-plus text-[9px] text-[#5E7867] leading-none" aria-hidden="true"></i>
+                    <span class="leading-none">併入</span>
+                  </button>
+                  <button type="button" data-group-name="${escapeAttr(blk.groupName)}"
+                    onclick="openGroupScheduleModal(${dayIdx}, this.dataset.groupName || '')"
+                    title="調整群組日期或群組時段"
+                    class="h-7 px-2 rounded-md bg-white border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0 leading-none">
+                    <i class="fa-regular fa-clock text-[10px] text-[#5E7867] leading-none" aria-hidden="true"></i>
+                    <span class="leading-none">改天／時段</span>
+                  </button>
+                  <button type="button" data-group-name="${escapeAttr(blk.groupName)}"
+                    onclick="dissolveGroupBundle(${dayIdx}, this.dataset.groupName || '')"
+                    title="解散整個群組為獨立行程"
+                    class="h-7 px-2 rounded-md bg-white border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0 leading-none">
+                    <i class="fa-solid fa-object-ungroup text-[10px] text-[#5E7867] leading-none" aria-hidden="true"></i>
+                    <span class="leading-none">解散</span>
+                  </button>
+                </div>
               ` : ''}
             </div>
 
@@ -8261,7 +8487,8 @@
                               ${renderEventTitleWithCategoryIcon(ev.title, ev.type, true, ev.note || '')}
                             </div>
                           ` : `
-                            <button type="button" onclick="openGroupSubEventModal(${dayIdx}, '${escapeAttr(ev.id)}')"
+                            <button type="button" data-grp-sub-action="edit" data-day-idx="${dayIdx}" data-event-id="${escapeAttr(ev.id)}"
+                              onclick="handleGroupSubActionClick(event)"
                               class="text-left text-sm font-semibold text-[#3A3734] hover:underline leading-snug cursor-pointer w-full min-w-0">
                               ${renderEventTitleWithCategoryIcon(ev.title, ev.type, true, ev.note || '')}
                             </button>
@@ -8271,35 +8498,35 @@
 
                       <div class="flex items-center gap-0.5 shrink-0">
                         ${!locked && gIdx > 0 ? `
-                          <button type="button" data-group-name="${escapeHtml(blk.groupName)}"
-                            onclick="reorderEventInGroup(${dayIdx}, this.dataset.groupName || '', '${escapeAttr(ev.id)}', -1)"
-                            title="群組內上移"
+                          <button type="button" data-grp-sub-action="reorder-up" data-day-idx="${dayIdx}" data-group-name="${escapeAttr(blk.groupName)}" data-event-id="${escapeAttr(ev.id)}"
+                            onclick="handleGroupSubActionClick(event)" title="群組內上移"
                             class="text-[#7D766D] hover:text-[#3A3734] px-1 py-0.5 text-[11px] cursor-pointer">↑</button>
                         ` : ''}
                         ${!locked && gIdx < blk.items.length - 1 ? `
-                          <button type="button" data-group-name="${escapeHtml(blk.groupName)}"
-                            onclick="reorderEventInGroup(${dayIdx}, this.dataset.groupName || '', '${escapeAttr(ev.id)}', 1)"
-                            title="群組內下移"
+                          <button type="button" data-grp-sub-action="reorder-down" data-day-idx="${dayIdx}" data-group-name="${escapeAttr(blk.groupName)}" data-event-id="${escapeAttr(ev.id)}"
+                            onclick="handleGroupSubActionClick(event)" title="群組內下移"
                             class="text-[#7D766D] hover:text-[#3A3734] px-1 py-0.5 text-[11px] cursor-pointer">↓</button>
                         ` : ''}
                         ${safeWebUrl ? `
-                          <a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer" title="開啟相關網頁"
-                            class="text-[#8C7A6B] hover:text-[#3A3734] p-1 text-xs inline-flex items-center justify-center leading-none">
+                          <button type="button" data-tax-external-url="${escapeAttr(safeWebUrl)}" onclick="handleTaxCompanyExternalLinkClick(event)" title="開啟相關網頁"
+                            class="text-[#8C7A6B] hover:text-[#3A3734] p-1 text-xs inline-flex items-center justify-center leading-none cursor-pointer">
                             <i class="fa-solid fa-globe leading-none" aria-hidden="true"></i>
-                          </a>
+                          </button>
                         ` : ''}
                         ${safeMapUrl ? `
-                          <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖"
-                            class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs inline-flex items-center justify-center leading-none">
+                          <button type="button" data-tax-external-url="${escapeAttr(safeMapUrl)}" onclick="handleTaxCompanyExternalLinkClick(event)" title="開啟地圖"
+                            class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs inline-flex items-center justify-center leading-none cursor-pointer">
                             <i class="fa-solid fa-location-arrow leading-none" aria-hidden="true"></i>
-                          </a>
+                          </button>
                         ` : ''}
                         ${canEditSub ? `
-                          <button type="button" onclick="openGroupSubEventModal(${dayIdx}, '${escapeAttr(ev.id)}')" title="單獨編輯此分項"
+                          <button type="button" data-grp-sub-action="edit" data-day-idx="${dayIdx}" data-event-id="${escapeAttr(ev.id)}"
+                            onclick="handleGroupSubActionClick(event)" title="單獨編輯此分項"
                             class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs inline-flex items-center justify-center leading-none cursor-pointer">
                             <i class="fa-solid fa-pen leading-none" aria-hidden="true"></i>
                           </button>
-                          <button type="button" onclick="ungroupSingleEvent(${dayIdx}, '${escapeAttr(ev.id)}')" title="將此分項移出群組"
+                          <button type="button" data-grp-sub-action="ungroup" data-day-idx="${dayIdx}" data-event-id="${escapeAttr(ev.id)}"
+                            onclick="handleGroupSubActionClick(event)" title="將此分項移出群組"
                             class="text-[10px] text-[#7D766D] hover:text-[#9C4646] px-1 cursor-pointer">
                             移出
                           </button>
@@ -8325,7 +8552,8 @@
 
                     <div class="pt-1.5 border-t border-[#EAE6DF] pl-6">
                       <div class="flex items-center justify-between gap-2">
-                        <button type="button" onclick="toggleEventShopExpand(${dayIdx}, '${escapeAttr(ev.id)}')"
+                        <button type="button" data-grp-sub-action="toggle-shop" data-day-idx="${dayIdx}" data-event-id="${escapeAttr(ev.id)}"
+                          onclick="handleGroupSubActionClick(event)"
                           class="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#3A3734] hover:text-[#8C7A6B] cursor-pointer py-0.5 leading-none">
                           <i class="fa-solid ${isExpanded ? 'fa-chevron-down' : 'fa-chevron-right'} text-[9px] text-[#8C7A6B] leading-none shrink-0" aria-hidden="true"></i>
                           <span class="leading-snug">展開購物清單 (${nestedShop.length})</span>
@@ -8336,7 +8564,8 @@
                           ` : ''}
                         </button>
                         ${!locked ? `
-                          <button type="button" onclick="openAddNestedShopModal(${dayIdx}, '${escapeAttr(ev.id)}')"
+                          <button type="button" data-grp-sub-action="add-shop" data-day-idx="${dayIdx}" data-event-id="${escapeAttr(ev.id)}"
+                            onclick="handleGroupSubActionClick(event)"
                             class="text-[11px] font-medium text-[#5E7867] hover:underline cursor-pointer">
                             <i class="fa-solid fa-cart-plus text-[9px] leading-none" aria-hidden="true"></i>
                           </button>
@@ -8350,7 +8579,9 @@
                           ` : nestedShop.map(item => `
                             <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-[#EAE6DF]">
                               <label class="flex items-center gap-2 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'} text-xs">
-                                <input type="checkbox" ${item.bought ? 'checked' : ''} ${locked ? 'disabled' : `onchange="toggleNestedShopItem(${dayIdx}, '${escapeAttr(ev.id)}', '${escapeAttr(item.id)}')"`}
+                                <input type="checkbox" ${item.bought ? 'checked' : ''}
+                                  data-nested-shop-action="toggle" data-day-idx="${dayIdx}" data-event-id="${escapeAttr(ev.id)}" data-shop-id="${escapeAttr(item.id)}"
+                                  ${locked ? 'disabled' : 'onchange="handleNestedShopAction(event)"'}
                                   class="w-3.5 h-3.5 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
                                 <div class="min-w-0 flex-1 leading-snug">
                                   <span class="${item.bought ? 'line-through text-[#7D766D]' : 'font-medium text-[#3A3734]'}">${escapeHtml(item.name)}</span>
@@ -8359,11 +8590,13 @@
                               </label>
                               ${!locked ? `
                                 <div class="flex items-center gap-1 shrink-0">
-                                  <button type="button" onclick="unassignNestedShopItem(${dayIdx}, '${escapeAttr(ev.id)}', '${escapeAttr(item.id)}')" title="移出此地點"
+                                  <button type="button" data-nested-shop-action="unassign" data-day-idx="${dayIdx}" data-event-id="${escapeAttr(ev.id)}" data-shop-id="${escapeAttr(item.id)}"
+                                    onclick="handleNestedShopAction(event)" title="移出此地點"
                                     class="text-[#7D766D] hover:text-[#8C7A6B] text-[11px] p-0.5 inline-flex items-center justify-center leading-none cursor-pointer">
                                     <i class="fa-solid fa-rotate-left leading-none" aria-hidden="true"></i>
                                   </button>
-                                  <button type="button" onclick="deleteNestedShopItem(${dayIdx}, '${escapeAttr(ev.id)}', '${escapeAttr(item.id)}')" title="刪除"
+                                  <button type="button" data-nested-shop-action="delete" data-day-idx="${dayIdx}" data-event-id="${escapeAttr(ev.id)}" data-shop-id="${escapeAttr(item.id)}"
+                                    onclick="handleNestedShopAction(event)" title="刪除"
                                     class="text-[#7D766D] hover:text-[#9C4646] text-[11px] p-0.5 inline-flex items-center justify-center leading-none cursor-pointer">
                                     <i class="fa-solid fa-xmark leading-none" aria-hidden="true"></i>
                                   </button>
@@ -8380,14 +8613,14 @@
             </div>
 
             <div class="flex items-center justify-end gap-3 pt-0.5 flex-wrap">
-              <button type="button" data-group-name="${escapeHtml(blk.groupName)}"
+              <button type="button" data-group-name="${escapeAttr(blk.groupName)}"
                 onclick="openCopyItemToOtherTripModal('group', ${dayIdx}, this.dataset.groupName || '')"
                 class="text-[11px] text-[#7D766D] hover:text-[#5E7867] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors">
                 <i class="fa-solid fa-clone text-[10px] leading-none" aria-hidden="true"></i>
                 <span class="leading-none">複製到其他旅程</span>
               </button>
               ${canEditGroup ? `
-                <button type="button" data-group-name="${escapeHtml(blk.groupName)}"
+                <button type="button" data-group-name="${escapeAttr(blk.groupName)}"
                   onclick="returnGroupToCandidatePool(${dayIdx}, this.dataset.groupName || '')"
                   class="text-[11px] text-[#7D766D] hover:text-[#5E7867] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors">
                   <i class="fa-solid fa-rotate-left text-[10px] leading-none" aria-hidden="true"></i>
@@ -8657,17 +8890,28 @@
 
     function confirmRenameGroup(e, dayIdx) {
       e.preventDefault();
+      if (typeof lockSubmitButton === 'function' && !lockSubmitButton(e)) return;
+
+      const unlock = () => {
+        if (typeof unlockSubmitButton === 'function') unlockSubmitButton(e);
+      };
+
       const trip = getActiveTrip();
-      if (!guardTripUnlocked(trip)) return;
+      if (!guardTripUnlocked(trip)) {
+        unlock();
+        return;
+      }
 
       const oldName = (document.getElementById('renameGroupOldName')?.value || '').trim();
       const newName = (document.getElementById('renameGroupNewNameInput')?.value || '').trim();
       const acrossTrip = Boolean(document.getElementById('renameGroupAcrossTrip')?.checked);
       const saveToVault = Boolean(document.getElementById('renameGroupSaveToVault')?.checked);
       const markStarred = Boolean(document.getElementById('renameGroupStarred')?.checked);
-      if (!oldName || !newName) return;
+      if (!oldName || !newName) {
+        unlock();
+        return;
+      }
 
-      // 先在改名前蒐集原始群組子項目，避免改名後比對遺漏
       const sourceDay = trip.days?.[dayIdx];
       const sourceDayItems = getGroupScheduleMembers(sourceDay, oldName);
 
@@ -8684,6 +8928,8 @@
       });
 
       let savedVault = false;
+      let vaultAction = 'updated';
+
       if (saveToVault) {
         const itemsForVault = sourceDayItems.length > 0
           ? sourceDayItems
@@ -8717,38 +8963,81 @@
             }))
           };
 
-          const existingIdx = appState.candidateVault.findIndex(c => {
-            const cName = stripLeadingVisualIcons(c?.name || '').trim();
-            return cName === newName || cName === oldName;
-          });
+          const linkedVaultIds = new Set(
+            itemsForVault.map(i => i?.sourceTemplateId).filter(Boolean)
+          );
+          const isSameName = oldName.toLowerCase() === newName.toLowerCase();
+
+          let existingIdx = -1;
+          if (linkedVaultIds.size > 0) {
+            existingIdx = appState.candidateVault.findIndex(
+              c => c && isCandidateGroupBundle(c) && linkedVaultIds.has(c.id)
+            );
+          }
+          if (existingIdx === -1) {
+            existingIdx = appState.candidateVault.findIndex(c => {
+              if (!c || !isCandidateGroupBundle(c)) return false;
+              const cName = stripLeadingVisualIcons(c.name || '').trim().toLowerCase();
+              if (isSameName) return cName === newName.toLowerCase();
+              return cName === oldName.toLowerCase();
+            });
+          }
 
           if (existingIdx !== -1) {
+            const prevVaultItem = appState.candidateVault[existingIdx];
             appState.candidateVault[existingIdx] = {
-              ...appState.candidateVault[existingIdx],
+              ...prevVaultItem,
               ...bundlePayload,
-              starred: markStarred ? true : Boolean(appState.candidateVault[existingIdx]?.starred)
+              starred: markStarred ? true : Boolean(prevVaultItem?.starred)
             };
+            targetDays.forEach(d => {
+              (d.events || []).forEach(ev => {
+                if ((ev.groupName || '').trim() === newName && !ev.sourceTemplateId) {
+                  ev.sourceTemplateId = prevVaultItem.id;
+                }
+              });
+            });
+            vaultAction = 'updated';
           } else {
+            const createdVaultId = generateIndependentItemId('cv_grp');
             appState.candidateVault.unshift({
-              id: generateIndependentItemId('cv_grp'),
+              id: createdVaultId,
               starred: markStarred,
               ...bundlePayload
             });
+            targetDays.forEach(d => {
+              (d.events || []).forEach(ev => {
+                if ((ev.groupName || '').trim() === newName) {
+                  ev.sourceTemplateId = createdVaultId;
+                }
+              });
+            });
+            vaultAction = 'created';
           }
 
           savedVault = true;
         }
       }
 
-      saveState();
+      if (!saveState()) {
+        showToast('儲存失敗，請檢查本機空間');
+        unlock();
+        return;
+      }
+
       closeModal();
+      unlock();
       renderMainContent(true);
       if (savedVault && typeof renderBottomNav === 'function') {
         renderBottomNav();
       }
 
       if (savedVault) {
-        showToast(`已更新群組「${newName}」並存入踩點靈感庫`);
+        showToast(
+          vaultAction === 'created'
+            ? `已更新群組「${newName}」並另存為新靈感母檔`
+            : `已更新群組「${newName}」並同步踩點靈感庫`
+        );
       } else {
         showToast(updatedCount > 0 ? `已將群組重新命名為「${newName}」` : '未找到符合的群組項目');
       }
@@ -9267,9 +9556,144 @@
       return trip.pendingBookings.filter(pb => pb && pb.targetDate === dateStr);
     }
 
+    function sortClothingBagSubItems(subItems = []) {
+      if (typeof sortBagSubItems === 'function') {
+        return sortBagSubItems('衣物袋', subItems);
+      }
+      return Array.isArray(subItems) ? [...subItems] : [];
+    }
+
+    function getPrepBagRules(bagName = '') {
+      const name = String(bagName || '').trim();
+      const matchedKey = Object.keys(PREP_BAG_GROUP_RULES).find(k => name.includes(k));
+      return matchedKey ? PREP_BAG_GROUP_RULES[matchedKey] : null;
+    }
+
+    function getBagSubItemCategory(bagName, text = '') {
+      const rules = getPrepBagRules(bagName);
+      if (!rules) return { rank: 0, label: '' };
+      const t = String(text || '').trim();
+      const hit = rules.find(r => r.re.test(t));
+      return hit ? { rank: hit.rank, label: hit.label } : { rank: 90, label: '其他' };
+    }
+
+    function sortBagSubItems(bagName, subItems = []) {
+      const list = Array.isArray(subItems) ? subItems : [];
+      const rules = getPrepBagRules(bagName);
+      if (!rules) {
+        return [
+          ...list.filter(s => !s?.done),
+          ...list.filter(s => s?.done)
+        ];
+      }
+      return [...list].sort((a, b) => {
+        const doneDiff = (a?.done ? 1 : 0) - (b?.done ? 1 : 0);
+        if (doneDiff !== 0) return doneDiff;
+        const rankA = getBagSubItemCategory(bagName, a?.text).rank;
+        const rankB = getBagSubItemCategory(bagName, b?.text).rank;
+        if (rankA !== rankB) return rankA - rankB;
+        return String(a?.text || '').localeCompare(String(b?.text || ''), 'zh-Hant');
+      });
+    }
+
+
     // =========================================================================
     // BLOCK 10. 行前準備（三）：VJW 資訊卡、實戰法則與打包清單
     // =========================================================================
+    function inferPrepLinkedKey(text = '') {
+      const t = String(text || '');
+      if (/網卡|eSIM|電話網路卡/i.test(t)) return 'esim';
+      if (/外幣|日幣現金|準備日幣/i.test(t)) return 'cash';
+      if (/切信用卡|信用卡切換/i.test(t)) return 'credit_card';
+      return '';
+    }
+
+    function getPreDepartureChecklistState(trip) {
+      const list = Array.isArray(trip?.prepChecklist) ? trip.prepChecklist : [];
+      const saved = (trip?.prepChecklistState && typeof trip.prepChecklistState === 'object')
+        ? trip.prepChecklistState
+        : {};
+      const inferKey = typeof inferPrepLinkedKey === 'function' ? inferPrepLinkedKey : () => '';
+
+      const matchCash = (text = '', key = '') =>
+        key === 'cash' || inferKey(text) === 'cash' || String(text).trim() === '外幣';
+      const matchEsim = (text = '', key = '') =>
+        key === 'esim' || inferKey(text) === 'esim';
+
+      const collectTargets = (matcher) => {
+        const targets = [];
+        list.forEach((p) => {
+          if (matcher(p?.text, p?.linkedKey)) targets.push(p);
+          if (Array.isArray(p?.subItems)) {
+            p.subItems.forEach((s) => {
+              if (matcher(s?.text, s?.linkedKey)) targets.push(s);
+            });
+          }
+        });
+        return targets;
+      };
+
+      const cashTargets = collectTargets(matchCash);
+      const esimTargets = collectTargets(matchEsim);
+
+      const cashDone = cashTargets.length > 0
+        ? cashTargets.every(t => Boolean(t.done))
+        : Boolean(saved.cash);
+
+      const esimDone = esimTargets.length > 0
+        ? esimTargets.every(t => Boolean(t.done))
+        : Boolean(saved.esim);
+
+      const tempSubs = [];
+      let clothingBag = null;
+      list.forEach((p) => {
+        if (/衣物袋/.test(String(p?.text || ''))) clothingBag = p;
+        if (Array.isArray(p?.subItems)) {
+          p.subItems.forEach((s) => {
+            if (typeof isAdvisorSuggestedPrepItem === 'function' && isAdvisorSuggestedPrepItem(s)) {
+              tempSubs.push(s);
+            }
+          });
+        }
+      });
+
+      const tempImported = tempSubs.length > 0;
+      const tempDone = tempImported ? tempSubs.every(s => Boolean(s.done)) : false;
+
+      return {
+        cash: { exists: cashTargets.length > 0, done: cashDone },
+        esim: { exists: esimTargets.length > 0, done: esimDone },
+        temp: { exists: tempImported, done: tempDone, bagId: clothingBag?.id || '' }
+      };
+    }
+
+
+    function syncLinkedPrepStatus(trip, linkedKey, nextDone) {
+      if (!trip || !linkedKey || !Array.isArray(trip.prepChecklist)) return;
+
+      trip.prepChecklist.forEach(item => {
+        const itemKey = item.linkedKey || inferPrepLinkedKey(item.text);
+        if (itemKey === linkedKey) {
+          item.done = nextDone;
+          if (!Array.isArray(item.subItems) || item.subItems.length === 0) {
+            item.expanded = false;
+          }
+        }
+
+        if (Array.isArray(item.subItems) && item.subItems.length > 0) {
+          let touched = false;
+          item.subItems.forEach(sub => {
+            const subKey = sub.linkedKey || inferPrepLinkedKey(sub.text);
+            if (subKey === linkedKey) {
+              sub.done = nextDone;
+              touched = true;
+            }
+          });
+          if (touched) syncPrepParentCompletion(item);
+        }
+      });
+    }
+
     function extractLowestForecastTemp(trip) {
       if (!trip || !Array.isArray(trip.days)) return null;
       let minTemp = null;
@@ -9291,6 +9715,56 @@
         }
       });
       return minTemp;
+    }
+
+    function getSeasonalBagAdjustments(tempVal) {
+      const hasTemp = tempVal !== null && tempVal !== undefined && tempVal !== '' && !isNaN(Number(tempVal));
+      const t = hasTemp ? Number(tempVal) : null;
+
+      if (t !== null && t < 5) {
+        return {
+          tier: 'winter',
+          clothingSubs: [
+            '長袖上衣',
+            'Gore-Tex 擋風保暖外套',
+            '擋風保暖長褲（有口袋）',
+            '刷毛內搭／保暖發熱衣',
+            '圍巾／手套／毛帽'
+          ],
+          healthExtras: ['冬天鼻子過敏噴劑／備藥']
+        };
+      }
+
+      if (t !== null && t < 15) {
+        return {
+          tier: 'cool',
+          clothingSubs: [
+            '長袖／薄長袖上衣',
+            t < 10 ? 'Gore-Tex 擋風外套' : '刷毛內裡外套或上衣',
+            '內搭'
+          ],
+          healthExtras: []
+        };
+      }
+
+      if (t !== null && t >= 25) {
+        return {
+          tier: 'summer',
+          clothingSubs: [
+            '短袖／透氣上衣',
+            '防曬外套',
+            '帽子（帽貼）',
+            '墨鏡'
+          ],
+          healthExtras: []
+        };
+      }
+
+      return {
+        tier: 'base',
+        clothingSubs: null, // 維持母版原本清單
+        healthExtras: []
+      };
     }
 
     function getClothingRuleForTemp(tempVal) {
@@ -9381,6 +9855,7 @@
       if (!trip || !Array.isArray(entries)) return 0;
       if (!Array.isArray(trip.prepChecklist)) trip.prepChecklist = [];
 
+      const inferKey = typeof inferPrepLinkedKey === 'function' ? inferPrepLinkedKey : () => '';
       const existingTexts = new Set(
         trip.prepChecklist.map(p => String(p?.text || '').trim()).filter(Boolean)
       );
@@ -9391,18 +9866,28 @@
         if (!cleanText || existingTexts.has(cleanText)) return;
         existingTexts.add(cleanText);
 
+        const parentKey = entry?.linkedKey || inferKey(cleanText) || '';
         const rawSubs = Array.isArray(entry?.subItems) ? entry.subItems : [];
         const subPrefix = String(entry?.subIdPrefix || 'sub').trim() || 'sub';
         const subItems = rawSubs
           .map(s => {
-            const txt = String(typeof s === 'string' ? s : (s?.text || '')).trim();
-            return txt ? { id: generateIndependentItemId(subPrefix), text: txt, done: false } : null;
+            const isObj = s && typeof s === 'object';
+            const txt = String(isObj ? (s.text || '') : s).trim();
+            if (!txt) return null;
+            const subKey = (isObj ? s.linkedKey : '') || inferKey(txt) || '';
+            return {
+              id: generateIndependentItemId(subPrefix),
+              text: txt,
+              ...(subKey ? { linkedKey: subKey } : {}),
+              done: false
+            };
           })
           .filter(Boolean);
 
         createdList.push({
           id: generateIndependentItemId(String(entry?.idPrefix || 'pr').trim() || 'pr'),
           text: cleanText,
+          ...(parentKey ? { linkedKey: parentKey } : {}),
           done: false,
           expanded: entry?.expanded !== undefined ? Boolean(entry.expanded) : (subItems.length > 0),
           subItems
@@ -9445,77 +9930,381 @@
       renderMainContent(true);
     }
 
+
+    function togglePreDepartureRow(kind, nextChecked) {
+      const trip = getActiveTrip();
+      if (!trip || !guardTripUnlocked(trip)) return;
+      if (!Array.isArray(trip.prepChecklist)) trip.prepChecklist = [];
+      if (!trip.prepChecklistState || typeof trip.prepChecklistState !== 'object') {
+        trip.prepChecklistState = { cash: false, esim: false, temp: false };
+      }
+
+      const state = getPreDepartureChecklistState(trip);
+      const inferKey = typeof inferPrepLinkedKey === 'function' ? inferPrepLinkedKey : () => '';
+
+      if (kind === 'temp') {
+        if (!state.temp.exists) {
+          applyAdvisorClothingToChecklist();
+          return;
+        }
+        if (nextChecked && !state.temp.done) {
+          if (state.temp.bagId) {
+            const bag = trip.prepChecklist.find(p => p.id === state.temp.bagId);
+            if (bag) bag.expanded = true;
+          }
+          renderMainContent(true);
+          showToast('下方氣溫穿搭裝備還沒收完，不能先打勾');
+          return;
+        }
+        if (!nextChecked) {
+          trip.prepChecklist.forEach((p) => {
+            if (!Array.isArray(p.subItems)) return;
+            let touched = false;
+            p.subItems.forEach((s) => {
+              if (typeof isAdvisorSuggestedPrepItem === 'function' && isAdvisorSuggestedPrepItem(s)) {
+                s.done = false;
+                touched = true;
+              }
+            });
+            if (touched && typeof syncPrepParentCompletion === 'function') syncPrepParentCompletion(p);
+          });
+          trip.prepChecklistState.temp = false;
+          saveState();
+          renderMainContent(true);
+        }
+        return;
+      }
+
+      const checked = Boolean(nextChecked);
+      trip.prepChecklistState[kind] = checked;
+
+      if (typeof syncLinkedPrepStatus === 'function') {
+        syncLinkedPrepStatus(trip, kind, checked);
+      }
+      trip.prepChecklist.forEach((p) => {
+        if (!Array.isArray(p.subItems)) return;
+        let touched = false;
+        p.subItems.forEach((s) => {
+          const txt = String(s?.text || '').trim();
+          const sKey = s?.linkedKey || inferKey(txt);
+          const isMatch = kind === 'cash' ? (txt === '外幣' || sKey === 'cash') : (sKey === 'esim');
+          if (isMatch) {
+            s.done = checked;
+            touched = true;
+          }
+        });
+        if (touched && typeof syncPrepParentCompletion === 'function') syncPrepParentCompletion(p);
+      });
+
+      saveState();
+      renderMainContent(true);
+    }
+
+
+    function renderPreDepartureChecklistRows(trip, { recommendedJpy, recommendedGb, tripDaysCount, effectiveTemp, clothingRule }) {
+      const st = getPreDepartureChecklistState(trip);
+      const locked = isTripLocked(trip);
+
+      const cashStatus = !st.cash.exists
+        ? { text: '未匯入', cls: 'text-[#B8B0A4]' }
+        : st.cash.done
+          ? { text: '已完成', cls: 'text-[#5E7867] font-semibold' }
+          : { text: '待打包', cls: 'text-[#7D766D]' };
+
+      const esimStatus = !st.esim.exists
+        ? { text: '未匯入', cls: 'text-[#B8B0A4]' }
+        : st.esim.done
+          ? { text: '已完成', cls: 'text-[#5E7867] font-semibold' }
+          : { text: '待打包', cls: 'text-[#7D766D]' };
+
+      const tempStatus = !st.temp.exists
+        ? { text: '點勾帶入', cls: 'text-[#8C7A6B] font-medium' }
+        : st.temp.done
+          ? { text: '已收完', cls: 'text-[#5E7867] font-semibold' }
+          : { text: '待收完', cls: 'text-[#9C4646] font-medium' };
+
+      const tempSub = effectiveTemp !== ''
+        ? `${effectiveTemp}°C・${(clothingRule.suggestedItems || []).slice(0, 2).join('、') || '依預報'}`
+        : '尚未填寫氣溫';
+
+      return `
+        <div class="rounded-xl border border-[#EAE6DF] bg-[#FAF9F6] divide-y divide-[#EAE6DF] overflow-hidden">
+          <label class="flex items-center justify-between gap-3 px-3 py-2 ${locked ? 'cursor-default' : 'cursor-pointer hover:bg-[#F4F2EC]'} transition-colors">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <input type="checkbox" ${st.cash.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="event.stopPropagation(); togglePreDepartureRow('cash', this.checked)"`}
+                class="w-4 h-4 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
+              <span class="text-xs font-medium text-[#3A3734] shrink-0">日幣現金</span>
+              <span class="text-[11px] text-[#7D766D] truncate tabular-nums">¥${recommendedJpy.toLocaleString()}</span>
+            </div>
+            <span class="text-[11px] shrink-0 ${cashStatus.cls}">${cashStatus.text}</span>
+          </label>
+
+          <label class="flex items-center justify-between gap-3 px-3 py-2 ${locked ? 'cursor-default' : 'cursor-pointer hover:bg-[#F4F2EC]'} transition-colors">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <input type="checkbox" ${st.esim.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="event.stopPropagation(); togglePreDepartureRow('esim', this.checked)"`}
+                class="w-4 h-4 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
+              <span class="text-xs font-medium text-[#3A3734] shrink-0">網卡流量</span>
+              <span class="text-[11px] text-[#7D766D] truncate tabular-nums">${recommendedGb ? `${recommendedGb}GB（${tripDaysCount}天×1.3GB）` : '依天數換算'}</span>
+            </div>
+            <span class="text-[11px] shrink-0 ${esimStatus.cls}">${esimStatus.text}</span>
+          </label>
+
+          <label class="flex items-center justify-between gap-3 px-3 py-2 ${locked ? 'cursor-default' : 'cursor-pointer hover:bg-[#F4F2EC]'} transition-colors">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <input type="checkbox" ${st.temp.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="event.stopPropagation(); togglePreDepartureRow('temp', this.checked)"`}
+                class="w-4 h-4 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
+              <span class="text-xs font-medium text-[#3A3734] shrink-0">氣溫穿搭</span>
+              <span class="text-[11px] text-[#7D766D] truncate">${escapeHtml(tempSub)}</span>
+            </div>
+            <span class="text-[11px] shrink-0 ${tempStatus.cls}">${tempStatus.text}</span>
+          </label>
+        </div>
+      `;
+    }
+    
+    function applyPackingTemplateToTrip(tplId, { replaceSameBag = true } = {}) {
+      const tpl = (appState.packingTemplates || []).find(t => t.id === tplId);
+      const trip = getActiveTrip();
+      if (!tpl || !trip || !guardTripUnlocked(trip)) return;
+
+      if (!Array.isArray(trip.prepChecklist)) trip.prepChecklist = [];
+      if (!trip.prepChecklistState || typeof trip.prepChecklistState !== 'object') {
+        trip.prepChecklistState = { cash: false, esim: false, temp: false };
+      }
+      const inferKey = typeof inferPrepLinkedKey === 'function' ? inferPrepLinkedKey : () => '';
+
+      const builtBags = (tpl.items || []).map(entry => {
+        const isObj = entry && typeof entry === 'object';
+        const bagName = String(isObj ? entry.name : entry || '').trim();
+        if (!bagName) return null;
+
+        const flatFromGroups = (isObj && Array.isArray(entry.groups) && entry.groups.length > 0)
+          ? entry.groups.flatMap(g => {
+              const lbl = String(g?.label || '').trim();
+              return (g?.items || []).map(txt => ({ text: String(txt || '').trim(), groupLabel: lbl }));
+            })
+          : (isObj && Array.isArray(entry.subItems) ? entry.subItems : []).map(s =>
+              typeof s === 'object'
+                ? { text: String(s?.text || '').trim(), groupLabel: String(s?.groupLabel || '').trim() }
+                : { text: String(s || '').trim(), groupLabel: '' }
+            );
+
+        const subItems = flatFromGroups
+          .filter(x => x.text)
+          .map(x => ({
+            id: generateIndependentItemId('sub_tpl'),
+            text: x.text,
+            groupLabel: x.groupLabel,
+            ...(inferKey(x.text) ? { linkedKey: inferKey(x.text) } : {}),
+            done: false
+          }));
+
+        return {
+          id: generateIndependentItemId('pr_tpl'),
+          text: bagName,
+          ...(inferKey(bagName) ? { linkedKey: inferKey(bagName) } : {}),
+          done: false,
+          expanded: subItems.length > 0,
+          subItems
+        };
+      }).filter(Boolean);
+
+      const syncPreStateToChecklist = () => {
+        const preState = trip.prepChecklistState || {};
+        ['cash', 'esim'].forEach((key) => {
+          if (!preState[key]) return;
+          if (typeof syncLinkedPrepStatus === 'function') syncLinkedPrepStatus(trip, key, true);
+          trip.prepChecklist.forEach((p) => {
+            if (!Array.isArray(p.subItems)) return;
+            let touched = false;
+            p.subItems.forEach((s) => {
+              const txt = String(s?.text || '').trim();
+              const sKey = s?.linkedKey || inferKey(txt);
+              const isMatch = key === 'cash' ? (txt === '外幣' || sKey === 'cash') : (sKey === 'esim');
+              if (isMatch) {
+                s.done = true;
+                touched = true;
+              }
+            });
+            if (touched && typeof syncPrepParentCompletion === 'function') syncPrepParentCompletion(p);
+          });
+        });
+      };
+
+      if (replaceSameBag) {
+        const byName = new Map(trip.prepChecklist.map(p => [String(p.text || '').trim(), p]));
+        builtBags.forEach(nextBag => {
+          const old = byName.get(nextBag.text);
+          if (old && Array.isArray(old.subItems) && old.subItems.length > 0) {
+            const oldDoneMap = new Map(
+              old.subItems.map(s => [String(s.text || '').trim(), Boolean(s.done)])
+            );
+            nextBag.subItems.forEach(s => {
+              if (oldDoneMap.get(String(s.text || '').trim())) s.done = true;
+            });
+            nextBag.done = nextBag.subItems.length > 0 && nextBag.subItems.every(s => s.done);
+            const idx = trip.prepChecklist.findIndex(p => p.id === old.id);
+            if (idx !== -1) {
+              nextBag.id = old.id;
+              trip.prepChecklist[idx] = nextBag;
+              return;
+            }
+          }
+          if (!byName.has(nextBag.text)) trip.prepChecklist.push(nextBag);
+        });
+        syncPreStateToChecklist();
+        saveState();
+        renderMainContent(true);
+        showToast(`已套用「${tpl.name}」（已更新同名收納包）`);
+        return;
+      }
+
+      appendPrepItemsDeduplicated(trip, builtBags, { position: 'push', onAddedToast: null, onNoneToast: null });
+      syncPreStateToChecklist();
+      saveState();
+      renderMainContent(true);
+      showToast(`已套用「${tpl.name}」`);
+    }
+
+    function getGenericClothingPatternsForTier(tier) {
+      if (tier === 'winter') {
+        return [
+          /^有口袋褲子、廢褲/,
+          /^有口袋褲子/,
+          /^上衣／短袖/,
+          /^長袖／薄長袖上衣/,
+          /^內搭$/,
+          /^外套$/
+        ];
+      }
+      if (tier === 'cool') {
+        return [
+          /^上衣／短袖/,
+          /^外套$/
+        ];
+      }
+      if (tier === 'summer') {
+        return [
+          /^上衣／短袖/,
+          /^外套$/,
+          /^帽子（帽貼）$/,
+          /^墨鏡$/
+        ];
+      }
+      return [];
+    }
+
+    function isAdvisorSuggestedPrepItem(item) {
+      if (!item || typeof item !== 'object') return false;
+      if (item.source === 'temp_advisor' || item.fromAdvisor === true) return true;
+      const id = String(item.id || '');
+      return id.startsWith('sub_adv') || id.startsWith('pr_adv');
+    }
+
     function applyAdvisorClothingToChecklist() {
       const trip = getActiveTrip();
       if (!guardTripUnlocked(trip)) return;
+      if (!Array.isArray(trip.prepChecklist)) trip.prepChecklist = [];
+
       const detectedMin = extractLowestForecastTemp(trip);
       const effectiveTemp = (trip.advisorMinTemp !== undefined && trip.advisorMinTemp !== '')
         ? trip.advisorMinTemp
         : detectedMin;
       const rule = getClothingRuleForTemp(effectiveTemp);
+      const seasonal = typeof getSeasonalBagAdjustments === 'function'
+        ? getSeasonalBagAdjustments(effectiveTemp)
+        : { tier: 'base', clothingSubs: null, healthExtras: [] };
 
-      const entries = (rule.suggestedItems || []).map(txt => ({
-        text: txt,
+      const itemsToMerge = seasonal.clothingSubs || rule.suggestedItems || [];
+      const clothingBag = trip.prepChecklist.find(p => /衣物袋/.test(String(p.text || '')));
+
+      let addedClothing = 0;
+      let addedHealth = 0;
+
+      if (clothingBag) {
+        if (!Array.isArray(clothingBag.subItems)) clothingBag.subItems = [];
+
+        const dropPatterns = typeof getGenericClothingPatternsForTier === 'function'
+          ? getGenericClothingPatternsForTier(seasonal.tier)
+          : [];
+        if (dropPatterns.length > 0 && itemsToMerge.length > 0) {
+          clothingBag.subItems = clothingBag.subItems.filter(s => {
+            const txt = String(s?.text || '').trim();
+            const isDone = Boolean(s?.done);
+            if (isDone) return true;
+            return !dropPatterns.some(re => re.test(txt));
+          });
+        }
+
+        const existingSet = new Set(clothingBag.subItems.map(s => String(s.text || '').trim()));
+
+        itemsToMerge.forEach(txt => {
+          const clean = String(txt || '').trim();
+          if (!clean || existingSet.has(clean)) return;
+          existingSet.add(clean);
+          const linkedKey = typeof inferPrepLinkedKey === 'function' ? inferPrepLinkedKey(clean) : '';
+          clothingBag.subItems.push({
+            id: generateIndependentItemId('sub_adv'),
+            text: clean,
+            done: false,
+            source: 'temp_advisor',
+            ...(linkedKey ? { linkedKey } : {})
+          });
+          addedClothing++;
+        });
+
+        clothingBag.subItems = typeof sortClothingBagSubItems === 'function'
+          ? sortClothingBagSubItems(clothingBag.subItems)
+          : clothingBag.subItems;
+        clothingBag.expanded = true;
+        clothingBag.done = false;
+      }
+
+      const healthBag = trip.prepChecklist.find(p => /保健舒緩包/.test(String(p.text || '')));
+      if (healthBag && Array.isArray(seasonal.healthExtras) && seasonal.healthExtras.length > 0) {
+        if (!Array.isArray(healthBag.subItems)) healthBag.subItems = [];
+        const existingHealth = new Set(healthBag.subItems.map(s => String(s.text || '').trim()));
+        seasonal.healthExtras.forEach(extra => {
+          const clean = String(extra || '').trim();
+          if (!clean || existingHealth.has(clean)) return;
+          existingHealth.add(clean);
+          healthBag.subItems.push({
+            id: generateIndependentItemId('sub_adv_hl'),
+            text: clean,
+            done: false,
+            source: 'temp_advisor'
+          });
+          addedHealth++;
+        });
+        if (addedHealth > 0) healthBag.done = false;
+      }
+
+      if (clothingBag) {
+        saveState();
+        renderMainContent(true);
+        if (addedClothing > 0 || addedHealth > 0) {
+          const healthMsg = addedHealth > 0 ? `，並補入 ${addedHealth} 項保健提醒` : '';
+          showToast(`已更新「衣物袋」穿搭裝備（新增 ${addedClothing} 項）${healthMsg}`);
+        } else {
+          showToast('「衣物袋」已包含這些裝備');
+        }
+        return;
+      }
+
+      appendPrepItemsDeduplicated(trip, [{
+        text: '衣物袋',
+        source: 'temp_advisor',
         idPrefix: 'pr_adv',
-        expanded: false,
-        subItems: []
-      }));
-
-      appendPrepItemsDeduplicated(trip, entries, {
-        position: 'unshift',
-        onAddedToast: count => `已加入 ${count} 項裝備`,
-        onNoneToast: '清單已包含這些裝備項目'
+        subIdPrefix: 'sub_adv',
+        expanded: true,
+        subItems: (typeof sortClothingBagSubItems === 'function'
+          ? sortClothingBagSubItems(itemsToMerge.map(t => ({ text: t, done: false, source: 'temp_advisor' })))
+          : itemsToMerge.map(t => ({ text: t, done: false, source: 'temp_advisor' })))
+      }], {
+        position: 'push',
+        onAddedToast: () => `已依氣溫建立「衣物袋」（${itemsToMerge.length} 項）`,
+        onNoneToast: '清單已包含衣物袋'
       });
-    }
-
-    function buildPersonalBaselinePrepChecklist(startDate, endDate = '') {
-      const items = [];
-      const dMinus3 = startDate ? addDaysToDateStr(startDate, -3) : '';
-      const dMinus1 = startDate ? addDaysToDateStr(startDate, -1) : '';
-
-      const range = (startDate && endDate) ? generateDateRange(startDate, endDate) : [];
-      const daysCount = range.length;
-      const recommendedGb = daysCount > 0 ? Math.ceil(daysCount * 1.3) : null;
-
-      if (dMinus3) {
-        items.push({
-          id: generateIndependentItemId('pr_base'),
-          text: `【${formatShortDate(dMinus3)} 網購DDL】決定日本網購並下單寄至飯店（收件人寫訂房拼音＋入住日）`,
-          done: false,
-          expanded: false,
-          subItems: []
-        });
-      }
-      if (dMinus1) {
-        items.push({
-          id: generateIndependentItemId('pr_base'),
-          text: `【${formatShortDate(dMinus1)} 切信用卡】將信用卡切換為「旅行／海外回饋方案」`,
-          done: false,
-          expanded: false,
-          subItems: []
-        });
-      }
-
-      const esimLabel = recommendedGb
-        ? `購買網卡 / eSIM（建議總量 ${recommendedGb}GB 方案｜${daysCount} 天 × 1.3GB）`
-        : '購買網卡 / eSIM（按「天數 × 1.3GB」選購總量方案）';
-
-      const fixedBaseline = [
-        '查好各飯店夜間交通與末班車／接駁班次（註記於住宿備註）',
-        esimLabel
-      ];
-
-      fixedBaseline.forEach(text => {
-        items.push({
-          id: generateIndependentItemId('pr_base'),
-          text,
-          done: false,
-          expanded: false,
-          subItems: []
-        });
-      });
-
-      return items;
     }
 
     function isPrepItemExpanded(item) {
@@ -9686,7 +10475,7 @@
           class="muji-card p-3.5 group border-[#8C7A6B]/30">
           <summary class="flex items-center justify-between gap-2 cursor-pointer list-none select-none">
             <div class="flex items-center gap-2 min-w-0">
-              <i class="fa-solid fa-passport text-[#8C7A6B] text-xs shrink-0"></i>
+              <i class="fa-solid fa-passport text-[#8C7A6B] text-xs shrink-0" aria-hidden="true"></i>
               <h2 class="text-sm font-semibold text-[#3A3734] truncate">Visit Japan Web</h2>
               ${isAllReady ? `
                 <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#E9EFEA] text-[#5E7867] shrink-0">
@@ -9700,16 +10489,10 @@
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="event.preventDefault(); event.stopPropagation(); copyVjwFullSummary('${escapeAttr(trip.id)}')"
-                title="複製全部 VJW 登錄欄位摘要"
-                class="h-7 px-2 rounded-lg border border-[#EAE6DF] bg-[#F7F6F2] hover:bg-[#EFECE6] text-[11px] font-medium leading-none text-[#7D766D] hover:text-[#3A3734] inline-flex items-center gap-1 cursor-pointer">
-                <i class="fa-regular fa-copy text-[10px] text-[#8C7A6B]"></i>
-                <span>複製全部</span>
-              </button>
               <a href="https://services.digital.go.jp/zh-cmn-hant/visit-japan-web/" target="_blank" rel="noopener noreferrer"
                 onclick="event.stopPropagation()"
                 class="h-7 bg-[#E9EFEA] text-[#5E7867] hover:bg-[#DCE6DF] px-2.5 rounded-lg text-[11px] font-medium leading-none whitespace-nowrap inline-flex items-center gap-1 transition-colors">
-                <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[9px]" aria-hidden="true"></i>
                 <span>VJW</span>
               </a>
               <span aria-hidden="true"
@@ -9720,6 +10503,15 @@
           </summary>
 
           <div class="pt-3 mt-2.5 border-t border-[#EAE6DF] space-y-2.5 text-xs">
+            <div class="flex items-center justify-end">
+              <button type="button" onclick="copyVjwFullSummary('${escapeAttr(trip.id)}')"
+                title="複製全部 VJW 登錄欄位摘要"
+                class="h-7 px-2.5 rounded-lg border border-[#EAE6DF] bg-[#F7F6F2] hover:bg-[#EFECE6] text-[11px] font-medium leading-none text-[#7D766D] hover:text-[#3A3734] inline-flex items-center gap-1 cursor-pointer">
+                <i class="fa-regular fa-copy text-[10px] text-[#8C7A6B]" aria-hidden="true"></i>
+                <span>複製全部</span>
+              </button>
+            </div>
+
             ${vjw.hasNonAsciiAirline ? `
               <div class="bg-[#FDF8EE] border border-[#E6D4AA] rounded-xl px-2.5 py-1.5 text-[11px] text-[#7D663E]">
                 航空公司名稱需為<strong>英文代碼/名稱</strong>（目前航班資料為「${escapeHtml(vjw.airline)}」，請至航班分頁補充）
@@ -9773,6 +10565,7 @@
       `;
     }
 
+
     function copySingleVjwField(btnEl, label) {
       const val = btnEl?.dataset?.copyVal || '';
       if (!val) return;
@@ -9811,9 +10604,65 @@
       copyText(lines.join('\n'), '已複製完整 VJW 登錄資訊');
     }
 
+    function getTripCashEstimateConfig(trip) {
+      const cfg = (trip && typeof trip.cashEstimateConfig === 'object') ? trip.cashEstimateConfig : {};
+      const dailyJpy = Number(cfg.dailyBaseJpy);
+      const shrineJpy = Number(cfg.perShrineJpy);
+      return {
+        dailyBaseJpy: Number.isFinite(dailyJpy) && dailyJpy >= 0 ? dailyJpy : 15000,
+        perShrineJpy: Number.isFinite(shrineJpy) && shrineJpy >= 0 ? shrineJpy : 5000
+      };
+    }
+
+    function updateTripCashEstimateConfig(field, rawVal) {
+      const trip = getActiveTrip();
+      if (!trip || !guardTripUnlocked(trip)) return;
+      const num = Number(rawVal);
+      if (!Number.isFinite(num) || num < 0) {
+        showToast('請輸入 0 以上的金額');
+        renderMainContent(true);
+        return;
+      }
+      if (!trip.cashEstimateConfig || typeof trip.cashEstimateConfig !== 'object') {
+        trip.cashEstimateConfig = { dailyBaseJpy: 15000, perShrineJpy: 5000 };
+      }
+      trip.cashEstimateConfig[field] = Math.round(num);
+      saveState();
+      renderMainContent(true);
+    }
+
+    function resetTripCashEstimateConfig() {
+      const trip = getActiveTrip();
+      if (!trip || !guardTripUnlocked(trip)) return;
+      trip.cashEstimateConfig = { dailyBaseJpy: 15000, perShrineJpy: 5000 };
+      if (!saveState()) {
+        showToast('儲存失敗，請檢查本機空間');
+        return;
+      }
+      renderMainContent(true);
+      showToast('已重設日幣現金估算基準（¥15,000／天、¥5,000／神社）');
+    }
+
+function getTemplateBagGroupMap(bagName) {
+      const tpls = Array.isArray(appState?.packingTemplates) ? appState.packingTemplates : [];
+      const tpl = tpls.find(t => t?.id === 'tpl_base_wardrobe') || tpls[0];
+      const bag = (tpl?.items || []).find(b => b && b.name === bagName);
+      const map = new Map();
+      if (bag && Array.isArray(bag.groups)) {
+        bag.groups.forEach((g) => {
+          const lbl = String(g?.label || '').trim();
+          (g?.items || []).forEach((txt) => {
+            const key = String(txt || '').trim();
+            if (key && !map.has(key)) map.set(key, lbl);
+          });
+        });
+      }
+      return map;
+    }
+
     function renderPrepPackingSection(trip) {
       const locked = isTripLocked(trip);
-      const rawChecklist = trip.prepChecklist || [];
+      const rawChecklist = Array.isArray(trip?.prepChecklist) ? trip.prepChecklist : [];
 
       const sortedChecklist = [
         ...rawChecklist.filter(item => !item.done),
@@ -9841,110 +10690,273 @@
       const shrineStats = countShrinesInTrip(trip);
       const hasDays = Array.isArray(trip.days) && trip.days.length > 0;
       const tripDaysCount = Math.max(1, hasDays ? trip.days.length : 1);
-      const dailyBaseJpy = 15000;
-      const baseJpy = dailyBaseJpy * tripDaysCount;
-      const shrineJpy = shrineStats.count * 5000;
-      const recommendedJpy = baseJpy + shrineJpy;
       const recommendedGb = hasDays ? Math.ceil(tripDaysCount * 1.3) : null;
+
+      const cashCfg = getTripCashEstimateConfig(trip);
+      const dailyBaseJpy = cashCfg.dailyBaseJpy;
+      const perShrineJpy = cashCfg.perShrineJpy;
+      const baseJpy = dailyBaseJpy * tripDaysCount;
+      const shrineJpy = shrineStats.count * perShrineJpy;
+      const recommendedJpy = baseJpy + shrineJpy;
+      const isCustomCashCfg = dailyBaseJpy !== 15000 || perShrineJpy !== 5000;
+
+      const cashCfgStateKey = `cash_cfg_${trip.id}`;
+      const isCashCfgOpen = Boolean(prepSectionToggleState[cashCfgStateKey]);
+
+      const singleItems = sortedChecklist.filter(item => !Array.isArray(item.subItems) || item.subItems.length === 0);
+      const bagItems = sortedChecklist.filter(item => Array.isArray(item.subItems) && item.subItems.length > 0);
+      const singleDoneCount = singleItems.filter(i => i.done).length;
+      const bagDoneCount = bagItems.filter(i => i.done).length;
+
+      const renderSingleRow = (item) => {
+        const displayText = typeof formatPrepItemDisplayText === 'function'
+          ? formatPrepItemDisplayText(trip, item)
+          : String(item.text || '');
+        const isAdvisor = typeof isAdvisorSuggestedPrepItem === 'function'
+          ? isAdvisorSuggestedPrepItem(item)
+          : false;
+        const textCls = item.done
+          ? 'line-through text-[#7D766D]'
+          : (isAdvisor ? 'text-[#9C4646] font-semibold' : 'text-[#3A3734] font-medium');
+        const labelText = (isAdvisor && !item.done) ? `＊${displayText}` : displayText;
+
+        return `
+          <div class="py-2 flex items-center justify-between gap-2 transition-opacity ${item.done ? 'opacity-65' : ''}">
+            <label class="flex items-center gap-2.5 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'} text-xs">
+              <input type="checkbox" ${item.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="togglePrepItem('${escapeAttr(item.id)}')"`}
+                class="w-4 h-4 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
+              <span class="break-words ${textCls}">${escapeHtml(labelText)}</span>
+            </label>
+            ${!locked ? `
+              <button type="button" onclick="deletePrepItem('${escapeAttr(item.id)}')" title="刪除"
+                class="w-7 h-7 rounded-md text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] text-xs inline-flex items-center justify-center cursor-pointer shrink-0">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+              </button>
+            ` : ''}
+          </div>
+        `;
+      };
+
+      const renderBagRow = (item) => {
+        const subDoneCount = item.subItems.filter(s => s.done).length;
+        const isExpanded = isPrepItemExpanded(item);
+        const bagRules = typeof getPrepBagRules === 'function' ? getPrepBagRules(item.text) : null;
+        const tplGroupMap = getTemplateBagGroupMap(item.text);
+
+        const getSubLabel = (sub) => {
+          if (sub && typeof sub.groupLabel === 'string' && sub.groupLabel.trim()) {
+            return sub.groupLabel.trim();
+          }
+          const txt = String(sub?.text || '').trim();
+          if (tplGroupMap.has(txt)) return tplGroupMap.get(txt);
+          return bagRules ? getBagSubItemCategory(item.text, txt).label : '';
+        };
+
+        const orderedSubs = [...item.subItems].sort((a, b) => {
+          const doneDiff = (a?.done ? 1 : 0) - (b?.done ? 1 : 0);
+          if (doneDiff !== 0) return doneDiff;
+          const lblA = getSubLabel(a);
+          const lblB = getSubLabel(b);
+          if (lblA === lblB) return 0;
+          if (!lblA) return 1;
+          if (!lblB) return -1;
+          return lblA.localeCompare(lblB, 'zh-Hant');
+        });
+
+        const isBagAdvisor = typeof isAdvisorSuggestedPrepItem === 'function'
+          ? isAdvisorSuggestedPrepItem(item)
+          : false;
+        const bagTitleCls = item.done
+          ? 'line-through text-[#7D766D]'
+          : (isBagAdvisor ? 'text-[#9C4646] font-semibold' : 'text-[#3A3734] font-semibold');
+        const bagLabelText = (isBagAdvisor && !item.done) ? `＊${item.text}` : item.text;
+
+        return `
+          <div class="py-2.5 space-y-2 transition-opacity ${item.done ? 'opacity-65' : ''}">
+            <div class="flex items-center justify-between gap-2">
+              <label class="flex items-center gap-2.5 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'} text-xs">
+                <input type="checkbox" ${item.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="togglePrepItem('${escapeAttr(item.id)}')"`}
+                  class="w-4 h-4 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
+                <span class="break-words ${bagTitleCls}">${escapeHtml(bagLabelText)}</span>
+                <span class="text-[10px] text-[#7D766D] shrink-0 tabular-nums">${subDoneCount}/${item.subItems.length}</span>
+              </label>
+
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="togglePrepExpand('${escapeAttr(item.id)}')"
+                  class="h-7 px-2 rounded-md text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] text-[11px] font-medium leading-none cursor-pointer inline-flex items-center gap-1 shrink-0 transition-colors">
+                  <i class="fa-solid ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px] text-[#8C7A6B]" aria-hidden="true"></i>
+                  <span>${isExpanded ? '收合' : '展開'}</span>
+                </button>
+                ${!locked ? `
+                  <button type="button" onclick="deletePrepItem('${escapeAttr(item.id)}')" title="刪除"
+                    class="w-7 h-7 rounded-md text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] text-xs inline-flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            ${isExpanded ? `
+              <div class="ml-6 pl-3 border-l border-[#EAE6DF] divide-y divide-[#F2EFEA]">
+                ${!locked ? `
+                  <div class="pb-1.5">
+                    <button type="button" onclick="openAddPrepSubItemModal('${escapeAttr(item.id)}')"
+                      class="text-[11px] text-[#5E7867] font-medium hover:underline cursor-pointer">
+                      ＋ 新增小項
+                    </button>
+                  </div>
+                ` : ''}
+
+                ${(() => {
+                  let lastLabel = '';
+                  return orderedSubs.map(sub => {
+                    const catLabel = getSubLabel(sub);
+                    const showHeader = Boolean(catLabel && catLabel !== lastLabel);
+                    if (showHeader) lastLabel = catLabel;
+
+                    const isSubAdvisor = typeof isAdvisorSuggestedPrepItem === 'function'
+                      ? isAdvisorSuggestedPrepItem(sub)
+                      : false;
+                    const subTextCls = sub.done
+                      ? 'line-through text-[#7D766D]'
+                      : (isSubAdvisor ? 'text-[#9C4646] font-medium' : 'text-[#3A3734]');
+                    const subLabelText = (isSubAdvisor && !sub.done) ? `＊${sub.text}` : sub.text;
+
+                    return `
+                      ${showHeader ? `
+                        <div class="pt-2 pb-0.5 text-[10px] font-semibold text-[#8C7A6B] tracking-wide">
+                          ${escapeHtml(catLabel)}
+                        </div>
+                      ` : ''}
+                      <div class="flex items-center justify-between gap-2 py-1.5">
+                        <label class="flex items-center gap-2 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'} text-xs">
+                          <input type="checkbox" ${sub.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="togglePrepSubItem('${escapeAttr(item.id)}', '${escapeAttr(sub.id)}')"`}
+                            class="w-3.5 h-3.5 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
+                          <span class="break-words ${subTextCls}">${escapeHtml(subLabelText)}</span>
+                        </label>
+                        ${!locked ? `
+                          <button type="button" onclick="deletePrepSubItem('${escapeAttr(item.id)}', '${escapeAttr(sub.id)}')"
+                            class="text-[#7D766D] hover:text-[#9C4646] text-[10px] p-1 cursor-pointer shrink-0">
+                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                          </button>
+                        ` : ''}
+                      </div>
+                    `;
+                  }).join('');
+                })()}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      };
+
+      const preDepartureRowsHtml = typeof renderPreDepartureChecklistRows === 'function'
+        ? renderPreDepartureChecklistRows(trip, {
+            recommendedJpy,
+            recommendedGb,
+            tripDaysCount,
+            effectiveTemp,
+            clothingRule
+          })
+        : '';
 
       return `
         ${renderVjwAndVisaCard(trip)}
 
-        <section class="muji-card p-3.5 space-y-3 border-[#8C7A6B]/30">
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#EAE6DF]">
-            <div class="flex items-center gap-1.5 min-w-0 flex-1">
-              <i class="fa-solid fa-temperature-half text-[#8C7A6B] text-xs shrink-0"></i>
-              <h2 class="text-sm font-semibold text-[#3A3734] truncate">行前建議</h2>
+        <div class="muji-card p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <i class="fa-solid fa-list-check text-[#8C7A6B] text-xs shrink-0" aria-hidden="true"></i>
+              <h2 class="text-sm font-semibold text-[#3A3734] truncate">出發前清單</h2>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <span class="inline-flex items-center h-7 text-[10px] font-medium px-2 leading-none rounded-md whitespace-nowrap ${clothingRule.badgeCls}">
-                ${escapeHtml(clothingRule.tierLabel)}
-              </span>
-              ${!locked ? `
-                <button type="button" onclick="openBatchForecastModal()"
-                  class="inline-flex items-center justify-center h-7 bg-[#E9EFEA] text-[#5E7867] hover:bg-[#DCE6DF] px-2.5 rounded-lg text-[11px] font-medium leading-none whitespace-nowrap cursor-pointer">
-                  氣溫預報
-                </button>
-              ` : ''}
-            </div>
+
+            <button type="button"
+              onclick="prepSectionToggleState['${escapeAttr(cashCfgStateKey)}'] = !Boolean(prepSectionToggleState['${escapeAttr(cashCfgStateKey)}']); renderMainContent(true);"
+              class="h-7 px-2 rounded-lg border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] text-[11px] font-medium text-[#7D766D] inline-flex items-center gap-1 cursor-pointer shrink-0">
+              <span>${isCashCfgOpen ? '收合設定' : '基準與氣溫'}</span>
+              <i class="fa-solid ${isCashCfgOpen ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px] text-[#8C7A6B]" aria-hidden="true"></i>
+            </button>
           </div>
 
-          <div class="space-y-2 text-xs">
-            <div class="bg-[#F7F6F2] p-3 rounded-xl border border-[#EAE6DF] space-y-2.5">
-              <div class="flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="font-medium text-[#3A3734]">整趟最低溫（°C）</div>
-                  <div class="text-[10px] text-[#7D766D]">
-                    ${detectedMinTemp !== null ? `已自動抓預報最低 ${detectedMinTemp}°C，可手動微調` : '輸入預報最低溫自動套用穿搭分級'}
-                  </div>
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <input type="number" step="1" min="-20" max="40" value="${escapeHtml(effectiveTemp)}"
-                    ${locked ? 'disabled' : 'onchange="updateTripAdvisorTemp(this.value)"'} placeholder="如 4"
-                    class="w-16 h-7 bg-white border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-lg px-2 text-center font-semibold text-[#3A3734] tabular-nums disabled:opacity-60">
-                  <span class="text-[#7D766D]">°C</span>
-                </div>
-              </div>
+          ${preDepartureRowsHtml}
 
-              <div class="pt-2 border-t border-[#EAE6DF] space-y-2">
-                <p class="text-[11px] text-[#3A3734] leading-relaxed">
-                  <span class="font-semibold text-[#8C7A6B]">穿搭對策：</span>${escapeHtml(clothingRule.advice)}
-                </p>
-                ${!locked ? `
-                  <div class="flex items-start justify-between gap-2 pt-1">
-                    <span class="text-[11px] text-[#7D766D] leading-relaxed break-words flex-1 min-w-0">
-                      準備：${escapeHtml((clothingRule.suggestedItems || []).join('、'))}
-                    </span>
-                    <button type="button" onclick="applyAdvisorClothingToChecklist()"
-                      class="inline-flex items-center justify-center h-7 bg-[#8C7A6B] text-white px-2.5 rounded-lg text-[11px] font-medium leading-none cursor-pointer shrink-0">
-                      帶入本趟清單
+          ${isCashCfgOpen ? `
+            <div class="pt-2.5 border-t border-[#EAE6DF] space-y-3 text-xs">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="text-[11px] text-[#7D766D] leading-relaxed tabular-nums min-w-0">
+                    ¥${dailyBaseJpy.toLocaleString()} × ${tripDaysCount} 天（¥${baseJpy.toLocaleString()}）＋ ${shrineStats.count} 間神社（¥${shrineJpy.toLocaleString()}）
+                    ${shrineStats.names.length > 0 ? `<div class="text-[10px] text-[#5E7867] truncate mt-0.5">偵測：${escapeHtml(shrineStats.names.join('、'))}</div>` : ''}
+                  </div>
+                  ${!locked && isCustomCashCfg ? `
+                    <button type="button" onclick="resetTripCashEstimateConfig()"
+                      class="text-[11px] text-[#5E7867] hover:underline font-medium cursor-pointer shrink-0">
+                      重設預設
                     </button>
+                  ` : ''}
+                </div>
+
+                ${!locked ? `
+                  <div class="grid grid-cols-2 gap-2 text-[11px]">
+                    <label class="space-y-1">
+                      <span class="block text-[#7D766D]">每日基準（¥）</span>
+                      <input type="number" step="500" min="0" value="${escapeAttr(String(dailyBaseJpy))}"
+                        onchange="updateTripCashEstimateConfig('dailyBaseJpy', this.value)"
+                        class="w-full h-8 bg-[#FAF9F6] border border-[#EAE6DF] focus:border-[#5E7867] focus:outline-none rounded-lg px-2.5 font-medium text-[#3A3734] tabular-nums">
+                    </label>
+                    <label class="space-y-1">
+                      <span class="block text-[#7D766D]">每間神社（¥）</span>
+                      <input type="number" step="500" min="0" value="${escapeAttr(String(perShrineJpy))}"
+                        onchange="updateTripCashEstimateConfig('perShrineJpy', this.value)"
+                        class="w-full h-8 bg-[#FAF9F6] border border-[#EAE6DF] focus:border-[#5E7867] focus:outline-none rounded-lg px-2.5 font-medium text-[#3A3734] tabular-nums">
+                    </label>
                   </div>
                 ` : ''}
               </div>
-            </div>
 
-            <div class="bg-[#F4F7F5] border border-[#5E7867]/25 rounded-xl p-2.5 space-y-1">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold text-[#5E7867]">
-                  <i class="fa-solid fa-coins mr-1 text-[10px]"></i>日幣現金基準估算
-                </span>
-                <span class="text-xs font-bold text-[#3A3734] tabular-nums">建議 ¥${recommendedJpy.toLocaleString()}</span>
-              </div>
-              <div class="text-[11px] text-[#7D766D] leading-relaxed">
-                ¥15,000 × ${tripDaysCount} 天（¥${baseJpy.toLocaleString()}）＋偵測 <strong class="text-[#3A3734]">${shrineStats.count} 間神社</strong>（× ¥5,000 = ¥${shrineJpy.toLocaleString()}）
-                ${recommendedGb ? `｜網卡約 <strong class="text-[#3A3734]">${recommendedGb}GB</strong>（${tripDaysCount}天×1.3G）` : ''}
-              </div>
-              ${shrineStats.names.length > 0 ? `
-                <div class="text-[10px] text-[#5E7867] truncate">
-                  偵測景點：${escapeHtml(shrineStats.names.join('、'))}
+              <div class="pt-2.5 border-t border-[#EAE6DF] space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-medium text-[#3A3734]">穿搭與氣溫</div>
+                    <div class="text-[10px] text-[#7D766D]">
+                      ${detectedMinTemp !== null ? `已自動抓預報最低 ${detectedMinTemp}°C` : '輸入最低溫或開啟整趟氣溫預報'}
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <input type="number" step="1" min="-20" max="40" value="${escapeAttr(String(effectiveTemp ?? ''))}"
+                      ${locked ? 'disabled' : 'onchange="updateTripAdvisorTemp(this.value)"'} placeholder="°C"
+                      class="w-16 h-8 bg-[#FAF9F6] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-lg px-2 text-center font-medium text-[#3A3734] tabular-nums disabled:opacity-60">
+                    ${!locked ? `
+                      <button type="button" onclick="openBatchForecastModal()"
+                        class="h-8 px-2.5 rounded-lg border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] text-[#5E7867] text-[11px] font-medium cursor-pointer">
+                        預報
+                      </button>
+                      <button type="button" onclick="applyAdvisorClothingToChecklist()"
+                        class="h-8 px-2.5 rounded-lg bg-[#8C7A6B] text-white text-[11px] font-medium cursor-pointer">
+                        帶入
+                      </button>
+                    ` : ''}
+                  </div>
                 </div>
-              ` : `
-                <div class="text-[10px] text-[#7D766D]">
-                  若行程加入「神社」，將自動每間累加 ¥5,000 御守朱印現金
-                </div>
-              `}
+
+                <p class="text-[11px] text-[#7D766D] leading-relaxed">
+                  ${escapeHtml(clothingRule.advice)}
+                </p>
+              </div>
             </div>
-          </div>
-        </section>
+          ` : ''}
+        </div>
 
         <details id="prepSection_${escapeAttr(checklistStateKey)}" ${isChecklistOpen ? 'open' : ''}
           ontoggle="prepSectionToggleState['${escapeAttr(checklistStateKey)}'] = this.open"
           class="muji-card p-3.5 group">
-          <summary class="cursor-pointer list-none select-none space-y-2">
+          <summary class="cursor-pointer list-none select-none space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
-                <h2 class="text-sm font-semibold text-[#3A3734] truncate">本趟行前清單</h2>
+                <h2 class="text-sm font-semibold text-[#3A3734] truncate">Packing</h2>
                 ${totalCount > 0 ? `
-                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full tabular-nums shrink-0 ${
-                    isChecklistAllDone ? 'bg-[#E9EFEA] text-[#5E7867]' : 'bg-[#EFECE6] text-[#8C7A6B]'
-                  }">
+                  <span class="text-[10px] font-medium text-[#7D766D] tabular-nums shrink-0">
                     ${doneCount} / ${totalCount}
-                  </span>
-                ` : ''}
-                ${isChecklistAllDone ? `
-                  <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#E9EFEA] text-[#5E7867] shrink-0">
-                    已完成
                   </span>
                 ` : ''}
               </div>
@@ -9952,16 +10964,15 @@
               <div class="flex items-center gap-1.5 shrink-0">
                 ${pouchItems.length > 0 ? `
                   <button type="button" onclick="event.preventDefault(); event.stopPropagation(); toggleAllPrepPouches(${!anyPouchExpanded})"
-                    title="展開或收合所有收納包內小項"
-                    class="h-7 px-2 rounded-lg border border-[#EAE6DF] bg-[#F7F6F2] hover:bg-[#EFECE6] text-[11px] font-medium leading-none text-[#7D766D] hover:text-[#3A3734] inline-flex items-center justify-center cursor-pointer">
+                    class="h-7 px-2 rounded-lg border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] text-[11px] font-medium leading-none text-[#7D766D] hover:text-[#3A3734] inline-flex items-center justify-center cursor-pointer">
                     ${anyPouchExpanded ? '包內收合' : '包內展開'}
                   </button>
                 ` : ''}
                 ${!locked ? `
                   <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openApplyTemplateDrawerModal()"
                     class="muji-btn h-7 bg-[#5E7867] text-white px-2.5 text-[11px] font-medium leading-none inline-flex items-center gap-1">
-                    <i class="fa-solid fa-suitcase-rolling text-[10px]"></i>
-                    <span>套用模板</span>
+                    <i class="fa-solid fa-suitcase-rolling text-[10px]" aria-hidden="true"></i>
+                    <span>管理模板</span>
                   </button>
                 ` : ''}
                 <span aria-hidden="true"
@@ -9972,7 +10983,7 @@
             </div>
 
             ${totalCount > 0 ? `
-              <div class="w-full h-1.5 bg-[#EFECE6] rounded-full overflow-hidden">
+              <div class="w-full h-1 bg-[#EFECE6] rounded-full overflow-hidden">
                 <div class="h-full bg-[#5E7867] transition-all duration-300 rounded-full" style="width: ${progressPct}%"></div>
               </div>
             ` : ''}
@@ -9981,113 +10992,57 @@
           <div class="pt-3 mt-2.5 border-t border-[#EAE6DF] space-y-3">
             ${!locked ? `
               <form onsubmit="addPrepItem(event)" class="flex items-center gap-1.5 text-xs">
-                <input type="text" id="newPrepText" required placeholder="新增單品或收納包大項..."
-                  class="flex-1 min-w-0 h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-3">
-                <label class="h-9 px-2.5 rounded-xl border border-[#EAE6DF] bg-[#F7F6F2] hover:bg-[#EFECE6] inline-flex items-center gap-1 text-[11px] text-[#7D766D] cursor-pointer shrink-0 select-none" title="勾選後可展開加入內部小項">
-                  <input type="checkbox" id="newPrepIsPouch" class="w-3.5 h-3.5 accent-[#5E7867] rounded">
-                  <span>收納包</span>
-                </label>
-                <button type="submit" class="muji-btn h-9 bg-[#8C7A6B] text-white px-3 text-xs font-medium shrink-0">
+                <input type="text" id="newPrepText" required placeholder="新增行前代辦"
+                  class="flex-1 min-w-0 h-8 bg-[#FAF9F6] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-lg px-3">
+                <button type="submit" class="muji-btn h-8 bg-[#8C7A6B] text-white px-3 text-xs font-medium shrink-0">
                   加入
                 </button>
               </form>
             ` : ''}
 
-            <div class="space-y-2">
-              ${sortedChecklist.length === 0 ? `
-                <div class="bg-[#F7F6F2] border border-dashed border-[#EAE6DF] rounded-xl p-4 text-center text-xs text-[#7D766D] space-y-2">
-                  <p>尚無行前清單項目</p>
-                  ${!locked ? `
-                    <button type="button" onclick="openApplyTemplateDrawerModal()"
-                      class="inline-flex items-center gap-1 bg-white border border-[#EAE6DF] hover:border-[#5E7867] text-[#5E7867] px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
-                      <i class="fa-solid fa-suitcase-rolling text-[11px]"></i>
-                      <span>從季節打包模板一鍵匯入</span>
-                    </button>
-                  ` : ''}
-                </div>
-              ` : sortedChecklist.map(item => {
-                const hasSub = Array.isArray(item.subItems) && item.subItems.length > 0;
-                const subDoneCount = hasSub ? item.subItems.filter(s => s.done).length : 0;
-                const isExpanded = isPrepItemExpanded(item);
-
-                const sortedSubs = hasSub
-                  ? [...item.subItems.filter(s => !s.done), ...item.subItems.filter(s => s.done)]
-                  : [];
-
-                return `
-                  <div class="rounded-xl border transition-colors ${
-                    item.done ? 'bg-[#F7F6F2]/75 border-[#EAE6DF]/80 opacity-80' : 'bg-[#F7F6F2] border-[#EAE6DF]'
-                  } p-2.5 space-y-2">
-                    <div class="flex items-start sm:items-center justify-between gap-2">
-                      <label class="flex items-start sm:items-center gap-2.5 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'} text-xs">
-                        <input type="checkbox" ${item.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="togglePrepItem('${escapeAttr(item.id)}')"`}
-                          class="w-4 h-4 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
-                        <span class="break-words ${item.done ? 'line-through text-[#7D766D]' : 'text-[#3A3734] font-semibold'}">
-                          ${escapeHtml(item.text)}
-                        </span>
-                        ${hasSub ? `
-                          <span class="text-[10px] px-1.5 py-0.5 rounded-md font-medium shrink-0 tabular-nums ${
-                            item.done ? 'bg-[#E9EFEA] text-[#5E7867]' : 'bg-white border border-[#EAE6DF] text-[#8C7A6B]'
-                          }">
-                            包內 ${subDoneCount}/${item.subItems.length}
-                          </span>
-                        ` : ''}
-                      </label>
-
-                      <div class="flex items-center gap-1 shrink-0">
-                        <button type="button" onclick="togglePrepExpand('${escapeAttr(item.id)}')"
-                          class="h-7 px-2 rounded-md border border-[#EAE6DF] bg-white text-[#7D766D] hover:text-[#3A3734] text-[11px] font-medium leading-none cursor-pointer inline-flex items-center gap-1 shrink-0 transition-colors">
-                          <i class="fa-solid ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px] text-[#8C7A6B]" aria-hidden="true"></i>
-                          <span>${isExpanded ? '收合' : '展開'}</span>
-                        </button>
-                        ${!locked ? `
-                          <button type="button" onclick="deletePrepItem('${escapeAttr(item.id)}')" title="刪除"
-                            class="w-7 h-7 rounded-md text-[#7D766D] hover:text-[#9C4646] hover:bg-white text-xs inline-flex items-center justify-center cursor-pointer">
-                            <i class="fa-solid fa-xmark"></i>
-                          </button>
-                        ` : ''}
-                      </div>
+            ${sortedChecklist.length === 0 ? `
+              <div class="border-t border-dashed border-[#EAE6DF] py-5 text-center text-xs text-[#7D766D] space-y-2">
+                <p>尚無行前清單項目</p>
+                ${!locked ? `
+                  <button type="button" onclick="applyPackingTemplateToTrip('tpl_base_wardrobe')"
+                    class="inline-flex items-center gap-1 border border-[#EAE6DF] bg-[#FAF9F6] hover:border-[#5E7867] text-[#5E7867] px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
+                    <i class="fa-solid fa-suitcase-rolling text-[11px]" aria-hidden="true"></i>
+                    <span>從行前模板一鍵匯入</span>
+                  </button>
+                ` : ''}
+              </div>
+            ` : `
+              <div class="space-y-3">
+                ${singleItems.length > 0 ? `
+                  <div>
+                    <div class="flex items-center justify-between pb-1.5 border-b border-[#EAE6DF]">
+                      <span class="text-[11px] font-semibold text-[#8C7A6B]">Check List</span>
+                      <span class="text-[10px] text-[#7D766D] tabular-nums">${singleDoneCount}/${singleItems.length}</span>
                     </div>
-
-                    ${isExpanded ? `
-                      <div class="ml-4 pl-2.5 border-l-2 border-[#EAE6DF] space-y-1.5 pt-0.5">
-                        ${!locked ? `
-                          <div class="flex items-center justify-between text-[10px] text-[#7D766D]">
-                            <button type="button" onclick="openAddPrepSubItemModal('${escapeAttr(item.id)}')"
-                              title="可一次新增一筆或多筆包內小項"
-                              class="text-[#5E7867] font-semibold hover:underline cursor-pointer">
-                              ＋ 新增小項
-                            </button>
-                          </div>
-                        ` : ''}
-
-                        ${sortedSubs.length === 0 ? `
-                          <div class="text-[11px] text-[#7D766D] py-1">此收納包尚未填入固定小項${!locked ? '，點右上方「＋ 新增小項」' : ''}。</div>
-                        ` : sortedSubs.map(sub => `
-                          <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-[#EAE6DF]">
-                            <label class="flex items-center gap-2 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'} text-xs">
-                              <input type="checkbox" ${sub.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="togglePrepSubItem('${escapeAttr(item.id)}', '${escapeAttr(sub.id)}')"`}
-                                class="w-3.5 h-3.5 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
-                              <span class="break-words ${sub.done ? 'line-through text-[#7D766D]' : 'text-[#3A3734]'}">${escapeHtml(sub.text)}</span>
-                            </label>
-                            ${!locked ? `
-                              <button type="button" onclick="deletePrepSubItem('${escapeAttr(item.id)}', '${escapeAttr(sub.id)}')"
-                                class="text-[#7D766D] hover:text-[#9C4646] text-[10px] p-0.5 cursor-pointer shrink-0">
-                                <i class="fa-solid fa-xmark"></i>
-                              </button>
-                            ` : ''}
-                          </div>
-                        `).join('')}
-                      </div>
-                    ` : ''}
+                    <div class="divide-y divide-[#EAE6DF]">
+                      ${singleItems.map(renderSingleRow).join('')}
+                    </div>
                   </div>
-                `;
-              }).join('')}
-            </div>
+                ` : ''}
+
+                ${bagItems.length > 0 ? `
+                  <div class="${singleItems.length > 0 ? 'pt-1' : ''}">
+                    <div class="flex items-center justify-between pb-1.5 border-b border-[#EAE6DF]">
+                      <span class="text-[11px] font-semibold text-[#5E7867]">收納包打包</span>
+                      <span class="text-[10px] text-[#7D766D] tabular-nums">${bagDoneCount}/${bagItems.length}</span>
+                    </div>
+                    <div class="divide-y divide-[#EAE6DF]">
+                      ${bagItems.map(renderBagRow).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            `}
           </div>
         </details>
       `;
     }
+
 
     function toggleAllPrepPouches(expandState) {
       const trip = getActiveTrip();
@@ -10109,8 +11064,8 @@
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <div>
-            <h3 class="text-sm font-semibold text-[#3A3734]">季節 Packing List 模板</h3>
-            <p class="text-[11px] text-[#7D766D]">套用時將自動依本趟天數與連住晚數換算建議數量</p>
+            <h3 class="text-sm font-semibold text-[#3A3734]">行前打包模板</h3>
+            <p class="text-[11px] text-[#7D766D]">套用常駐班底後，會依天數、連住晚數與氣溫自動換算</p>
           </div>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer">
             <i class="fa-solid fa-xmark"></i>
@@ -10122,7 +11077,7 @@
             <div class="bg-white border border-[#EAE6DF] rounded-xl p-3 flex items-center justify-between gap-2">
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5">
-                  <span class="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#EFECE6] text-[#8C7A6B]">${escapeHtml(tpl.seasonTag || '模板')}</span>
+                  <span class="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#EFECE6] text-[#8C7A6B]">${escapeHtml(tpl.seasonTag || '常駐班底')}</span>
                   <span class="text-[11px] text-[#7D766D]">${(tpl.items || []).length} 個收納袋</span>
                 </div>
                 <div class="text-xs font-semibold text-[#3A3734] mt-1 truncate">${escapeHtml(tpl.name)}</div>
@@ -10143,7 +11098,7 @@
           <button type="button" onclick="openPackingTemplateModal()"
             class="w-full muji-btn bg-white border border-dashed border-[#C7BFB3] hover:border-[#8C7A6B] text-[#8C7A6B] py-2.5 font-medium text-xs flex items-center justify-center gap-1">
             <i class="fa-solid fa-plus text-[10px]"></i>
-            <span>建立新季節模板</span>
+            <span>新增自訂模板</span>
           </button>
         </div>
       `);
@@ -10151,17 +11106,57 @@
 
     function togglePrepItem(prepId) {
       const trip = getActiveTrip();
-      if (!guardTripUnlocked(trip)) return;
+      if (!trip || !guardTripUnlocked(trip)) return;
+
       const item = (trip.prepChecklist || []).find(p => p.id === prepId);
       if (!item) return;
-      item.done = !item.done;
-      delete item.expanded;
-      if (Array.isArray(item.subItems) && item.subItems.length > 0) {
-        item.subItems.forEach(s => { s.done = item.done; });
+
+      const nextDone = !item.done;
+      const hasSub = Array.isArray(item.subItems) && item.subItems.length > 0;
+
+      item.done = nextDone;
+
+      if (hasSub) {
+        item.subItems.forEach(s => { s.done = nextDone; });
+        item.expanded = !nextDone;
+      } else {
+        item.expanded = false;
       }
+
+      const linkedKey = item.linkedKey || inferPrepLinkedKey(item.text);
+      if (linkedKey) {
+        syncLinkedPrepStatus(trip, linkedKey, nextDone);
+      }
+
+      if (!saveState()) {
+        showToast('儲存失敗，請檢查本機空間');
+        return;
+      }
+      renderMainContent(true);
+    }
+
+    function togglePrepSubItem(prepId, subId) {
+      const trip = getActiveTrip();
+      if (!guardTripUnlocked(trip)) return;
+      const item = (trip.prepChecklist || []).find(p => p.id === prepId);
+      if (!item || !Array.isArray(item.subItems)) return;
+
+      const sub = item.subItems.find(s => s.id === subId);
+      if (!sub) return;
+      const nextDone = !sub.done;
+      sub.done = nextDone;
+
+      const linkedKey = sub.linkedKey || inferPrepLinkedKey(sub.text);
+      if (linkedKey) {
+        syncLinkedPrepStatus(trip, linkedKey, nextDone);
+      }
+
+      syncPrepParentCompletion(item);
+
       saveState();
       renderMainContent(true);
     }
+
 
     function togglePrepExpand(itemId) {
       const trip = getActiveTrip();
@@ -10179,6 +11174,7 @@
       const trip = getActiveTrip();
       if (!guardTripUnlocked(trip)) return;
       const input = document.getElementById('newPrepText');
+      if (!input) return;
       const isPouchEl = document.getElementById('newPrepIsPouch');
       const text = input.value.trim();
       const isPouch = Boolean(isPouchEl && isPouchEl.checked);
@@ -10262,21 +11258,6 @@
       showToast(`已新增 ${parts.length} 個包內小項`);
     }
 
-    function togglePrepSubItem(prepId, subId) {
-      const trip = getActiveTrip();
-      if (!guardTripUnlocked(trip)) return;
-      const item = (trip.prepChecklist || []).find(p => p.id === prepId);
-      if (!item || !Array.isArray(item.subItems)) return;
-
-      const sub = item.subItems.find(s => s.id === subId);
-      if (!sub) return;
-      sub.done = !sub.done;
-
-      syncPrepParentCompletion(item);
-
-      saveState();
-      renderMainContent(true);
-    }
 
     function deletePrepSubItem(prepId, subId) {
       const trip = getActiveTrip();
@@ -10291,64 +11272,7 @@
       renderMainContent(true);
     }
 
-    function applyPackingTemplateToTrip(tplId) {
-      const tpl = (appState.packingTemplates || []).find(t => t.id === tplId);
-      const trip = getActiveTrip();
-      if (!tpl || !trip) return;
-      if (!guardTripUnlocked(trip)) return;
 
-      const daysCount = Math.max(1, Array.isArray(trip.days) && trip.days.length > 0 ? trip.days.length : 1);
-      const hasCalculatedDays = Array.isArray(trip.days) && trip.days.length > 0;
-
-      const comfyPantsCount = hasCalculatedDays ? Math.max(1, Math.ceil(daysCount / 4)) : 1;
-      const lensPairs = daysCount + 2;
-      const vitaminDays = daysCount + 1;
-      const maxStayNights = (trip.hotels || []).reduce((maxN, ht) => {
-        const n = getHotelNightsCount(ht.checkInDate, ht.checkOutDate);
-        return n > maxN ? n : maxN;
-      }, 0);
-      const canWashMidTrip = maxStayNights >= 3;
-      const outfitSets = hasCalculatedDays
-        ? (canWashMidTrip ? Math.min(4, daysCount) : daysCount)
-        : null;
-
-      const formatDynamicSubItemText = (rawText) => {
-        if (!hasCalculatedDays) return rawText;
-        if (/廢褲/.test(rawText)) return `有口袋廢褲（含搭機套裝，建議 ${comfyPantsCount} 件）`;
-        if (/隱形眼鏡/.test(rawText)) return `隱形眼鏡（建議 ${lensPairs} 副｜含 2 副備用）`;
-        if (/日常維他命/.test(rawText)) return `日常維他命（建議 ${vitaminDays} 天份）`;
-        if (/^內衣褲$/.test(rawText) && outfitSets) {
-          return `內衣褲（建議 ${outfitSets} 套${canWashMidTrip ? `｜連住${maxStayNights}晚可洗` : ''}）`;
-        }
-        return rawText;
-      };
-
-      const entries = [];
-      (tpl.items || []).forEach(entry => {
-        const isObj = entry && typeof entry === 'object';
-        const cleanName = String(isObj ? entry.name : entry || '').trim();
-        if (!cleanName) return;
-
-        const rawSubs = isObj && Array.isArray(entry.subItems) ? entry.subItems : [];
-        const subItems = rawSubs
-          .map(s => formatDynamicSubItemText(String(typeof s === 'string' ? s : (s?.text || '')).trim()))
-          .filter(Boolean);
-
-        entries.push({
-          text: cleanName,
-          idPrefix: 'pr_tpl',
-          subIdPrefix: 'sub_tpl',
-          expanded: subItems.length > 0,
-          subItems
-        });
-      });
-
-      appendPrepItemsDeduplicated(trip, entries, {
-        position: 'push',
-        onAddedToast: () => `已套用「${tpl.name}」並依 ${daysCount} 天自動換算數量`,
-        onNoneToast: '本趟清單已包含該模板項目'
-      });
-    }
 
     function formatTemplateItemForTextarea(entry) {
       if (entry && typeof entry === 'object') {
@@ -10359,63 +11283,284 @@
     }
 
     function parseTemplateLineToEntry(line) {
-      const clean = line.trim();
+      const clean = String(line || '').trim();
       if (!clean) return null;
       const sepMatch = clean.match(/^([^：:]+)[：:](.+)$/);
       if (sepMatch) {
         const pouchName = sepMatch[1].trim();
-        const subs = sepMatch[2].split(/[、,，]/).map(s => s.trim()).filter(Boolean);
+        const subs = sepMatch[2]
+          .split(/[、,，]/)
+          .map(s => s.trim())
+          .filter(Boolean);
         if (subs.length > 0) return { name: pouchName, subItems: subs };
       }
       return clean;
     }
 
+    function sortTemplateTextareaByLabel() {
+      const ta = document.getElementById('tplItemsTextarea');
+      if (!ta) return;
+
+      const lines = ta.value.split('\n').map(l => l.trim()).filter(Boolean);
+      const nextLines = lines.map((line) => {
+        const sepMatch = line.match(/^([^：:]+)[：:](.+)$/);
+        if (!sepMatch) return line;
+
+        const bagName = sepMatch[1].trim();
+        const parts = sepMatch[2].split(/[、,，]/).map(s => s.trim()).filter(Boolean);
+
+        // 依行內 `#標籤` 分組，沒標籤的留在原位
+        const buckets = new Map();
+        const loose = [];
+        parts.forEach((p) => {
+          const m = p.match(/^#([^\s]+)\s+(.+)$/);
+          if (m) {
+            const lbl = m[1].trim();
+            if (!buckets.has(lbl)) buckets.set(lbl, []);
+            buckets.get(lbl).push(p);
+          } else {
+            loose.push(p);
+          }
+        });
+
+        const grouped = Array.from(buckets.values()).flat();
+        return `${bagName}：${[...loose, ...grouped].join('、')}`;
+      });
+
+      ta.value = nextLines.join('\n');
+      showToast('已依行內 #標籤 聚攏（未標記維持原位）');
+    }
+
+    function loadBasePackingIntoTextarea() {
+      const ta = document.getElementById('tplItemsTextarea');
+      if (!ta || typeof BASE_WARDROBE_PACKING === 'undefined') return;
+      ta.value = BASE_WARDROBE_PACKING.map(formatTemplateItemForTextarea).join('\n');
+      showToast('已載入班底基礎裝備');
+    }
+
+    function buildEditableBagsFromTemplate(tpl) {
+      const items = Array.isArray(tpl?.items) ? tpl.items : [];
+      return items.map((entry) => {
+        if (entry && typeof entry === 'object' && Array.isArray(entry.groups) && entry.groups.length > 0) {
+          return {
+            name: String(entry.name || '').trim(),
+            groups: entry.groups.map(g => ({
+              label: String(g?.label || '').trim(),
+              items: (Array.isArray(g?.items) ? g.items : []).map(s => String(s || '').trim()).filter(Boolean)
+            }))
+          };
+        }
+
+        const bagName = String(entry && typeof entry === 'object' ? entry.name : entry || '').trim();
+        const subs = (entry && typeof entry === 'object' && Array.isArray(entry.subItems))
+          ? entry.subItems
+          : [];
+
+        const sections = [];
+        let curSection = null;
+
+        subs.forEach((raw) => {
+          const isObj = raw && typeof raw === 'object';
+          const text = String(isObj ? raw.text : raw || '').trim();
+          if (!text) return;
+
+          const explicitLabel = isObj && raw.groupLabel !== undefined
+            ? String(raw.groupLabel || '').trim()
+            : null;
+
+          let label = explicitLabel !== null ? explicitLabel : '';
+          if (explicitLabel === null && typeof getPrepBagRules === 'function') {
+            const rules = getPrepBagRules(bagName);
+            const hit = Array.isArray(rules) ? rules.find(r => r.re && r.re.test(text)) : null;
+            if (hit) label = hit.label;
+          }
+
+          if (!curSection || curSection.label !== label) {
+            curSection = { label, items: [] };
+            sections.push(curSection);
+          }
+          curSection.items.push(text);
+        });
+
+        return { name: bagName, groups: sections };
+      }).filter(b => b.name);
+    }
+
     function openPackingTemplateModal(tplId = null) {
       const tpl = tplId ? (appState.packingTemplates || []).find(t => t.id === tplId) : null;
-      const defaultItemsText = tpl && Array.isArray(tpl.items)
-        ? tpl.items.map(formatTemplateItemForTextarea).join('\n')
-        : '';
+      const bags = buildEditableBagsFromTemplate(tpl || { items: BASE_WARDROBE_PACKING });
+
+      const renderSectionHtml = (sec) => `
+        <div data-tpl-sec class="bg-[#FAF9F6] border border-[#EAE6DF] rounded-xl p-2.5 space-y-2">
+          <div class="flex items-center gap-1.5">
+            <input type="text" data-sec-label value="${escapeHtml(sec.label || '')}"
+              placeholder="小標（可留空＝不分組）"
+              class="flex-1 min-w-0 h-7 bg-white border border-[#EAE6DF] rounded-lg px-2 text-[11px] font-semibold text-[#8C7A6B]">
+            <button type="button" onclick="moveTplNode(this.closest('[data-tpl-sec]'), -1)" title="上移區塊"
+              class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[11px] text-[#7D766D] cursor-pointer">↑</button>
+            <button type="button" onclick="moveTplNode(this.closest('[data-tpl-sec]'), 1)" title="下移區塊"
+              class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[11px] text-[#7D766D] cursor-pointer">↓</button>
+            <button type="button" onclick="this.closest('[data-tpl-sec]').remove()" title="刪除此區塊"
+              class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[#9C4646] text-xs cursor-pointer">×</button>
+          </div>
+          <textarea data-sec-items rows="${Math.max(2, Math.min(6, (sec.items || []).length + 1))}"
+            placeholder="每行一項（可保留連帶關係，例如：睡衣褲、壓力襪）"
+            class="w-full bg-white border border-[#EAE6DF] rounded-lg p-2 text-xs leading-relaxed text-[#3A3734]">${escapeHtml((sec.items || []).join('\n'))}</textarea>
+        </div>
+      `;
+
+      const renderBagHtml = (bag) => `
+        <details data-tpl-bag class="bg-white border border-[#EAE6DF] rounded-xl overflow-hidden group">
+          <summary class="px-3 py-2.5 bg-[#F7F6F2] cursor-pointer list-none flex items-center justify-between gap-2 select-none">
+            <div class="flex items-center gap-1.5 min-w-0 flex-1">
+              <i class="fa-solid fa-chevron-right text-[10px] text-[#8C7A6B] transition-transform group-open:rotate-90 shrink-0"></i>
+              <input type="text" data-bag-name value="${escapeHtml(bag.name)}" onclick="event.stopPropagation()"
+                placeholder="大包名稱"
+                class="flex-1 min-w-0 bg-white border border-[#EAE6DF] rounded-lg px-2 py-1 text-xs font-semibold text-[#3A3734]">
+            </div>
+            <div class="flex items-center gap-1 shrink-0" onclick="event.preventDefault(); event.stopPropagation();">
+              <button type="button" onclick="moveTplNode(this.closest('[data-tpl-bag]'), -1)" title="大包上移"
+                class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[11px] text-[#7D766D] cursor-pointer">↑</button>
+              <button type="button" onclick="moveTplNode(this.closest('[data-tpl-bag]'), 1)" title="大包下移"
+                class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[11px] text-[#7D766D] cursor-pointer">↓</button>
+              <button type="button" onclick="this.closest('[data-tpl-bag]').remove()" title="刪除大包"
+                class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[#9C4646] text-xs cursor-pointer">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          </summary>
+          <div class="p-3 space-y-2 border-t border-[#EAE6DF]" data-bag-secs>
+            ${(bag.groups || []).map(renderSectionHtml).join('')}
+            <button type="button" onclick="addTplSection(this)"
+              class="w-full h-8 rounded-lg border border-dashed border-[#C7BFB3] text-[#5E7867] text-[11px] font-medium cursor-pointer">
+              ＋ 新增小標區塊（可留空）
+            </button>
+          </div>
+        </details>
+      `;
 
       openModal(`
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-semibold text-[#3A3734]">${tpl ? '編輯季節 Packing List 模板' : '新增季節 Packing List 模板'}</h3>
+          <h3 class="text-sm font-semibold text-[#3A3734]">${tpl ? '編輯打包模板' : '新增打包模板'}</h3>
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="savePackingTemplate(event, '${escapeAttr(tplId || '')}')" class="space-y-3 text-xs">
           <div class="grid grid-cols-3 gap-2">
-            <div class="col-span-2">
-              <label class="block font-medium text-[#7D766D] mb-1">模板名稱 *</label>
-              <input type="text" id="tplNameInput" required value="${tpl ? escapeHtml(tpl.name) : ''}" placeholder="例如：夏季／海島輕裝版"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
-            </div>
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">季節標籤</label>
-              <input type="text" id="tplSeasonInput" value="${tpl ? escapeHtml(tpl.seasonTag || '') : ''}" placeholder="如 夏天"
-                class="w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2">
-            </div>
+            <input type="text" id="tplNameInput" required value="${escapeHtml(tpl?.name || '')}" placeholder="模板名稱 *"
+              class="col-span-2 h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium">
+            <input type="text" id="tplSeasonInput" value="${escapeHtml(tpl?.seasonTag || '常駐班底')}" placeholder="用途標籤"
+              class="h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5">
           </div>
-          <div>
-            <label class="block font-medium text-[#7D766D] mb-1">物品清單（每行一項；收納包可用「大項：小項1、小項2」）*</label>
-            <textarea id="tplItemsTextarea" rows="8" required placeholder="護照&#10;3C充電包：充電頭、手機充電線、轉接頭&#10;保健食品包：維他命、腸胃藥、止痛藥"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl p-3 leading-relaxed">${escapeHtml(defaultItemsText)}</textarea>
+          <div id="tplBagsList" class="space-y-2 max-h-[58vh] overflow-y-auto pr-0.5">
+            ${bags.map(renderBagHtml).join('')}
           </div>
+          <button type="button" onclick="addTplBag()"
+            class="w-full h-9 rounded-xl border border-dashed border-[#8C7A6B] text-[#8C7A6B] font-medium cursor-pointer">
+            ＋ 新增一個大包
+          </button>
           <button type="submit" class="w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">
-            儲存季節模板
+            儲存模板
           </button>
         </form>
       `);
     }
 
+    function moveTplNode(el, delta) {
+      const parent = el?.parentElement;
+      if (!el || !parent) return;
+      if (delta < 0 && el.previousElementSibling) {
+        parent.insertBefore(el, el.previousElementSibling);
+      } else if (delta > 0 && el.nextElementSibling && !el.nextElementSibling.matches('button')) {
+        parent.insertBefore(el.nextElementSibling, el);
+      }
+    }
+
+    function addTplSection(btn) {
+      const wrap = btn?.parentElement;
+      if (!wrap) return;
+      const div = document.createElement('div');
+      div.setAttribute('data-tpl-sec', '');
+      div.className = 'bg-[#FAF9F6] border border-[#EAE6DF] rounded-xl p-2.5 space-y-2';
+      div.innerHTML = `
+        <div class="flex items-center gap-1.5">
+          <input type="text" data-sec-label placeholder="小標（可留空＝不分組）"
+            class="flex-1 min-w-0 h-7 bg-white border border-[#EAE6DF] rounded-lg px-2 text-[11px] font-semibold text-[#8C7A6B]">
+          <button type="button" onclick="moveTplNode(this.closest('[data-tpl-sec]'), -1)"
+            class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[11px] text-[#7D766D] cursor-pointer">↑</button>
+          <button type="button" onclick="moveTplNode(this.closest('[data-tpl-sec]'), 1)"
+            class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[11px] text-[#7D766D] cursor-pointer">↓</button>
+          <button type="button" onclick="this.closest('[data-tpl-sec]').remove()"
+            class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[#9C4646] text-xs cursor-pointer">×</button>
+        </div>
+        <textarea data-sec-items rows="2" placeholder="每行一項（可保留連帶關係，例如：睡衣褲、壓力襪）"
+          class="w-full bg-white border border-[#EAE6DF] rounded-lg p-2 text-xs leading-relaxed text-[#3A3734]"></textarea>
+      `;
+      wrap.insertBefore(div, btn);
+    }
+
+    function addTplBag() {
+      const list = document.getElementById('tplBagsList');
+      if (!list) return;
+      const details = document.createElement('details');
+      details.setAttribute('data-tpl-bag', '');
+      details.open = true;
+      details.className = 'bg-white border border-[#EAE6DF] rounded-xl overflow-hidden group';
+      details.innerHTML = `
+        <summary class="px-3 py-2.5 bg-[#F7F6F2] cursor-pointer list-none flex items-center justify-between gap-2 select-none">
+          <div class="flex items-center gap-1.5 min-w-0 flex-1">
+            <i class="fa-solid fa-chevron-right text-[10px] text-[#8C7A6B] transition-transform group-open:rotate-90 shrink-0"></i>
+            <input type="text" data-bag-name onclick="event.stopPropagation()" placeholder="新大包名稱"
+              class="flex-1 min-w-0 bg-white border border-[#EAE6DF] rounded-lg px-2 py-1 text-xs font-semibold text-[#3A3734]">
+          </div>
+          <div class="flex items-center gap-1 shrink-0" onclick="event.preventDefault(); event.stopPropagation();">
+            <button type="button" onclick="moveTplNode(this.closest('[data-tpl-bag]'), -1)"
+              class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[11px] text-[#7D766D] cursor-pointer">↑</button>
+            <button type="button" onclick="moveTplNode(this.closest('[data-tpl-bag]'), 1)"
+              class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[11px] text-[#7D766D] cursor-pointer">↓</button>
+            <button type="button" onclick="this.closest('[data-tpl-bag]').remove()"
+              class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[#9C4646] text-xs cursor-pointer">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        </summary>
+        <div class="p-3 space-y-2 border-t border-[#EAE6DF]" data-bag-secs></div>
+      `;
+      list.appendChild(details);
+      const secsWrap = details.querySelector('[data-bag-secs]');
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'w-full h-8 rounded-lg border border-dashed border-[#C7BFB3] text-[#5E7867] text-[11px] font-medium cursor-pointer';
+      addBtn.textContent = '＋ 新增小標區塊（可留空）';
+      addBtn.onclick = () => addTplSection(addBtn);
+      secsWrap.appendChild(addBtn);
+      addTplSection(addBtn);
+    }
+
     function savePackingTemplate(e, tplId) {
       e.preventDefault();
-      const name = document.getElementById('tplNameInput').value.trim();
-      const seasonTag = document.getElementById('tplSeasonInput').value.trim() || '自訂';
-      const items = document.getElementById('tplItemsTextarea').value
-        .split('\n')
-        .map(parseTemplateLineToEntry)
-        .filter(Boolean);
+      const name = (document.getElementById('tplNameInput')?.value || '').trim();
+      const seasonTag = (document.getElementById('tplSeasonInput')?.value || '').trim() || '常駐班底';
+      const cards = Array.from(document.querySelectorAll('#tplBagsList [data-tpl-bag]'));
+      if (!name || cards.length === 0) return;
 
-      if (!name || items.length === 0) return;
+      const items = [];
+      cards.forEach((card) => {
+        const bagName = (card.querySelector('[data-bag-name]')?.value || '').trim();
+        if (!bagName) return;
+
+        const groups = Array.from(card.querySelectorAll('[data-tpl-sec]')).map((sec) => ({
+          label: (sec.querySelector('[data-sec-label]')?.value || '').trim(),
+          items: (sec.querySelector('[data-sec-items]')?.value || '')
+            .split('\n')
+            .map(s => s.trim())
+            .filter(Boolean)
+        })).filter(g => g.items.length > 0);
+
+        const subItems = groups.flatMap(g => g.items);
+        items.push({ name: bagName, subItems, groups });
+      });
+
+      if (items.length === 0) return;
 
       const payload = {
         id: tplId || generateIndependentItemId('tpl'),
@@ -10424,18 +11569,31 @@
         items
       };
 
-      if (tplId) {
-        const idx = appState.packingTemplates.findIndex(t => t.id === tplId);
-        if (idx !== -1) appState.packingTemplates[idx] = payload;
-      } else {
-        appState.packingTemplates.push(payload);
-      }
+      if (!Array.isArray(appState.packingTemplates)) appState.packingTemplates = [];
+      const idx = tplId ? appState.packingTemplates.findIndex(t => t.id === tplId) : -1;
+      if (idx !== -1) appState.packingTemplates[idx] = { ...appState.packingTemplates[idx], ...payload };
+      else appState.packingTemplates.push(payload);
 
       saveState();
       closeModal();
       renderMainContent(true);
-      showToast('已儲存季節 Packing List 模板');
+      showToast('已儲存打包模板');
     }
+
+    function getClothingSubItemCategory(text = '') {
+      const t = String(text || '').trim();
+      if (/內衣褲|護髮帽|帽子|帽貼|圍巾|手套|毛帽|襪/.test(t)) return { rank: 40, label: '貼身與配件' };
+      if (/褲|廢褲|裙|睡衣褲/.test(t)) return { rank: 20, label: '褲裝與下身' };
+      if (/外套|Gore-Tex|擋風|防曬外套|刷毛外套/.test(t)) return { rank: 30, label: '外套與保暖' };
+      if (/上衣|短袖|長袖|內搭|發熱衣|連身/.test(t)) return { rank: 10, label: '上衣與內搭' };
+      return { rank: 50, label: '其他' };
+    }
+
+    function getClothingSubItemSortRank(text = '') {
+      return getClothingSubItemCategory(text).rank;
+    }
+
+
 
     // =========================================================================
     // BLOCK 11. 旅途中（每日時間軸、出門順便買、單日事件、本趟購物清單、口袋名單）
@@ -11800,44 +12958,73 @@
     }
 
     function upsertMasterShoppingIdea({
+      brand = '',
+      category = '',
       name,
+      keepForever = undefined,
+      status = 'watching',
       defaultLocation = '',
       note = '',
       lastBoughtInfo = '',
       overwriteExisting = false
     }) {
+      const cleanBrand = String(brand || '').trim();
       const cleanName = String(name || '').trim();
       if (!cleanName) return { masterId: '', merged: false };
 
-      if (!Array.isArray(appState.masterShoppingVault)) appState.masterShoppingVault = [];
+      const vault = ensureUnifiedShoppingVault();
+      const targetBrandKey = cleanBrand.toLowerCase();
+      const targetNameKey = cleanName.toLowerCase();
 
-      const targetKey = cleanName.toLowerCase();
-      const existingMaster = appState.masterShoppingVault.find(
-        m => m && typeof m.name === 'string' && m.name.trim().toLowerCase() === targetKey
-      );
+      const existingMaster = vault.find(m => {
+        if (!m || typeof m.name !== 'string') return false;
+        const mBrandKey = String(m.brand || '').trim().toLowerCase();
+        const mNameKey = m.name.trim().toLowerCase();
+        return mBrandKey === targetBrandKey && mNameKey === targetNameKey;
+      });
 
       if (existingMaster) {
+        if (category && (overwriteExisting || !existingMaster.category)) {
+          existingMaster.category = String(category).trim();
+        }
         if (defaultLocation && (overwriteExisting || !existingMaster.defaultLocation)) {
-          existingMaster.defaultLocation = defaultLocation;
+          existingMaster.defaultLocation = String(defaultLocation).trim();
         }
         if (note && (overwriteExisting || !existingMaster.note)) {
-          existingMaster.note = note;
+          existingMaster.note = String(note).trim();
+        }
+        if (lastBoughtInfo && (overwriteExisting || !existingMaster.lastBoughtInfo)) {
+          existingMaster.lastBoughtInfo = String(lastBoughtInfo).trim();
+        }
+        if (typeof keepForever === 'boolean' && (overwriteExisting || keepForever)) {
+          existingMaster.keepForever = keepForever;
+        }
+        if (overwriteExisting && isPermanentShoppingIdea(existingMaster)) {
+          existingMaster.status = status || existingMaster.status || 'watching';
         }
         return { masterId: existingMaster.id, merged: true };
       }
 
-      const newMasterId = generateIndependentItemId('ms');
-      appState.masterShoppingVault.unshift({
-        id: newMasterId,
+      const resolvedKeepForever = typeof keepForever === 'boolean'
+        ? keepForever
+        : Boolean(cleanBrand);
+
+      const newItem = normalizeShoppingIdeaItem({
+        id: generateIndependentItemId('ms'),
+        brand: cleanBrand,
+        category: String(category || '').trim(),
         name: cleanName,
+        keepForever: resolvedKeepForever,
+        status: resolvedKeepForever ? (status || 'watching') : 'watching',
         defaultLocation: String(defaultLocation || '').trim(),
         note: String(note || '').trim(),
-        lastBoughtInfo
+        lastBoughtInfo: String(lastBoughtInfo || '').trim()
       });
 
-      return { masterId: newMasterId, merged: false };
+      vault.unshift(newItem);
+      return { masterId: newItem.id, merged: false };
     }
-
+    
     function attachShopItemToEvent(trip, dIdx, eventId, shopItem) {
       const targetEv = (trip.days?.[dIdx]?.events || []).find(ev => ev.id === eventId);
       if (!targetEv) return '';
@@ -12075,6 +13262,37 @@
         const timePrefix = ev.time ? `[${escapeHtml(ev.time)}] ` : '';
         return `<option value="${dayIdx}::${escapeHtml(ev.id)}">${timePrefix}${escapeHtml(cleanTitle)}</option>`;
       }).join('');
+    }
+
+    function jumpToTripEventTimeline(dayIdx, eventId) {
+      const trip = getActiveTrip();
+      const idx = Number(dayIdx);
+      if (!trip || !Array.isArray(trip.days) || !trip.days[idx]) return;
+
+      appState.activeViewMode = 'trip';
+      appState.activePerspective = 'intrip';
+      appState.intripSubView = 'daily';
+      selectedDayIndex = idx;
+      saveState();
+      renderApp();
+
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          const main = document.getElementById('mainContent');
+          const target = eventId ? document.getElementById(`dailyEventCard_${eventId}`) : null;
+          if (main && target) {
+            const mainRect = main.getBoundingClientRect();
+            const targetRect = target.getBoundingClientRect();
+            main.scrollTo({
+              top: Math.max(0, main.scrollTop + (targetRect.top - mainRect.top) - 96),
+              behavior: 'smooth'
+            });
+            target.classList.add('ring-2', 'ring-[#5E7867]');
+            setTimeout(() => target.classList.remove('ring-2', 'ring-[#5E7867]'), 1600);
+          }
+          centerActiveDayTab(false);
+        }, 80);
+      });
     }
 
     function saveNewTripShopItem(e) {
@@ -12393,16 +13611,27 @@
       cbEl.checked = Boolean(brandEl.value.trim());
     }
 
+    
+
     function saveNewVaultShopItem(e) {
       e.preventDefault();
+      if (typeof lockSubmitButton === 'function' && !lockSubmitButton(e)) return;
+
+      const unlock = () => {
+        if (typeof unlockSubmitButton === 'function') unlockSubmitButton(e);
+      };
+
       const name = (document.getElementById('vShopName')?.value || '').trim();
-      if (!name) return;
+      if (!name) {
+        showToast('請輸入商品名稱');
+        unlock();
+        return;
+      }
 
       const brand = (document.getElementById('vShopBrand')?.value || '').trim();
       const keepForever = Boolean(document.getElementById('vShopKeepForever')?.checked);
 
-      ensureUnifiedShoppingVault().unshift(normalizeShoppingIdeaItem({
-        id: generateIndependentItemId('ms'),
+      const { merged } = upsertMasterShoppingIdea({
         brand,
         category: (document.getElementById('vShopCategory')?.value || '').trim(),
         name,
@@ -12410,14 +13639,21 @@
         status: keepForever ? (document.getElementById('vShopStatus')?.value || 'watching') : 'watching',
         defaultLocation: (document.getElementById('vShopLoc')?.value || '').trim(),
         note: (document.getElementById('vShopNote')?.value || '').trim(),
-        lastBoughtInfo: (document.getElementById('vShopLastBought')?.value || '').trim()
-      }));
+        lastBoughtInfo: (document.getElementById('vShopLastBought')?.value || '').trim(),
+        overwriteExisting: false
+      });
 
-      saveState();
+      if (!saveState()) {
+        showToast('儲存失敗，請檢查本機空間');
+        unlock();
+        return;
+      }
+
       closeModal();
+      unlock();
       renderBottomNav();
       renderMainContent(true);
-      showToast('已加入購物靈感庫');
+      showToast(merged ? `「${name}」已存在，已為你補齊並合併資料` : '已加入購物靈感庫');
     }
 
 
@@ -12745,7 +13981,6 @@
       commitGroupMutationAndRefresh(`已更新分項「${vals.title}」`);
     }
 
-    let candidateRegionFilter = 'all';
 
     function getCandidateRegion(item) {
       const raw = String(item?.location || '').trim();
@@ -13167,18 +14402,52 @@
       showToast(savedVaultItem ? '已儲存候選項目並寫入靈感母檔' : '已儲存候選項目');
     }
 
+    function cleanupCandidateBookingLinks(trip, candidateId, mode) {
+      if (!trip || !candidateId) return;
+
+      if (trip.bookingLinks && typeof trip.bookingLinks === 'object') {
+        Object.keys(trip.bookingLinks).forEach(key => {
+          const mappedVal = trip.bookingLinks[key];
+          if (key === candidateId || mappedVal === candidateId) {
+            delete trip.bookingLinks[key];
+          }
+        });
+      }
+
+      if (mode === 'trip') {
+        (trip.pendingBookings || []).forEach(pb => {
+          if (pb && pb.sourceCandidateId === candidateId) delete pb.sourceCandidateId;
+        });
+        (trip.reservations || []).forEach(res => {
+          if (res && res.sourceCandidateId === candidateId) delete res.sourceCandidateId;
+        });
+      } else {
+        (trip.pendingBookings || []).forEach(pb => {
+          if (pb && pb.sourceVaultId === candidateId) delete pb.sourceVaultId;
+        });
+      }
+    }
+
     function deleteCandidate(mode, candId) {
       const resolved = resolveCandidateListByMode(mode, { requireUnlocked: true });
       if (!resolved) return;
       const { trip, list } = resolved;
       const nextList = list.filter(c => c.id !== candId);
+
       if (mode === 'trip') {
         trip.candidateEvents = nextList;
+        cleanupCandidateBookingLinks(trip, candId, 'trip');
       } else {
         appState.candidateVault = nextList;
+        (appState.trips || []).forEach(t => cleanupCandidateBookingLinks(t, candId, 'vault'));
       }
-      saveState();
+
+      if (!saveState()) {
+        showToast('儲存失敗，請檢查本機空間');
+        return;
+      }
       renderMainContent(true);
+      renderBottomNav();
     }
 
     function openTransferCandidateModal(candId, mode) {
@@ -14082,6 +15351,15 @@
       showToast('找不到對應的原始行程，無法複製');
     }
 
+    function handleCopyTopPickClick(event) {
+      const btn = getDelegatedActionEl(event?.target, '[data-copy-top-pick-idx]');
+      if (!btn) return;
+      const idx = Number(btn.dataset.copyTopPickIdx);
+      if (!Number.isInteger(idx) || idx < 0) return;
+      openCopyTopPickToOtherTrip(idx);
+    }
+
+
     function renderPostTripTopPicksBlock(trip, locked) {
       const picks = ensureTripTopPicks(trip);
 
@@ -14130,7 +15408,7 @@
                         ${!locked && idx < picks.length - 1 ? `<button type="button" onclick="moveTopPickOrder(${idx}, 1)" title="名次下移" class="w-6 h-6 rounded text-[#7D766D] hover:text-[#3A3734] hover:bg-white text-[11px] cursor-pointer">↓</button>` : ''}
                         ${safeWebUrl ? `<a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer" title="相關網頁" class="w-6 h-6 rounded text-[#8C7A6B] hover:text-[#3A3734] inline-flex items-center justify-center text-xs"><i class="fa-solid fa-globe"></i></a>` : ''}
                         ${safeMapUrl ? `<a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" class="w-6 h-6 rounded text-[#5E7867] hover:text-[#3A3734] inline-flex items-center justify-center text-xs"><i class="fa-solid fa-location-arrow"></i></a>` : ''}
-                        <button type="button" onclick="openCopyTopPickToOtherTrip(${idx})" title="複製到其他旅程"
+                        <button type="button" data-copy-top-pick-idx="${idx}" onclick="handleCopyTopPickClick(event)" title="複製到其他旅程"
                           class="w-6 h-6 rounded text-[#7D766D] hover:text-[#5E7867] hover:bg-white inline-flex items-center justify-center text-xs cursor-pointer">
                           <i class="fa-solid fa-clone"></i>
                         </button>
@@ -14647,6 +15925,22 @@
       renderMainContent(true);
     }
 
+    function handleTaxCompanyToggleClick(event) {
+      const el = getDelegatedActionEl(event?.target, '[data-tax-group-key]');
+      if (!el) return;
+      const groupKey = String(el.dataset.taxGroupKey || '');
+      if (!groupKey) return;
+      const defaultOpen = el.dataset.defaultOpen === 'true';
+      togglePostTripTaxCompanyExpand(groupKey, defaultOpen);
+    }
+
+    function handleTaxCompanyExternalLinkClick(event) {
+      const el = getDelegatedActionEl(event?.target, '[data-tax-external-url]');
+      if (!el) return;
+      event.preventDefault();
+      openSanitizedExternalUrl(el.dataset.taxExternalUrl || '');
+    }
+
     function togglePostTripTaxCompanyExpand(groupKey, defaultOpen = true) {
       if (!groupKey) return;
       const cur = Object.prototype.hasOwnProperty.call(postTripTaxCompanyExpanded, groupKey)
@@ -14782,18 +16076,33 @@
 
       const hasValue = parsedVal !== '';
       const list = ensureTripTaxRefunds(trip);
-      list.forEach(r => {
-        if (getTaxItemGroupKey(trip, r) === groupKey) {
-          r.completed = hasValue;
-        }
-      });
+      const groupItems = list.filter(r => getTaxItemGroupKey(trip, r) === groupKey);
+      groupItems.forEach(r => { r.completed = hasValue; });
+
+      const groupTaxSum = groupItems.reduce((s, r) => s + (Number(r.taxAmount) || 0), 0);
+      const methodName = resolveTaxMethodKeyByCompanyId(trip, groupItems[0]?.companyId || '');
+      const meta = getGroupSettlementMeta(trip, settlements, groupKey, methodName, groupTaxSum);
 
       unlockedTaxSettlementGroups.delete(groupKey);
-      postTripTaxCompanyExpanded[groupKey] = !hasValue;
+      // 保留展開讓使用者先看清楚手續費／匯差損耗，再決定是否鎖定核銷
+      postTripTaxCompanyExpanded[groupKey] = true;
 
-      saveState();
+      if (!saveState()) {
+        showToast('儲存失敗，請檢查本機空間');
+        return;
+      }
       renderMainContent(true);
+      renderBottomNav();
+
+      if (hasValue) {
+        const sym = meta.settleInJpy ? '¥' : 'NT$';
+        const lossNote = meta.feeAmount > 0
+          ? `（損耗 ${sym}${meta.feeAmount.toLocaleString()}${meta.feePct !== null ? ` / ${meta.feePct}%` : ''}）`
+          : '';
+        showToast(`已記錄實退 ${sym}${meta.receivedNum.toLocaleString()}${lossNote}`);
+      }
     }
+
 
     function toggleTaxCompanyCompleted(groupKey) {
       const trip = getActiveTrip();
@@ -15021,19 +16330,46 @@
 
     function saveTaxCompanyFromForm(e, companyId) {
       e.preventDefault();
+      if (typeof lockSubmitButton === 'function' && !lockSubmitButton(e)) return;
+
+      const unlock = () => {
+        if (typeof unlockSubmitButton === 'function') unlockSubmitButton(e);
+      };
+
       const trip = getActiveTrip();
-      if (!guardTripUnlocked(trip)) return;
+      if (!guardTripUnlocked(trip)) {
+        unlock();
+        return;
+      }
+
       const name = (document.getElementById('tcNameInput')?.value || '').trim();
       if (!name) {
         showToast('請輸入退稅公司名稱');
+        unlock();
         return;
       }
+
       const method = (document.getElementById('tcMethodInput')?.value || '').trim();
       const url = (document.getElementById('tcUrlInput')?.value || '').trim();
       const note = (document.getElementById('tcNoteInput')?.value || '').trim();
 
       const companies = ensureTripTaxCompanies(trip);
-      const resolvedId = companyId || generateIndependentItemId('tc');
+      const normName = name.toLowerCase();
+      const normMethod = method.toLowerCase();
+
+      const duplicate = companies.find(c =>
+        c.id !== companyId &&
+        String(c.name || '').trim().toLowerCase() === normName &&
+        String(c.method || '').trim().toLowerCase() === normMethod
+      );
+      if (duplicate) {
+        showToast(`已存在相同的退稅公司「${name}」（${method || '未指定方式'}）`);
+        unlock();
+        return;
+      }
+
+      let resolvedId = companyId;
+
       if (companyId) {
         const target = companies.find(c => c.id === companyId);
         if (target) {
@@ -15048,12 +16384,28 @@
           Object.assign(target, { name, method, url, note });
         }
       } else {
-        // ← 缺了這一段！新增的公司只進了全域常用庫，沒寫進當前旅程
+        resolvedId = generateIndependentItemId('tc');
         companies.push({ id: resolvedId, name, method, url, note });
       }
 
-      syncCompanyToGlobalVault({ id: generateIndependentItemId('tcv'), name, method, url, note });
-      saveState();
+      const vault = ensureGlobalTaxCompanyVault();
+      const matchedVault = vault.find(v =>
+        v.id === resolvedId ||
+        (String(v.name || '').trim().toLowerCase() === normName &&
+         String(v.method || '').trim().toLowerCase() === normMethod)
+      );
+      const vaultId = matchedVault?.id || `tcv_${resolvedId}`;
+
+      syncCompanyToGlobalVault({ id: vaultId, name, method, url, note });
+
+      if (!saveState()) {
+        showToast('儲存失敗，請檢查本機空間');
+        unlock();
+        return;
+      }
+
+      closeModal();
+      unlock();
       openTaxCompanyManagerModal();
       renderApp();
       showToast(companyId ? '已更新退稅公司' : '已新增退稅公司');
@@ -15092,7 +16444,7 @@
       return `<i class="fa-solid fa-receipt text-[10px] text-[#7D766D] shrink-0" title="${escapeAttr(m || '未指定方式')}" aria-label="${escapeAttr(m || '未指定方式')}"></i>`;
     }
 
-    function renderTaxRefundByMethodAndCompany(trip, taxList, locked) {
+   function renderTaxRefundByMethodAndCompany(trip, taxList, locked) {
       const companies = ensureTripTaxCompanies(trip);
       const settlements = ensureTripTaxSettlements(trip);
 
@@ -15144,7 +16496,6 @@
           .reduce((s, r) => s + (Number(r.taxAmount) || 0), 0);
         const isGroupChecked = sortedItems.length > 0 && sortedItems.every(r => Boolean(r.completed));
         const settlementMeta = getGroupSettlementMeta(trip, settlements, grp.groupKey, grp.method, groupTaxSum);
-
         const bucketCurr = settlementMeta.settleInJpy ? 'JPY' : 'TWD';
 
         rawCompanyGroups.push({
@@ -15206,11 +16557,13 @@
         const isBucketExpanded = Object.prototype.hasOwnProperty.call(postTripTaxMethodExpanded, cfg.curr)
           ? postTripTaxMethodExpanded[cfg.curr]
           : hasPending;
+        const defaultOpenAttr = hasPending ? 'true' : 'false';
 
         return `
           <div class="bg-[#FAF9F6] border border-[#EAE6DF] rounded-xl p-2.5 space-y-2 text-xs">
             <div class="flex items-center justify-between gap-2">
-              <button type="button" onclick="togglePostTripTaxMethodExpand('${escapeAttr(cfg.curr)}', ${hasPending})"
+              <button type="button" data-tax-method="${escapeAttr(cfg.curr)}" data-default-open="${defaultOpenAttr}"
+                onclick="handleTaxMethodToggleClick(event)"
                 class="flex items-center gap-1.5 font-bold text-[#8C7A6B] text-left min-w-0 cursor-pointer">
                 <i class="fa-solid ${isTwdBucket ? 'fa-credit-card' : 'fa-coins'} text-[10px] shrink-0"></i>
                 <span class="truncate">${escapeHtml(cfg.title)}</span>
@@ -15219,7 +16572,8 @@
                 ` : ''}
               </button>
 
-              <button type="button" onclick="togglePostTripTaxMethodExpand('${escapeAttr(cfg.curr)}', ${hasPending})"
+              <button type="button" data-tax-method="${escapeAttr(cfg.curr)}" data-default-open="${defaultOpenAttr}"
+                onclick="handleTaxMethodToggleClick(event)"
                 class="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-[#EAE6DF] bg-white hover:bg-[#EFECE6] text-[11px] font-medium leading-none text-[#7D766D] hover:text-[#3A3734] cursor-pointer shrink-0 transition-colors">
                 <span>${isBucketExpanded ? `收合${escapeHtml(cfg.curr)}` : `展開${escapeHtml(cfg.curr)}`}</span>
                 <i class="fa-solid ${isBucketExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px] text-[#8C7A6B]" aria-hidden="true"></i>
@@ -15277,6 +16631,9 @@
                   const isCompanyExpanded = Object.prototype.hasOwnProperty.call(postTripTaxCompanyExpanded, grp.groupKey)
                     ? postTripTaxCompanyExpanded[grp.groupKey]
                     : defaultCompanyOpen;
+                  const safeCompanyUrl = sanitizeUrl(grp.url);
+                  const compOpenAttr = defaultCompanyOpen ? 'true' : 'false';
+                  const isCreditAttr = grp.isCreditCard ? 'true' : 'false';
 
                   const collapsedSummaryHtml = grp.hasReceived
                     ? `<div class="text-[10px] text-[#5E7867] font-medium tabular-nums">
@@ -15307,7 +16664,9 @@
                       <div class="flex items-start justify-between gap-2 ${isCompanyExpanded ? 'pb-1.5 border-b border-[#F2EFEA]' : ''}">
                         <div class="flex items-start gap-2 min-w-0 flex-1">
                           <label class="pt-0.5 shrink-0 ${isSettlementLocked ? 'cursor-default' : 'cursor-pointer'}">
-                            <input type="checkbox" ${grp.isGroupChecked ? 'checked' : ''} ${isSettlementLocked ? 'disabled' : `onchange="toggleTaxCompanyCompleted('${escapeAttr(grp.groupKey)}')"`}
+                            <input type="checkbox" ${grp.isGroupChecked ? 'checked' : ''}
+                              data-tax-action="toggle-complete" data-tax-group-key="${escapeAttr(grp.groupKey)}"
+                              ${isSettlementLocked ? 'disabled' : 'onchange="handleTaxActionClick(event)"'}
                               class="w-4 h-4 accent-[#5E7867] rounded disabled:opacity-60">
                           </label>
 
@@ -15315,15 +16674,17 @@
                             <div class="flex items-center gap-1.5 flex-wrap">
                               ${getTaxMethodIconHtml(grp.method)}
 
-                              ${grp.url ? `
-                                <a href="${escapeAttr(grp.url)}" target="_blank" rel="noopener noreferrer"
+                              ${safeCompanyUrl ? `
+                                <a href="#tax-external" data-tax-external-url="${escapeAttr(safeCompanyUrl)}"
+                                  onclick="handleTaxCompanyExternalLinkClick(event)"
                                   title="開啟查詢網頁或 App"
                                   class="inline-flex items-center gap-1 ${grp.isGroupChecked ? 'line-through text-[#7D766D]' : 'font-semibold text-[#3A3734] hover:text-[#5E7867] underline decoration-[#5E7867]/40 underline-offset-2'} truncate">
                                   <span class="truncate">${escapeHtml(grp.name)}</span>
                                   <i class="fa-solid fa-arrow-up-right-from-square text-[9px] text-[#5E7867] shrink-0" aria-hidden="true"></i>
                                 </a>
                               ` : `
-                                <span onclick="togglePostTripTaxCompanyExpand('${escapeAttr(grp.groupKey)}', ${defaultCompanyOpen})"
+                                <span data-tax-group-key="${escapeAttr(grp.groupKey)}" data-default-open="${compOpenAttr}"
+                                  onclick="handleTaxCompanyToggleClick(event)"
                                   class="${grp.isGroupChecked ? 'line-through text-[#7D766D]' : 'font-semibold text-[#3A3734]'} truncate cursor-pointer">
                                   ${escapeHtml(grp.name)}
                                 </span>
@@ -15333,14 +16694,16 @@
 
                               ${grp.hasReceived && !locked ? (
                                 isSettlementLocked ? `
-                                  <button type="button" onclick="unlockTaxGroupSettlement('${escapeAttr(grp.groupKey)}')"
+                                  <button type="button" data-tax-action="unlock" data-tax-group-key="${escapeAttr(grp.groupKey)}"
+                                    onclick="handleTaxActionClick(event)"
                                     title="點擊解鎖並修改金額"
                                     class="inline-flex items-center gap-1 h-6 px-2 rounded-md bg-[#E9EFEA] hover:bg-[#DCE6DF] text-[#5E7867] text-[10px] font-semibold cursor-pointer transition-colors shrink-0">
                                     <i class="fa-solid fa-lock text-[8px]"></i>
                                     <span>已核銷</span>
                                   </button>
                                 ` : `
-                                  <button type="button" onclick="lockTaxGroupSettlement('${escapeAttr(grp.groupKey)}')"
+                                  <button type="button" data-tax-action="lock" data-tax-group-key="${escapeAttr(grp.groupKey)}"
+                                    onclick="handleTaxActionClick(event)"
                                     title="點擊鎖定此筆核銷狀態"
                                     class="inline-flex items-center gap-1 h-6 px-2 rounded-md bg-[#FDF4F4] hover:bg-[#FAE6E6] border border-[#E8C5C5] text-[#9C4646] text-[10px] font-semibold cursor-pointer transition-colors shrink-0">
                                     <i class="fa-solid fa-check text-[8px]"></i>
@@ -15360,7 +16723,8 @@
                           <span class="text-[11px] font-bold tabular-nums ${grp.isGroupChecked ? 'text-[#5E7867]' : 'text-[#8C654B]'}">
                             退 ¥${grp.groupTaxSum.toLocaleString()}
                           </span>
-                          <button type="button" onclick="togglePostTripTaxCompanyExpand('${escapeAttr(grp.groupKey)}', ${defaultCompanyOpen})"
+                          <button type="button" data-tax-group-key="${escapeAttr(grp.groupKey)}" data-default-open="${compOpenAttr}"
+                            onclick="handleTaxCompanyToggleClick(event)"
                             title="${isCompanyExpanded ? '收合此公司明細' : '展開此公司明細'}"
                             class="inline-flex items-center justify-center w-6 h-6 rounded-md border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] text-[#7D766D] hover:text-[#3A3734] text-[10px] shrink-0 cursor-pointer transition-colors">
                             <i class="fa-solid ${isCompanyExpanded ? 'fa-chevron-up' : 'fa-chevron-down'}" aria-hidden="true"></i>
@@ -15393,11 +16757,13 @@
                                   退 ¥${Number(r.taxAmount || 0).toLocaleString()}
                                 </span>
                                 ${!isSettlementLocked ? `
-                                  <button type="button" onclick="openTaxRefundModal('', '${escapeAttr(r.id)}')" title="編輯"
+                                  <button type="button" data-tax-action="edit-refund" data-tax-refund-id="${escapeAttr(r.id)}"
+                                    onclick="handleTaxActionClick(event)" title="編輯"
                                     class="inline-flex items-center justify-center w-6 h-6 rounded-md text-[#7D766D] hover:text-[#3A3734] hover:bg-white text-xs cursor-pointer">
                                     <i class="fa-solid fa-pen"></i>
                                   </button>
-                                  <button type="button" onclick="deleteTaxRefundItem('${escapeAttr(r.id)}')" title="刪除"
+                                  <button type="button" data-tax-action="delete-refund" data-tax-refund-id="${escapeAttr(r.id)}"
+                                    onclick="handleTaxActionClick(event)" title="刪除"
                                     class="inline-flex items-center justify-center w-6 h-6 rounded-md text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] text-xs cursor-pointer">
                                     <i class="fa-solid fa-trash-can"></i>
                                   </button>
@@ -15408,11 +16774,12 @@
                         </div>
 
                         ${(grp.isGroupChecked || grp.isCreditCard) ? `
-                          <div class="${isTwdBucket && !grp.isGroupChecked ? 'bg-[#FDF8EE] border-[#E6D4AA]' : 'bg-[#E9EFEA]/60 border-[#5E7867]/25'} border rounded-lg px-2.5 py-1.5 space-y-1.5">
+                          <div data-tax-settle-wrap class="${isTwdBucket && !grp.isGroupChecked ? 'bg-[#FDF8EE] border-[#E6D4AA]' : 'bg-[#E9EFEA]/60 border-[#5E7867]/25'} border rounded-lg px-2.5 py-1.5 space-y-1.5">
                             <div class="flex items-center justify-between gap-2">
                               <div class="flex items-center gap-1.5 min-w-0">
                                 ${grp.isCreditCard && !isSettlementLocked ? `
-                                  <select onchange="setGroupReceivedCurrency('${escapeAttr(grp.groupKey)}', this.value)"
+                                  <select data-tax-change="currency" data-tax-group-key="${escapeAttr(grp.groupKey)}"
+                                    onchange="handleTaxSettlementChange(event)"
                                     class="h-7 px-1.5 rounded-md border border-[#EAE6DF] bg-white text-[11px] font-semibold text-[#3A3734] shrink-0 cursor-pointer">
                                     <option value="TWD" ${grp.receivedCurr !== 'JPY' ? 'selected' : ''}>實退 NT$</option>
                                     <option value="JPY" ${grp.receivedCurr === 'JPY' ? 'selected' : ''}>實退 ¥</option>
@@ -15427,7 +16794,8 @@
                                     ${cfg.symbol}${grp.receivedNum.toLocaleString()}
                                   </span>
                                   ${!locked ? `
-                                    <button type="button" onclick="unlockTaxGroupSettlement('${escapeAttr(grp.groupKey)}')"
+                                    <button type="button" data-tax-action="unlock" data-tax-group-key="${escapeAttr(grp.groupKey)}"
+                                      onclick="handleTaxActionClick(event)"
                                       class="h-7 px-2.5 rounded-md border border-[#EAE6DF] bg-white text-[10px] font-medium leading-none inline-flex items-center text-[#7D766D] hover:text-[#3A3734] cursor-pointer shrink-0">
                                       修改
                                     </button>
@@ -15436,11 +16804,13 @@
                                   <input type="number" inputmode="numeric"
                                     value="${grp.hasReceived ? escapeHtml(String(grp.receivedNum)) : ''}"
                                     placeholder="${isTwdBucket ? '實退台幣' : '實退日幣'}"
-                                    onkeydown="if(event.key==='Enter'){ event.preventDefault(); updateGroupActualReceived('${escapeAttr(grp.groupKey)}', this.value, ${grp.isCreditCard}); }"
-                                    onchange="updateGroupActualReceived('${escapeAttr(grp.groupKey)}', this.value, ${grp.isCreditCard})"
+                                    data-tax-change="received" data-tax-group-key="${escapeAttr(grp.groupKey)}" data-is-credit-card="${isCreditAttr}"
+                                    onkeydown="handleTaxReceivedKeydown(event)"
+                                    onchange="handleTaxSettlementChange(event)"
                                     class="w-24 h-7 px-2 rounded-md border border-[#EAE6DF] bg-white text-xs font-bold text-[#3A3734] tabular-nums focus:border-[#5E7867] focus:outline-none">
                                   <button type="button"
-                                    onclick="const inp = this.previousElementSibling; if (inp) updateGroupActualReceived('${escapeAttr(grp.groupKey)}', inp.value, ${grp.isCreditCard});"
+                                    data-tax-action="settle-received" data-tax-group-key="${escapeAttr(grp.groupKey)}" data-is-credit-card="${isCreditAttr}"
+                                    onclick="handleTaxActionClick(event)"
                                     class="h-7 px-2.5 rounded-md bg-[#5E7867] text-white text-[10px] font-semibold leading-none inline-flex items-center cursor-pointer shrink-0">
                                     核銷
                                   </button>
@@ -15461,7 +16831,8 @@
                                     <span class="font-semibold text-[#3A3734]">${escapeHtml(String(grp.rate))}</span>
                                   ` : `
                                     <input type="number" step="0.0001" min="0" value="${escapeHtml(String(grp.rate))}"
-                                      onchange="updateGroupFxRate('${escapeAttr(grp.groupKey)}', this.value)"
+                                      data-tax-change="fx-rate" data-tax-group-key="${escapeAttr(grp.groupKey)}"
+                                      onchange="handleTaxSettlementChange(event)"
                                       class="w-14 h-5 px-1 rounded border border-[#EAE6DF] bg-white text-right text-[10px] font-semibold text-[#3A3734] focus:border-[#5E7867] focus:outline-none">
                                   `}
                                 </div>
@@ -15960,7 +17331,6 @@
       if (!Array.isArray(state.packingTemplates) || state.packingTemplates.length === 0) {
         state.packingTemplates = [
           { id: 'tpl_base_wardrobe', name: '班底基礎裝備（全季通用）', seasonTag: '常駐班底', items: [...BASE_WARDROBE_PACKING] },
-          { id: 'tpl_winter_5deg', name: '5度以下／冬季過敏防寒版', seasonTag: '5度以下・冬', items: [...COLD_WINTER_PACKING] }
         ];
       }
       if (!state.cloudSettings) state.cloudSettings = { webhookUrl: '', lastSyncedAt: '' };
@@ -16023,24 +17393,81 @@
       return appState.cloudSettings.webhookUrl;
     }
 
+    let isPushingCloudBackup = false;
+
     async function pushDataToGoogleSheet() {
+      if (isPushingCloudBackup) {
+        showToast('正在送出備份，請稍候...');
+        return;
+      }
+
       const url = saveCloudWebhookFromInput();
       if (!validateAppsScriptWebhookUrl(url)) return;
 
-      showToast('正在送出備份至 Google Sheets...');
+      const payloadObj = {
+        action: 'saveBackup',
+        updatedAt: new Date().toISOString(),
+        state: appState
+      };
+
+      let serializedBody = '';
       try {
-        await fetch(url, {
+        serializedBody = JSON.stringify(payloadObj);
+      } catch (err) {
+        showToast('資料序列化失敗，請先匯出 JSON 備份');
+        return;
+      }
+
+      const charLen = serializedBody.length;
+      const approxKb = Math.round(new Blob([serializedBody]).size / 1024);
+
+      if (charLen > 45000) {
+        showToast(`備份約 ${approxKb} KB（${charLen.toLocaleString()} 字元），可能超過單格上限，建議先清理車票截圖或改用 JSON 備份`);
+      }
+
+      isPushingCloudBackup = true;
+      showToast(`正在送出備份至 Google Sheets（約 ${approxKb} KB）...`);
+
+      try {
+        const res = await fetch(url, {
           method: 'POST',
-          mode: 'no-cors',
+          redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'saveBackup', updatedAt: new Date().toISOString(), state: appState })
+          body: serializedBody
         });
+
+        let serverMessage = '';
+        if (res && res.type !== 'opaque') {
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          try {
+            const data = await res.json();
+            if (data && data.ok === false) {
+              throw new Error(data.error || data.message || '雲端端點回傳失敗');
+            }
+            serverMessage = data?.message || '';
+          } catch (parseErr) {
+            if (/雲端端點回傳失敗|HTTP \d+/.test(String(parseErr?.message || ''))) {
+              throw parseErr;
+            }
+          }
+        }
+
+        if (!appState.cloudSettings) appState.cloudSettings = { webhookUrl: '', lastSyncedAt: '' };
         appState.cloudSettings.lastSyncedAt = new Date().toLocaleString('zh-TW', { hour12: false });
         saveState();
         openSyncModal();
-        showToast('已送出雲端備份請求（可點「從雲端還原」驗證寫入）');
+        showToast(
+          serverMessage
+            ? `雲端備份完成：${serverMessage}`
+            : '已送出雲端備份請求（若為 opaque 回應，請點「從雲端還原」驗證寫入）'
+        );
       } catch (err) {
-        showToast('送出失敗，請確認網路連線或部署權限');
+        console.error('pushDataToGoogleSheet failed:', err);
+        showToast(`送出失敗：${err?.message || '請確認網路連線或部署權限'}`);
+      } finally {
+        isPushingCloudBackup = false;
       }
     }
 
@@ -16300,6 +17727,65 @@
       };
     }
 
+    function mergeRecordsById(list, incomingRecords, {
+      target = 'trips',
+      overwrite = false,
+      normalizeFn = null,
+      guardLockedFn = null
+    } = {}) {
+      const targetList = Array.isArray(list) ? list : [];
+      const indexById = new Map(targetList.map((item, idx) => [item?.id, idx]));
+
+      let added = 0;
+      let updated = 0;
+      let skipped = 0;
+      let lockedSkipped = 0;
+      let lastAppliedItem = null;
+
+      (Array.isArray(incomingRecords) ? incomingRecords : []).forEach(rawItem => {
+        if (!rawItem || typeof rawItem !== 'object') {
+          skipped += 1;
+          return;
+        }
+
+        const normalized = typeof normalizeFn === 'function' ? normalizeFn(rawItem) : rawItem;
+        if (!normalized || !normalized.id) {
+          skipped += 1;
+          return;
+        }
+        if (target === 'candidateVault' && !String(normalized.name || '').trim()) {
+          skipped += 1;
+          return;
+        }
+
+        if (indexById.has(normalized.id)) {
+          const existingIdx = indexById.get(normalized.id);
+          const existingItem = targetList[existingIdx];
+
+          if (typeof guardLockedFn === 'function' && guardLockedFn(existingItem)) {
+            lockedSkipped += 1;
+            return;
+          }
+
+          if (overwrite) {
+            targetList[existingIdx] = normalized;
+            lastAppliedItem = normalized;
+            updated += 1;
+          } else {
+            skipped += 1;
+          }
+        } else {
+          targetList.unshift(normalized);
+          indexById.clear();
+          targetList.forEach((it, idx) => indexById.set(it?.id, idx));
+          lastAppliedItem = normalized;
+          added += 1;
+        }
+      });
+
+      return { added, updated, skipped, lockedSkipped, lastAppliedItem };
+    }
+
     function previewPastedJsonVaultImport() {
       const target = document.getElementById('jsonImportTarget')?.value || 'trips';
       const rawText = document.getElementById('jsonImportTextarea')?.value || '';
@@ -16341,40 +17827,12 @@
 
       ensureStateCollections(appState);
       const list = target === 'trips' ? appState.trips : appState.candidateVault;
-      const indexById = new Map(list.map((item, idx) => [item?.id, idx]));
 
-      let added = 0;
-      let updated = 0;
-      let skipped = 0;
-      let lockedSkipped = 0;
-
-      incoming.forEach(rawItem => {
-        const normalized = target === 'trips'
-          ? normalizeImportedTrip(rawItem)
-          : normalizeImportedCandidate(rawItem);
-
-        if (target === 'candidateVault' && !normalized.name) {
-          skipped += 1;
-          return;
-        }
-
-        if (indexById.has(normalized.id)) {
-          const existingItem = list[indexById.get(normalized.id)];
-          if (target === 'trips' && isTripLocked(existingItem)) {
-            lockedSkipped += 1;
-            return;
-          }
-          if (overwrite) {
-            list[indexById.get(normalized.id)] = normalized;
-            updated += 1;
-          } else {
-            skipped += 1;
-          }
-        } else {
-          list.push(normalized);
-          indexById.set(normalized.id, list.length - 1);
-          added += 1;
-        }
+      const stats = mergeRecordsById(list, incoming, {
+        target,
+        overwrite,
+        normalizeFn: target === 'trips' ? normalizeImportedTrip : normalizeImportedCandidate,
+        guardLockedFn: target === 'trips' ? (item => isTripLocked(item)) : null
       });
 
       if (!saveState()) {
@@ -16385,8 +17843,8 @@
       closeModal();
       renderApp();
       if (typeof updateBadges === 'function') updateBadges();
-      const lockNote = lockedSkipped > 0 ? `、鎖定略過 ${lockedSkipped} 趟` : '';
-      showToast(`匯入完成：新增 ${added} 筆、更新 ${updated} 筆、略過 ${skipped} 筆${lockNote}`);
+      const lockNote = stats.lockedSkipped > 0 ? `、鎖定略過 ${stats.lockedSkipped} 趟` : '';
+      showToast(`匯入完成：新增 ${stats.added} 筆、更新 ${stats.updated} 筆、略過 ${stats.skipped} 筆${lockNote}`);
     }
 
     // --- 13E. 離線 JSON 檔匯出與匯入 ---
@@ -16422,22 +17880,26 @@
               toastMsg: '已成功還原完整備份資料'
             });
           } else if (parsed && parsed.id && parsed.name && Array.isArray(parsed.days)) {
-            const existingIdx = appState.trips.findIndex(t => t.id === parsed.id);
-            if (existingIdx !== -1 && isTripLocked(appState.trips[existingIdx])) {
-              showToast(`「${appState.trips[existingIdx].name}」目前已鎖定，請先解除鎖定再匯入覆蓋`, 'fa-lock');
+            const normalizedTrip = normalizeImportedTrip(parsed);
+            const stats = mergeRecordsById(appState.trips, [normalizedTrip], {
+              target: 'trips',
+              overwrite: true,
+              normalizeFn: x => x,
+              guardLockedFn: item => isTripLocked(item)
+            });
+
+            if (stats.lockedSkipped > 0) {
+              showToast(`「${normalizedTrip.name}」目前已鎖定，請先解除鎖定再匯入覆蓋`, 'fa-lock');
               return;
             }
-            if (typeof normalizeTrip === 'function') normalizeTrip(parsed);
-            if (typeof syncAllBookingsToDays === 'function') syncAllBookingsToDays(parsed);
-            if (existingIdx !== -1) appState.trips[existingIdx] = parsed;
-            else appState.trips.unshift(parsed);
-            appState.activeTripId = parsed.id;
+
+            appState.activeTripId = normalizedTrip.id;
             appState.activeViewMode = 'trip';
-            selectedDayIndex = resolveInitialSelectedDay(parsed);
+            selectedDayIndex = resolveInitialSelectedDay(normalizedTrip);
             if (!saveState()) return;
             closeModal();
             renderApp();
-            showToast(`已匯入單趟旅程「${parsed.name}」`);
+            showToast(`已匯入單趟旅程「${normalizedTrip.name}」`);
           } else {
             showToast('備份格式不符，請確認檔案內容');
           }
@@ -16449,6 +17911,7 @@
       };
       reader.readAsText(file);
     }
+
 
     // =========================================================================
     // 應用程式初始化與首次渲染啟動
