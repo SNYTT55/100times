@@ -3506,7 +3506,12 @@
       appState.activeViewMode = 'trip';
       appState.activeTripId = tripId;
       if (targetPerspective) appState.activePerspective = targetPerspective;
+
+      shopStatusFilter = 'all';
       shopLocationFilter = 'all';
+      candidateCategoryFilter = 'all';
+      candidateRegionFilter = 'all';
+
       const trip = getActiveTrip();
       selectedDayIndex = resolveInitialSelectedDay(trip);
       saveState();
@@ -17063,7 +17068,7 @@ function getTemplateBagGroupMap(bagName) {
       const rowId = generateIndependentItemId('trb');
       const row = document.createElement('div');
       row.className = 'bg-white border border-[#EAE6DF] rounded-lg p-2 space-y-1.5';
-      row.dataset.batchRowId = rowId;
+      row.dataset.batchRowId = rowId; // DOM 會產生 data-batch-row-id
       row.innerHTML = `
         <div class="flex items-center gap-1.5">
           <input type="text" data-b-merchant value="${escapeHtml(prefillMerchant)}" placeholder="專櫃／店名（例如：某某百貨 3F 服飾）"
@@ -17084,20 +17089,20 @@ function getTemplateBagGroupMap(bagName) {
             oninput="recalcBatchDraftRow(this)"
             class="h-7 px-2 rounded border border-[#EAE6DF] bg-[#FAF9F6] text-[11px] text-[#3A3734] tabular-nums focus:border-[#8C7A6B] focus:outline-none">
           <input type="number" inputmode="numeric" data-b-tax value="${prefillTax}" placeholder="退稅額（可按系統填）"
-            class="h-7 px-2 rounded border border-[#5E7867]/40 bg-[#E9EFEA]/50 text-[11px] font-bold text-[#5E7867] tabular-nums focus:border-[#5E7867] focus:outline-none">
+            class="h-7 px-2 rounded border border-[#5E7867]/40 bg-[#E9EFEA]/60 text-[11px] font-bold text-[#5E7867] tabular-nums focus:border-[#5E7867] focus:outline-none">
         </div>
       `;
       wrap.appendChild(row);
     }
 
     function removeBatchTaxDraftRow(btn) {
-      const row = btn.closest('[data-batchRowId]');
+      const row = btn.closest('[data-batch-row-id]');
       const wrap = document.getElementById('trBatchRows');
       if (row && wrap && wrap.children.length > 1) row.remove();
     }
 
     function recalcBatchDraftRow(el) {
-      const row = el.closest('[data-batchRowId]');
+      const row = el.closest('[data-batch-row-id]');
       if (!row) return;
       const rateVal = row.querySelector('[data-b-rate]')?.value;
       if (rateVal === 'mixed') return;
@@ -17275,7 +17280,6 @@ function getTemplateBagGroupMap(bagName) {
 
       if (!existing) {
         addBatchTaxDraftRow();
-        addBatchTaxDraftRow();
       }
 
       refreshTaxRefundDayEvents();
@@ -17369,7 +17373,7 @@ function getTemplateBagGroupMap(bagName) {
 
       const isBatchMode = !editId && !document.getElementById('trBatchSection')?.classList.contains('hidden');
       if (isBatchMode) {
-        const rows = Array.from(document.querySelectorAll('#trBatchRows [data-batchRowId]'));
+        const rows = Array.from(document.querySelectorAll('#trBatchRows [data-batch-row-id]'));
         let addedCount = 0;
 
         rows.forEach(row => {
