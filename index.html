@@ -345,7 +345,7 @@
         <div class="flex items-center gap-1.5 shrink-0">
           <button type="button" id="headerNewTripBtn" onclick="openNewTripModal()"
             class="muji-btn bg-[#8C7A6B] text-white px-2.5 py-1.5 text-xs font-medium flex items-center gap-1">
-            <i class="fa-solid fa-plus text-[10px]"></i> 新旅程
+            <i class="fa-solid folder-plus text-[10px]"></i> 新旅程
           </button>
           <button type="button" id="headerQuickTaxBtn" onclick="openTaxRefundModal()" title="記錄退稅消費" aria-label="記錄退稅消費"
             class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-lg border border-[#EAE6DF] bg-white hover:border-[#5E7867] text-[#5E7867] text-[11px] font-medium leading-none cursor-pointer transition-colors">
@@ -872,6 +872,7 @@
     // =========================================================================
     // BLOCK 2. 應用程式狀態、UI 暫存變數、本機存取與旅程鎖定判斷
     // =========================================================================
+    let appState = null;
     let selectedDayIndex = 0;
     let shopViewMode = 'trip';
     let shopStatusFilter = 'all';
@@ -897,6 +898,58 @@
     const postTripTaxMethodExpanded = {};
     const postTripTaxCompanyExpanded = {};
     const unlockedTaxSettlementGroups = new Set();
+
+    (function installP0DependencyGuards() {
+      const warnMissing = (fnName) => {
+        if (typeof showToast === 'function') {
+          showToast(`功能模組尚未載入（${fnName}），請確認完整程式區塊`);
+        }
+        console.warn(`[P0 Guard] Missing dependency: ${fnName}`);
+      };
+
+      const ensureFn = (name, fallback) => {
+        if (typeof window[name] !== 'function') {
+          window[name] = fallback;
+        }
+      };
+
+      // 狀態與集合防呆（僅保留非重複宣告的缺漏防呆）
+      ensureFn('ensureHotelVault', () => {
+        warnMissing('ensureHotelVault');
+        if (!appState || typeof appState !== 'object') return [];
+        if (!Array.isArray(appState.hotelVault)) appState.hotelVault = [];
+        return appState.hotelVault;
+      });
+
+      // 外部連結委派防呆
+      ensureFn('handleTaxCompanyExternalLinkClick', (event) => {
+        const el = event?.target?.closest?.('[data-tax-external-url]');
+        if (!el) return;
+        event.preventDefault();
+        const raw = el.dataset.taxExternalUrl || '';
+        if (typeof openSanitizedExternalUrl === 'function') {
+          openSanitizedExternalUrl(raw);
+        } else if (/^https?:\/\//i.test(raw)) {
+          window.open(raw, '_blank', 'noopener,noreferrer');
+        }
+      });
+
+      // 同步函式防呆（避免未載入完整區塊時靜默中斷）
+      ['syncReservationsToDays', 'syncHotelsToDays', 'syncTransitBookingsToDays'].forEach((fnName) => {
+        ensureFn(fnName, () => console.warn(`[P0 Guard] Missing sync helper: ${fnName}`));
+      });
+
+      // 尚未載入的互動 Modal 明確提示（取代 ReferenceError）
+      [
+        'openSyncModal', 'openAddVaultShopModal', 'importVaultItemToTrip',
+        'openAddTripShopModal', 'toggleTripShopItem', 'deleteTripShopItem',
+        'openAssignShopToEventModal', 'openCandidateModal', 'openRenameGroupCardModal',
+        'dissolveCandidateGroupCard', 'deleteCandidate', 'openGroupSubItemEditModal',
+        'ungroupCandidateSubItem', 'deleteVaultShopItem', 'openTransferCandidateModal'
+      ].forEach((fnName) => {
+        ensureFn(fnName, () => warnMissing(fnName));
+      });
+    })();
 
     function createEmptyTripShell(id = 'trip_default', name = '新旅程') {
       return {
@@ -936,7 +989,7 @@
         intripSubView: 'daily',
         cloudSettings: { webhookUrl: '', lastSyncedAt: '' },
         packingTemplates: [
-          { id: 'tpl_base_wardrobe', name: '班底基礎裝備（全季通用）', seasonTag: '常駐班底', items: [...BASE_WARDROBE_PACKING] }
+          { id: 'tpl_base_wardrobe', name: '班底基礎裝備（全季通用）', seasonTag: '常駐班底', items: deepCloneWithoutSharedRef(BASE_WARDROBE_PACKING) }
         ],
         masterShoppingVault: [],
         luxuryVault: [],
@@ -1108,7 +1161,7 @@
 
             if (!Array.isArray(parsed.packingTemplates) || parsed.packingTemplates.length === 0) {
               parsed.packingTemplates = [
-                { id: 'tpl_base_wardrobe', name: '班底基礎裝備（全季通用）', seasonTag: '常駐班底', items: [...BASE_WARDROBE_PACKING] },
+                { id: 'tpl_base_wardrobe', name: '班底基礎裝備（全季通用）', seasonTag: '常駐班底', items: deepCloneWithoutSharedRef(BASE_WARDROBE_PACKING) },
               ];
             }
 
@@ -1679,7 +1732,7 @@
         iconClass = 'fa-bed';
         defaultColor = 'text-[#8C7A6B]';
       } else if (['spot', 'sightseeing', '景點', '觀光', '行程'].includes(key)) {
-        iconClass = 'fa-square-check';
+        iconClass = 'fa-location-dot';
         defaultColor = 'text-[#8C7A6B]';
       }
 
@@ -1825,14 +1878,6 @@
       updateGroupActualReceived(String(el.dataset.taxGroupKey || ''), el.value, el.dataset.isCreditCard === 'true');
     }
 
-    function handlePrepSectionToggleClick(event) {
-      const el = getDelegatedActionEl(event?.target, '[data-prep-toggle-key]');
-      if (!el) return;
-      const key = String(el.dataset.prepToggleKey || '');
-      if (!key) return;
-      prepSectionToggleState[key] = !prepSectionToggleState[key];
-      renderMainContent(true);
-    }
 
     function handleShopJumpClick(event) {
       const el = getDelegatedActionEl(event?.target, '[data-jump-day-idx]');
@@ -1911,6 +1956,42 @@
       }
       return rawText;
     }
+
+    function withSubmitLock(e, fn) {
+      if (typeof lockSubmitButton === 'function' && !lockSubmitButton(e)) return;
+      const unlock = () => {
+        if (typeof unlockSubmitButton === 'function') unlockSubmitButton(e);
+      };
+
+      let settled = false;
+      const done = (ok = true) => {
+        if (settled) return;
+        settled = true;
+        if (ok === false) unlock();
+        else unlock();
+      };
+
+      try {
+        const result = fn(unlock);
+        if (result && typeof result.then === 'function') {
+          result.then(
+            (val) => done(val),
+            (err) => {
+              console.error(err);
+              done(false);
+              showToast('儲存時發生錯誤，請再試一次');
+            }
+          );
+          return;
+        }
+        done(result);
+      } catch (err) {
+        console.error(err);
+        done(false);
+        showToast('儲存時發生錯誤，請再試一次');
+      }
+    }
+
 
     // =========================================================================
     // BLOCK 4. 通用彈窗引擎、確認對話框與表單元件產生器
@@ -3435,9 +3516,6 @@
       showToast(hasToday ? `已進入「${trip.name}」，自動跳轉至今天` : `已進入「${trip.name}」`);
     }
 
-    function switchTrip(tripId) {
-      enterTrip(tripId);
-    }
 
     function switchPerspective(perspective) {
       appState.activeViewMode = 'trip';
@@ -4443,8 +4521,8 @@
                       class="h-7 bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2 rounded-lg text-[11px] font-medium leading-none inline-flex items-center cursor-pointer transition-colors">
                       掛載至地點
                     </button>
-                    <button type="button" onclick="deleteTripShopItem('${escapeAttr(item.id)}')" title="移除"
-                      class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center justify-center text-xs cursor-pointer transition-colors"><i class="fa-solid fa-xmark"></i></button>
+                   <button type="button" onclick="deleteTripShopItem('${escapeAttr(item.id)}')" title="移除"
+                      class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center justify-center text-xs cursor-pointer transition-colors"><i class="fa-solid fa-trash-can"></i></button>
                   ` : ''}
                 </div>
               </div>
@@ -5446,6 +5524,66 @@
     // =========================================================================
     // BLOCK 8. 行前準備（一）：預訂與票券（待預約、行程預訂、住宿、航班、車次）
     // =========================================================================
+    function renderBookingCardActionsHtml({
+      locked = false,
+      code = '',
+      codeCopyLabel = '已複製編號',
+      codePrefix = '#',
+      codeIconCls = 'text-[#8C7A6B]',
+      webUrl = '',
+      webTitle = '開啟相關網頁',
+      mapUrl = '',
+      mapTitle = '開啟地圖',
+      editHandler = '',
+      deleteHandler = ''
+    }) {
+      const safeWebUrl = typeof sanitizeUrl === 'function' ? sanitizeUrl(webUrl) : '';
+      const safeMapUrl = typeof sanitizeUrl === 'function' ? sanitizeUrl(mapUrl) : '';
+      const cleanCode = String(code || '').trim();
+
+      return `
+        <div class="flex items-center gap-0.5 shrink-0">
+          ${cleanCode ? `
+            <button type="button" data-copy-val="${escapeHtml(cleanCode)}"
+              onclick="copyText(this.dataset.copyVal, '${escapeAttr(codeCopyLabel)}')"
+              title="點擊複製${escapeAttr(codeCopyLabel.replace(/^已複製/, ''))}"
+              class="bg-[#F7F6F2] hover:bg-[#EFECE6] border border-[#EAE6DF] px-2 py-0.5 rounded-lg text-[11px] text-[#7D766D] inline-flex items-center gap-1 cursor-pointer max-w-[125px] mr-0.5">
+              <span class="truncate font-semibold text-[#3A3734]">${escapeHtml(codePrefix)}${escapeHtml(cleanCode)}</span>
+              <i class="fa-regular fa-copy text-[10px] ${escapeAttr(codeIconCls)} shrink-0" aria-hidden="true"></i>
+            </button>
+          ` : ''}
+          ${safeWebUrl ? `
+            <a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer"
+              title="${escapeAttr(webTitle)}" aria-label="${escapeAttr(webTitle)}"
+              class="w-7 h-7 rounded-lg text-[#8C7A6B] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs transition-colors">
+              <i class="fa-solid fa-globe" aria-hidden="true"></i>
+            </a>
+          ` : ''}
+          ${safeMapUrl ? `
+            <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer"
+              title="${escapeAttr(mapTitle)}" aria-label="${escapeAttr(mapTitle)}"
+              class="w-7 h-7 rounded-lg text-[#5E7867] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs transition-colors">
+              <i class="fa-solid fa-location-arrow" aria-hidden="true"></i>
+            </a>
+          ` : ''}
+          ${!locked ? `
+            ${editHandler ? `
+              <button type="button" onclick="${escapeAttr(editHandler)}" title="編輯" aria-label="編輯"
+                class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs cursor-pointer transition-colors">
+                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+              </button>
+            ` : ''}
+            ${deleteHandler ? `
+              <button type="button" onclick="${escapeAttr(deleteHandler)}" title="刪除" aria-label="刪除"
+                class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center justify-center text-xs cursor-pointer transition-colors">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+              </button>
+            ` : ''}
+          ` : ''}
+        </div>
+      `;
+    }
+
     function renderPrepPerspective(container) {
       const trip = getActiveTrip();
       const sub = appState.prepSubView || 'packing';
@@ -5606,8 +5744,6 @@
           ${reservations.length === 0 ? `
             <div class="muji-card p-5 text-center text-xs text-[#7D766D]">尚無預訂行程，新增後自動同步至每日行程。</div>
           ` : [...reservations].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)).map(res => {
-            const safeWebUrl = sanitizeUrl(res.webUrl);
-            const safeMapUrl = sanitizeUrl(res.mapUrl);
             return `
               <div class="muji-card p-3.5 space-y-2">
                 <div class="flex items-center justify-between gap-1.5">
@@ -5615,29 +5751,19 @@
                     ${formatShortDate(res.date)} (${getWeekdayStr(res.date)}) ${escapeHtml(res.time || '')}
                   </span>
 
-                  <div class="flex items-center gap-0.5 shrink-0">
-                    ${res.bookingCode ? `
-                      <button type="button" data-copy-val="${escapeHtml(res.bookingCode)}" onclick="copyText(this.dataset.copyVal, '已複製預約編號')" title="點擊複製預約編號"
-                        class="bg-[#F7F6F2] hover:bg-[#EFECE6] border border-[#EAE6DF] px-2 py-0.5 rounded-lg text-[11px] text-[#7D766D] flex items-center gap-1 cursor-pointer max-w-[125px] mr-0.5">
-                        <span class="truncate font-semibold text-[#3A3734]">#${escapeHtml(res.bookingCode)}</span>
-                        <i class="fa-regular fa-copy text-[10px] text-[#8C7A6B] shrink-0"></i>
-                      </button>
-                    ` : ''}
-                    ${safeWebUrl ? `
-                      <a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer" title="開啟相關網頁" aria-label="開啟相關網頁"
-                        class="text-[#8C7A6B] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-globe"></i></a>
-                    ` : ''}
-                    ${safeMapUrl ? `
-                      <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
-                        class="text-[#5E7867] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-location-arrow"></i></a>
-                    ` : ''}
-                    ${!locked ? `
-                      <button type="button" onclick="openReservationModal('${escapeAttr(res.id)}')" title="編輯"
-                        class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                      <button type="button" onclick="deleteReservation('${escapeAttr(res.id)}')" title="刪除"
-                        class="text-[#7D766D] hover:text-[#9C4646] p-1 text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
-                    ` : ''}
-                  </div>
+                  ${renderBookingCardActionsHtml({
+                    locked,
+                    code: res.bookingCode || '',
+                    codeCopyLabel: '已複製預約編號',
+                    codePrefix: '#',
+                    codeIconCls: 'text-[#8C7A6B]',
+                    webUrl: res.webUrl || '',
+                    webTitle: '開啟相關網頁',
+                    mapUrl: res.mapUrl || '',
+                    mapTitle: '開啟地圖',
+                    editHandler: `openReservationModal('${escapeAttr(res.id)}')`,
+                    deleteHandler: `deleteReservation('${escapeAttr(res.id)}')`
+                  })}
                 </div>
 
                 <h3 class="text-sm font-semibold text-[#3A3734] leading-snug">${renderEventTitleWithCategoryIcon(res.name, res.category)}</h3>
@@ -5677,8 +5803,6 @@
           ` : hotels.map((ht, idx) => {
             const roomVal = (ht.roomNumber || '').trim();
             const roomBadgeText = roomVal ? `${roomVal}${/房$/.test(roomVal) ? '' : '房'}` : '';
-            const safeWebUrl = sanitizeUrl(ht.webUrl);
-            const safeMapUrl = sanitizeUrl(ht.mapUrl);
             const priceBadgeText = formatHotelPriceBadgeText(ht);
             return `
               <div class="muji-card p-3.5 space-y-2">
@@ -5707,29 +5831,19 @@
                     ` : '')}
                   </div>
 
-                  <div class="flex items-center gap-0.5 shrink-0">
-                    ${ht.bookingCode ? `
-                      <button type="button" data-copy-val="${escapeHtml(ht.bookingCode)}" onclick="copyText(this.dataset.copyVal, '已複製訂房編號')" title="點擊複製訂房編號"
-                        class="bg-[#F7F6F2] hover:bg-[#EFECE6] border border-[#EAE6DF] px-2 py-0.5 rounded-lg text-[11px] text-[#7D766D] flex items-center gap-1 cursor-pointer max-w-[125px] mr-0.5">
-                        <span class="truncate font-semibold text-[#3A3734]">#${escapeHtml(ht.bookingCode)}</span>
-                        <i class="fa-regular fa-copy text-[10px] text-[#5E7867] shrink-0"></i>
-                      </button>
-                    ` : ''}
-                    ${safeWebUrl ? `
-                      <a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer" title="開啟官網／訂房網頁" aria-label="開啟官網／訂房網頁"
-                        class="text-[#8C7A6B] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-globe"></i></a>
-                    ` : ''}
-                    ${safeMapUrl ? `
-                      <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
-                        class="text-[#5E7867] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-location-arrow"></i></a>
-                    ` : ''}
-                    ${!locked ? `
-                      <button type="button" onclick="openHotelModal('${escapeAttr(ht.id)}')" title="編輯"
-                        class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                      <button type="button" onclick="deleteHotel('${escapeAttr(ht.id)}')" title="刪除"
-                        class="text-[#7D766D] hover:text-[#9C4646] p-1 text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
-                    ` : ''}
-                  </div>
+                  ${renderBookingCardActionsHtml({
+                    locked,
+                    code: ht.bookingCode || '',
+                    codeCopyLabel: '已複製訂房編號',
+                    codePrefix: '#',
+                    codeIconCls: 'text-[#5E7867]',
+                    webUrl: ht.webUrl || '',
+                    webTitle: '開啟官網／訂房網頁',
+                    mapUrl: ht.mapUrl || '',
+                    mapTitle: '開啟地圖',
+                    editHandler: `openHotelModal('${escapeAttr(ht.id)}')`,
+                    deleteHandler: `deleteHotel('${escapeAttr(ht.id)}')`
+                  })}
                 </div>
 
                 <h3 class="text-sm font-semibold text-[#3A3734] leading-snug">${renderEventTitleWithCategoryIcon(ht.name, 'bed')}</h3>
@@ -5858,8 +5972,6 @@
             const routeText = (tb.depStation || tb.arrStation)
               ? `${escapeHtml(tb.depStation || '出發站')} → ${escapeHtml(tb.arrStation || '抵達站')}`
               : '';
-            const safeWebUrl = sanitizeUrl(tb.webUrl);
-            const safeMapUrl = sanitizeUrl(tb.mapUrl);
             return `
               <div class="muji-card p-3.5 space-y-2">
                 <div class="flex items-center justify-between gap-1.5">
@@ -5867,29 +5979,19 @@
                     ${formatShortDate(tb.date)} (${getWeekdayStr(tb.date)}) ${escapeHtml(tb.depTime || '')}${tb.arrTime ? ` – ${escapeHtml(tb.arrTime)}` : ''}
                   </span>
 
-                  <div class="flex items-center gap-0.5 shrink-0">
-                    ${tb.bookingCode ? `
-                      <button type="button" data-copy-val="${escapeHtml(tb.bookingCode)}" onclick="copyText(this.dataset.copyVal, '已複製預約／取票碼')" title="點擊複製預約／取票碼"
-                        class="bg-[#F7F6F2] hover:bg-[#EFECE6] border border-[#EAE6DF] px-2 py-0.5 rounded-lg text-[11px] text-[#7D766D] flex items-center gap-1 cursor-pointer max-w-[125px] mr-0.5">
-                        <span class="truncate font-semibold text-[#3A3734]">#${escapeHtml(tb.bookingCode)}</span>
-                        <i class="fa-regular fa-copy text-[10px] text-[#5E7867] shrink-0"></i>
-                      </button>
-                    ` : ''}
-                    ${safeWebUrl ? `
-                      <a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer" title="開啟訂票／時刻表網頁" aria-label="開啟訂票／時刻表網頁"
-                        class="text-[#8C7A6B] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-globe"></i></a>
-                    ` : ''}
-                    ${safeMapUrl ? `
-                      <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
-                        class="text-[#5E7867] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-location-arrow"></i></a>
-                    ` : ''}
-                    ${!locked ? `
-                      <button type="button" onclick="openTransitBookingModal('${escapeAttr(tb.id)}')" title="編輯"
-                        class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                      <button type="button" onclick="deleteTransitBooking('${escapeAttr(tb.id)}')" title="刪除"
-                        class="text-[#7D766D] hover:text-[#9C4646] p-1 text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
-                    ` : ''}
-                  </div>
+                  ${renderBookingCardActionsHtml({
+                    locked,
+                    code: tb.bookingCode || '',
+                    codeCopyLabel: '已複製預約／取票碼',
+                    codePrefix: '#',
+                    codeIconCls: 'text-[#5E7867]',
+                    webUrl: tb.webUrl || '',
+                    webTitle: '開啟訂票／時刻表網頁',
+                    mapUrl: tb.mapUrl || '',
+                    mapTitle: '開啟地圖',
+                    editHandler: `openTransitBookingModal('${escapeAttr(tb.id)}')`,
+                    deleteHandler: `deleteTransitBooking('${escapeAttr(tb.id)}')`
+                  })}
                 </div>
 
                 <h3 class="text-sm font-semibold text-[#3A3734] leading-snug">${renderEventTitleWithCategoryIcon(tb.name, 'transport')}</h3>
@@ -6319,47 +6421,52 @@
 
     function saveReservation(e, resId) {
       e.preventDefault();
-      if (!lockSubmitButton(e)) return;
+      withSubmitLock(e, (unlock) => {
+        const trip = getActiveTrip();
+        if (!guardTripUnlocked(trip)) return false;
 
-      const trip = getActiveTrip();
-      if (!guardTripUnlocked(trip)) {
-        unlockSubmitButton(e);
-        return;
-      }
+        const resTime = normalize24hTimeInput(document.getElementById('resTime')?.value, false);
+        if (!resTime) {
+          showToast('請輸入正確的 24 小時制時間（例如 12:00）');
+          return false;
+        }
 
-      const resTime = normalize24hTimeInput(document.getElementById('resTime').value, false);
-      if (!resTime) {
-        showToast('請輸入正確的 24 小時制時間（例如 12:00）');
-        unlockSubmitButton(e);
-        return;
-      }
+        const name = (document.getElementById('resName')?.value || '').trim();
+        if (!name) {
+          showToast('請輸入預訂項目名稱');
+          return false;
+        }
 
-      const payload = {
-        id: resId || generateIndependentItemId('res'),
-        category: document.getElementById('resCat').value,
-        date: document.getElementById('resDate').value,
-        time: resTime,
-        name: document.getElementById('resName').value.trim(),
-        bookingCode: document.getElementById('resCode').value.trim(),
-        hours: document.getElementById('resHours').value.trim(),
-        address: document.getElementById('resAddress').value.trim(),
-        webUrl: document.getElementById('resWebUrl').value.trim(),
-        mapUrl: document.getElementById('resMapUrl').value.trim(),
-        note: document.getElementById('resNote').value.trim()
-      };
+        const payload = {
+          id: resId || generateIndependentItemId('res'),
+          category: document.getElementById('resCat')?.value || 'spot',
+          date: document.getElementById('resDate')?.value || '',
+          time: resTime,
+          name,
+          bookingCode: (document.getElementById('resCode')?.value || '').trim(),
+          hours: (document.getElementById('resHours')?.value || '').trim(),
+          address: (document.getElementById('resAddress')?.value || '').trim(),
+          webUrl: (document.getElementById('resWebUrl')?.value || '').trim(),
+          mapUrl: (document.getElementById('resMapUrl')?.value || '').trim(),
+          note: (document.getElementById('resNote')?.value || '').trim()
+        };
 
-      if (resId) {
-        const idx = trip.reservations.findIndex(r => r.id === resId);
-        if (idx !== -1) trip.reservations[idx] = payload;
-      } else {
-        trip.reservations.push(payload);
-      }
+        if (!Array.isArray(trip.reservations)) trip.reservations = [];
+        if (resId) {
+          const idx = trip.reservations.findIndex(r => r.id === resId);
+          if (idx !== -1) trip.reservations[idx] = payload;
+        } else {
+          trip.reservations.push(payload);
+        }
 
-      syncAllBookingsToDays(trip);
-      saveState();
-      closeModal();
-      renderMainContent(true);
-      showToast('已儲存預訂並同步行程');
+        syncAllBookingsToDays(trip);
+        if (!saveState()) return false;
+
+        closeModal();
+        unlock();
+        renderMainContent(true);
+        showToast('已儲存預訂並同步行程');
+      });
     }
 
     function deleteReservation(resId) {
@@ -6744,15 +6851,48 @@
 
     function saveHotel(e, hotelId) {
       e.preventDefault();
-      const trip = getActiveTrip();
-      if (!guardTripUnlocked(trip)) return;
+      if (typeof lockSubmitButton === 'function' && !lockSubmitButton(e)) return;
 
-      const name = document.getElementById('htName').value.trim();
+      const unlock = () => {
+        if (typeof unlockSubmitButton === 'function') unlockSubmitButton(e);
+      };
+
+      const trip = getActiveTrip();
+      if (!guardTripUnlocked(trip)) {
+        unlock();
+        return;
+      }
+
+      const name = (document.getElementById('htName')?.value || '').trim();
+      const checkInDate = (document.getElementById('htInDate')?.value || '').trim();
+      const checkOutDate = (document.getElementById('htOutDate')?.value || '').trim();
+
+      if (!name) {
+        showToast('請填寫飯店名稱');
+        unlock();
+        return;
+      }
+      if (!checkInDate || !checkOutDate) {
+        showToast('請填寫完整的入住與退房日期');
+        unlock();
+        return;
+      }
+      if (checkOutDate < checkInDate) {
+        showToast('退房日期不可早於入住日期');
+        unlock();
+        return;
+      }
+
       const englishName = (document.getElementById('htEnglishName')?.value || '').trim().toUpperCase();
-      const checkInDate = document.getElementById('htInDate').value;
-      const checkInTime = normalize24hTimeInput(document.getElementById('htInTime').value, true) || '15:00';
-      const checkOutDate = document.getElementById('htOutDate').value;
-      const checkOutTime = normalize24hTimeInput(document.getElementById('htOutTime').value, true) || '11:00';
+      const rawInTime = (document.getElementById('htInTime')?.value || '').trim();
+      const rawOutTime = (document.getElementById('htOutTime')?.value || '').trim();
+      const checkInTime = rawInTime ? normalize24hTimeInput(rawInTime, true) : '15:00';
+      const checkOutTime = rawOutTime ? normalize24hTimeInput(rawOutTime, true) : '11:00';
+      if (checkInTime === null || checkOutTime === null) {
+        showToast('請輸入正確的 24 小時制入住／退房時間（例如 15:00）');
+        unlock();
+        return;
+      }
 
       const jpyRaw = document.getElementById('htJpyTotal')?.value ?? '';
       const twdRaw = document.getElementById('htTwdTotal')?.value ?? '';
@@ -6773,15 +6913,15 @@
         ? (Number.isFinite(jpyNum) && jpyNum > 0 ? jpyNum : '')
         : (Number.isFinite(twdNum) && twdNum > 0 ? twdNum : '');
 
-      const bookingCode = document.getElementById('htCode')?.value.trim() || '';
-      const roomNumber = document.getElementById('htRoomNumber')?.value.trim() || '';
-      const address = document.getElementById('htAddr')?.value.trim() || '';
+      const bookingCode = (document.getElementById('htCode')?.value || '').trim();
+      const roomNumber = (document.getElementById('htRoomNumber')?.value || '').trim();
+      const address = (document.getElementById('htAddr')?.value || '').trim();
       const postalCode = (document.getElementById('htPostal')?.value || '').trim().replace(/-/g, '');
       const street = (document.getElementById('htStreet')?.value || '').trim().toUpperCase();
-      const phone = document.getElementById('htPhone')?.value.trim() || '';
-      const webUrl = document.getElementById('htWebUrl')?.value.trim() || '';
-      const mapUrl = document.getElementById('htMap')?.value.trim() || '';
-      const note = document.getElementById('htNote')?.value.trim() || '';
+      const phone = (document.getElementById('htPhone')?.value || '').trim();
+      const webUrl = (document.getElementById('htWebUrl')?.value || '').trim();
+      const mapUrl = (document.getElementById('htMap')?.value || '').trim();
+      const note = (document.getElementById('htNote')?.value || '').trim();
 
       const hotelPayload = {
         name,
@@ -6814,7 +6954,7 @@
         trip.hotels.push({ id: generateIndependentItemId('ht'), ...hotelPayload });
       }
 
-      const saveToVault = document.getElementById('htSaveToVault')?.checked;
+      const saveToVault = Boolean(document.getElementById('htSaveToVault')?.checked);
       if (saveToVault && name) {
         const vault = ensureHotelVault();
         const vIdx = vault.findIndex(v => String(v.name || '').trim().toLowerCase() === name.toLowerCase());
@@ -6831,19 +6971,21 @@
           mapUrl,
           note
         };
-        if (vIdx !== -1) {
-          vault[vIdx] = { ...vault[vIdx], ...vaultData };
-        } else {
-          vault.push({ id: generateIndependentItemId('hv'), ...vaultData });
-        }
+        if (vIdx !== -1) vault[vIdx] = { ...vault[vIdx], ...vaultData };
+        else vault.push({ id: generateIndependentItemId('hv'), ...vaultData });
       }
 
       syncAllBookingsToDays(trip);
-      saveState();
+      if (!saveState()) {
+        unlock();
+        return;
+      }
       closeModal();
+      unlock();
       renderMainContent(true);
       showToast('已儲存住宿飯店並同步時間軸與 VJW');
     }
+
 
     function deleteHotel(hotelId) {
       const trip = getActiveTrip();
@@ -7270,31 +7412,47 @@
 
     function saveFlight(e, flightId) {
       e.preventDefault();
+      if (typeof lockSubmitButton === 'function' && !lockSubmitButton(e)) return;
+
+      const unlock = () => {
+        if (typeof unlockSubmitButton === 'function') unlockSubmitButton(e);
+      };
+
       const trip = getActiveTrip();
-      if (!guardTripUnlocked(trip)) return;
+      if (!guardTripUnlocked(trip)) {
+        unlock();
+        return;
+      }
       trip.flights = trip.flights || [];
 
       const getTermVal = (id) => (document.getElementById(id)?.value || '').trim();
+      const failWithToast = (msg) => {
+        showToast(msg);
+        unlock();
+        return;
+      };
 
       if (flightId) {
-        const depTime = normalize24hTimeInput(document.getElementById('flDepTime').value, false);
-        const arrTime = normalize24hTimeInput(document.getElementById('flArrTime').value, false);
-        if (!depTime || !arrTime) {
-          showToast('請輸入正確的 24 小時制起飛／抵達時間（例如 08:15）');
-          return;
-        }
+        const date = (document.getElementById('flDate')?.value || '').trim();
+        const flightNo = (document.getElementById('flNo')?.value || '').trim();
+        if (!date) return failWithToast('請填寫航班日期');
+        if (!flightNo) return failWithToast('請填寫班機代號');
+
+        const depTime = normalize24hTimeInput(document.getElementById('flDepTime')?.value, false);
+        const arrTime = normalize24hTimeInput(document.getElementById('flArrTime')?.value, false);
+        if (!depTime || !arrTime) return failWithToast('請輸入正確的 24 小時制起飛／抵達時間（例如 08:15）');
 
         const payload = {
           id: flightId,
-          direction: document.getElementById('flDir').value,
-          date: document.getElementById('flDate').value,
-          airline: document.getElementById('flAirline').value.trim(),
-          flightNo: document.getElementById('flNo').value.trim(),
-          bookingCode: document.getElementById('flCode').value.trim(),
-          depAirport: document.getElementById('flDepPort').value.trim(),
+          direction: document.getElementById('flDir')?.value || '去程',
+          date,
+          airline: (document.getElementById('flAirline')?.value || '').trim(),
+          flightNo,
+          bookingCode: (document.getElementById('flCode')?.value || '').trim(),
+          depAirport: (document.getElementById('flDepPort')?.value || '').trim(),
           depTerminal: getTermVal('flDepTerm'),
           depTime,
-          arrAirport: document.getElementById('flArrPort').value.trim(),
+          arrAirport: (document.getElementById('flArrPort')?.value || '').trim(),
           arrTerminal: getTermVal('flArrTerm'),
           arrTime
         };
@@ -7303,66 +7461,64 @@
       } else {
         const isSingleVisible = !document.getElementById('singleFieldsBox')?.classList.contains('hidden');
         if (isSingleVisible) {
-          const singleNo = document.getElementById('sgFlNo').value.trim();
-          if (!singleNo) {
-            showToast('請填寫班機代號');
-            return;
-          }
-          const depTime = normalize24hTimeInput(document.getElementById('sgFlDepTime').value, false);
-          const arrTime = normalize24hTimeInput(document.getElementById('sgFlArrTime').value, false);
-          if (!depTime || !arrTime) {
-            showToast('請輸入正確的 24 小時制起飛／抵達時間（例如 08:15）');
-            return;
-          }
+          const date = (document.getElementById('sgFlDate')?.value || '').trim();
+          const singleNo = (document.getElementById('sgFlNo')?.value || '').trim();
+          if (!date) return failWithToast('請填寫航班日期');
+          if (!singleNo) return failWithToast('請填寫班機代號');
+
+          const depTime = normalize24hTimeInput(document.getElementById('sgFlDepTime')?.value, false);
+          const arrTime = normalize24hTimeInput(document.getElementById('sgFlArrTime')?.value, false);
+          if (!depTime || !arrTime) return failWithToast('請輸入正確的 24 小時制起飛／抵達時間（例如 08:15）');
 
           trip.flights.push({
             id: generateIndependentItemId('fl'),
-            direction: document.getElementById('sgFlDir').value,
-            date: document.getElementById('sgFlDate').value,
-            airline: document.getElementById('sgFlAirline').value.trim(),
+            direction: document.getElementById('sgFlDir')?.value || '去程',
+            date,
+            airline: (document.getElementById('sgFlAirline')?.value || '').trim(),
             flightNo: singleNo,
-            bookingCode: document.getElementById('sgFlCode').value.trim(),
-            depAirport: document.getElementById('sgFlDepPort').value.trim(),
+            bookingCode: (document.getElementById('sgFlCode')?.value || '').trim(),
+            depAirport: (document.getElementById('sgFlDepPort')?.value || '').trim(),
             depTerminal: getTermVal('sgFlDepTerm'),
             depTime,
-            arrAirport: document.getElementById('sgFlArrPort').value.trim(),
+            arrAirport: (document.getElementById('sgFlArrPort')?.value || '').trim(),
             arrTerminal: getTermVal('sgFlArrTerm'),
             arrTime
           });
         } else {
+          const outDate = (document.getElementById('rtOutDate')?.value || '').trim();
+          const backDate = (document.getElementById('rtBackDate')?.value || '').trim();
           const outNo = (document.getElementById('rtOutNo')?.value || '').trim();
           const backNo = (document.getElementById('rtBackNo')?.value || '').trim();
-          if (!outNo && !backNo) {
-            showToast('請至少填寫去程或回程班機代號');
-            return;
-          }
 
-          const outDepTime = outNo ? normalize24hTimeInput(document.getElementById('rtOutDepTime').value, false) : '';
-          const outArrTime = outNo ? normalize24hTimeInput(document.getElementById('rtOutArrTime').value, false) : '';
+          if (!outNo && !backNo) return failWithToast('請至少填寫去程或回程班機代號');
+          if (outNo && !outDate) return failWithToast('請填寫去程日期');
+          if (backNo && !backDate) return failWithToast('請填寫回程日期');
+          if (outDate && backDate && backDate < outDate) return failWithToast('回程日期不可早於去程日期');
+
+          const outDepTime = outNo ? normalize24hTimeInput(document.getElementById('rtOutDepTime')?.value, false) : '';
+          const outArrTime = outNo ? normalize24hTimeInput(document.getElementById('rtOutArrTime')?.value, false) : '';
           if (outNo && (!outDepTime || !outArrTime)) {
-            showToast('請輸入正確的去程 24 小時制起飛／抵達時間（例如 08:00）');
-            return;
+            return failWithToast('請輸入正確的去程 24 小時制起飛／抵達時間（例如 08:00）');
           }
 
-          const backDepTime = backNo ? normalize24hTimeInput(document.getElementById('rtBackDepTime').value, false) : '';
-          const backArrTime = backNo ? normalize24hTimeInput(document.getElementById('rtBackArrTime').value, false) : '';
+          const backDepTime = backNo ? normalize24hTimeInput(document.getElementById('rtBackDepTime')?.value, false) : '';
+          const backArrTime = backNo ? normalize24hTimeInput(document.getElementById('rtBackArrTime')?.value, false) : '';
           if (backNo && (!backDepTime || !backArrTime)) {
-            showToast('請輸入正確的回程 24 小時制起飛／抵達時間（例如 17:00）');
-            return;
+            return failWithToast('請輸入正確的回程 24 小時制起飛／抵達時間（例如 17:00）');
           }
 
-          const outDep = document.getElementById('rtOutDepPort').value.trim();
-          const outArr = document.getElementById('rtOutArrPort').value.trim();
-          const backDep = document.getElementById('rtBackDepPort').value.trim() || outArr;
-          const backArr = document.getElementById('rtBackArrPort').value.trim() || outDep;
-          const bookingCode = document.getElementById('rtBookingCode').value.trim();
+          const outDep = (document.getElementById('rtOutDepPort')?.value || '').trim();
+          const outArr = (document.getElementById('rtOutArrPort')?.value || '').trim();
+          const backDep = (document.getElementById('rtBackDepPort')?.value || '').trim() || outArr;
+          const backArr = (document.getElementById('rtBackArrPort')?.value || '').trim() || outDep;
+          const bookingCode = (document.getElementById('rtBookingCode')?.value || '').trim();
 
           if (outNo) {
             trip.flights.push({
               id: generateIndependentItemId('fl_out'),
               direction: '去程',
-              date: document.getElementById('rtOutDate').value,
-              airline: document.getElementById('rtOutAirline').value.trim(),
+              date: outDate,
+              airline: (document.getElementById('rtOutAirline')?.value || '').trim(),
               flightNo: outNo,
               bookingCode,
               depAirport: outDep,
@@ -7378,8 +7534,8 @@
             trip.flights.push({
               id: generateIndependentItemId('fl_back'),
               direction: '回程',
-              date: document.getElementById('rtBackDate').value,
-              airline: document.getElementById('rtBackAirline').value.trim(),
+              date: backDate,
+              airline: (document.getElementById('rtBackAirline')?.value || '').trim(),
               flightNo: backNo,
               bookingCode,
               depAirport: backDep,
@@ -7394,8 +7550,12 @@
       }
 
       syncAllBookingsToDays(trip);
-      saveState();
+      if (!saveState()) {
+        unlock();
+        return;
+      }
       closeModal();
+      unlock();
       renderMainContent(true);
       showToast('已儲存航班並同步起飛前 2 小時提醒');
     }
@@ -7536,57 +7696,61 @@
 
     function saveTransitBooking(e, transitId) {
       e.preventDefault();
-      if (!lockSubmitButton(e)) return;
+      withSubmitLock(e, (unlock) => {
+        const trip = getActiveTrip();
+        if (!guardTripUnlocked(trip)) return false;
 
-      const trip = getActiveTrip();
-      if (!guardTripUnlocked(trip)) {
-        unlockSubmitButton(e);
-        return;
-      }
+        const depTime = normalize24hTimeInput(document.getElementById('tbDepTime')?.value, false);
+        if (!depTime) {
+          showToast('請輸入正確的 24 小時制出發時間（例如 09:17）');
+          return false;
+        }
 
-      const depTime = normalize24hTimeInput(document.getElementById('tbDepTime').value, false);
-      if (!depTime) {
-        showToast('請輸入正確的 24 小時制出發時間（例如 09:17）');
-        unlockSubmitButton(e);
-        return;
-      }
-      const rawArrTime = document.getElementById('tbArrTime').value.trim();
-      const arrTime = rawArrTime ? normalize24hTimeInput(rawArrTime, true) : '';
-      if (rawArrTime && arrTime === null) {
-        showToast('請輸入正確的 24 小時制抵達時間（例如 11:30 或留空）');
-        unlockSubmitButton(e);
-        return;
-      }
+        const rawArrTime = (document.getElementById('tbArrTime')?.value || '').trim();
+        const arrTime = rawArrTime ? normalize24hTimeInput(rawArrTime, true) : '';
+        if (rawArrTime && arrTime === null) {
+          showToast('請輸入正確的 24 小時制抵達時間（例如 11:30 或留空）');
+          return false;
+        }
 
-      if (!Array.isArray(trip.transitBookings)) trip.transitBookings = [];
-      const payload = {
-        id: transitId || generateIndependentItemId('tb'),
-        name: document.getElementById('tbName').value.trim(),
-        date: document.getElementById('tbDate').value,
-        depTime,
-        arrTime: arrTime || '',
-        depStation: document.getElementById('tbDepStation').value.trim(),
-        arrStation: document.getElementById('tbArrStation').value.trim(),
-        seatInfo: document.getElementById('tbSeat').value.trim(),
-        bookingCode: document.getElementById('tbCode').value.trim(),
-        imageUrl: document.getElementById('tbImgData').value,
-        webUrl: document.getElementById('tbWebUrl').value.trim(),
-        mapUrl: document.getElementById('tbMapUrl').value.trim(),
-        note: document.getElementById('tbNote').value.trim()
-      };
+        const name = (document.getElementById('tbName')?.value || '').trim();
+        if (!name) {
+          showToast('請輸入車次／巴士名稱');
+          return false;
+        }
 
-      if (transitId) {
-        const idx = trip.transitBookings.findIndex(t => t.id === transitId);
-        if (idx !== -1) trip.transitBookings[idx] = payload;
-      } else {
-        trip.transitBookings.push(payload);
-      }
+        if (!Array.isArray(trip.transitBookings)) trip.transitBookings = [];
+        const payload = {
+          id: transitId || generateIndependentItemId('tb'),
+          name,
+          date: document.getElementById('tbDate')?.value || '',
+          depTime,
+          arrTime: arrTime || '',
+          depStation: (document.getElementById('tbDepStation')?.value || '').trim(),
+          arrStation: (document.getElementById('tbArrStation')?.value || '').trim(),
+          seatInfo: (document.getElementById('tbSeat')?.value || '').trim(),
+          bookingCode: (document.getElementById('tbCode')?.value || '').trim(),
+          imageUrl: document.getElementById('tbImgData')?.value || '',
+          webUrl: (document.getElementById('tbWebUrl')?.value || '').trim(),
+          mapUrl: (document.getElementById('tbMapUrl')?.value || '').trim(),
+          note: (document.getElementById('tbNote')?.value || '').trim()
+        };
 
-      syncAllBookingsToDays(trip);
-      saveState();
-      closeModal();
-      renderMainContent(true);
-      showToast('已儲存車次並同步至當日行程');
+        if (transitId) {
+          const idx = trip.transitBookings.findIndex(t => t.id === transitId);
+          if (idx !== -1) trip.transitBookings[idx] = payload;
+        } else {
+          trip.transitBookings.push(payload);
+        }
+
+        syncAllBookingsToDays(trip);
+        if (!saveState()) return false;
+
+        closeModal();
+        unlock();
+        renderMainContent(true);
+        showToast('已儲存車次並同步至當日行程');
+      });
     }
 
     function deleteTransitBooking(transitId) {
@@ -7607,14 +7771,40 @@
       openImagePreviewModal(tb.name || '票券截圖', tb.imageUrl);
     }
 
+    function sanitizeImagePreviewSrc(rawSrc) {
+      const trimmed = String(rawSrc || '').trim();
+      if (!trimmed) return '';
+
+      // 只允許常見安全點陣圖 Data URL（排除 SVG / HTML / script 注入風險）
+      if (/^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(trimmed)) {
+        return trimmed.replace(/\s+/g, '');
+      }
+
+      // 外部圖片僅允許 HTTPS
+      if (/^https:\/\//i.test(trimmed)) {
+        return trimmed;
+      }
+
+      return '';
+    }
+
     function openImagePreviewModal(title, imgSrc) {
+      const safeSrc = sanitizeImagePreviewSrc(imgSrc);
+      if (!safeSrc) {
+        showToast('圖片連結或格式不安全，已阻擋預覽');
+        return;
+      }
+
       openModal(`
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">${escapeHtml(title)}</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">${escapeHtml(title || '票券截圖')}</h3>
+          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
         </div>
         <div class="bg-white border border-[#EAE6DF] rounded-xl p-2">
-          <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(title)}" class="w-full max-h-[65vh] object-contain mx-auto block rounded-lg">
+          <img src="${escapeHtml(safeSrc)}" alt="${escapeHtml(title || '票券截圖')}"
+            class="w-full max-h-[65vh] object-contain mx-auto block rounded-lg">
         </div>
       `);
     }
@@ -7790,22 +7980,23 @@
                     <div class="min-w-0 flex-1 font-medium ${isEvAuto ? 'text-[#B93838]' : 'text-[#3A3734]'}" title="${isEvAuto ? '由「預訂與票券」同步產生，不可直接變動' : ''}">${renderEventTitleWithCategoryIcon(ev.title, ev.type, true)}</div>
                   </div>
                   ${canEditItem ? `
-                    <div class="flex items-center gap-1 shrink-0">
+                    <div class="flex items-center gap-0.5 shrink-0">
                       ${gItemIdx > 0 ? `
-                        <button type="button" data-group-name="${escapeHtml(blk.groupName)}" onclick="reorderEventInGroup(${dayIdx}, this.dataset.groupName || '', '${escapeAttr(ev.id)}', -1)" title="群組內上移"
-                          class="w-6 h-6 rounded text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] text-[10px] cursor-pointer">↑</button>
+                        <button type="button" data-group-name="${escapeHtml(blk.groupName)}" onclick="reorderEventInGroup(${dayIdx}, this.dataset.groupName || '', '${escapeAttr(ev.id)}', -1)" title="群組內上移" aria-label="群組內上移"
+                          class="w-6 h-6 rounded text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] inline-flex items-center justify-center text-[10px] cursor-pointer"><i class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>
                       ` : ''}
                       ${gItemIdx < blk.items.length - 1 ? `
-                        <button type="button" data-group-name="${escapeHtml(blk.groupName)}" onclick="reorderEventInGroup(${dayIdx}, this.dataset.groupName || '', '${escapeAttr(ev.id)}', 1)" title="群組內下移"
-                          class="w-6 h-6 rounded text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] text-[10px] cursor-pointer">↓</button>
+                        <button type="button" data-group-name="${escapeHtml(blk.groupName)}" onclick="reorderEventInGroup(${dayIdx}, this.dataset.groupName || '', '${escapeAttr(ev.id)}', 1)" title="群組內下移" aria-label="群組內下移"
+                          class="w-6 h-6 rounded text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] inline-flex items-center justify-center text-[10px] cursor-pointer"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
                       ` : ''}
                       <button type="button" onclick="openGroupSubEventModal(${dayIdx}, '${escapeAttr(ev.id)}')" title="單獨編輯此分項"
                         class="w-6 h-6 rounded text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] inline-flex items-center justify-center text-[10px] cursor-pointer">
                         <i class="fa-solid fa-pen"></i>
                       </button>
                       <button type="button" onclick="ungroupSingleEvent(${dayIdx}, '${escapeAttr(ev.id)}')" title="將此分項移出群組"
-                        class="h-6 px-1.5 rounded text-[10px] text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center cursor-pointer">
-                        移出
+                        class="h-6 px-1.5 rounded text-[10px] text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center gap-0.5 cursor-pointer">
+                        <i class="fa-solid fa-right-from-bracket text-[9px]" aria-hidden="true"></i>
+                        <span>移出</span>
                       </button>
                     </div>
                   ` : (isEvAuto ? `
@@ -8359,43 +8550,142 @@
       `);
     }
 
+
+    function withSubmitLock(e, fn) {
+      if (typeof lockSubmitButton === 'function' && !lockSubmitButton(e)) return;
+      const unlock = () => {
+        if (typeof unlockSubmitButton === 'function') unlockSubmitButton(e);
+      };
+      try {
+        const ok = fn(unlock);
+        if (ok === false) unlock();
+      } catch (err) {
+        console.error(err);
+        unlock();
+        showToast('儲存時發生錯誤，請再試一次');
+      }
+    }
+
     function confirmGroupSchedule(e, fromDayIdx) {
       e.preventDefault();
-      const trip = getActiveTrip();
-      if (!guardTripUnlocked(trip)) return;
+      withSubmitLock(e, (unlock) => {
+        const trip = getActiveTrip();
+        if (!guardTripUnlocked(trip)) return false;
 
-      const groupName = (document.getElementById('groupSchedNameHidden')?.value || '').trim();
-      const targetDayIdx = parseInt(document.getElementById('groupSchedDaySelect')?.value, 10);
-      const normalizedTime = parseOptional24hTimeOrToast(document.getElementById('groupSchedTimeInput')?.value || '');
-      if (normalizedTime === null) return;
+        const groupName = (document.getElementById('groupSchedNameHidden')?.value || '').trim();
+        const targetDayIdx = parseInt(document.getElementById('groupSchedDaySelect')?.value, 10);
+        const normalizedTime = parseOptional24hTimeOrToast(document.getElementById('groupSchedTimeInput')?.value || '');
+        if (normalizedTime === null) return false;
 
-      const sourceDay = trip.days?.[fromDayIdx];
-      const targetDay = trip.days?.[targetDayIdx];
-      if (!sourceDay || !targetDay || !groupName) return;
+        const sourceDay = trip.days?.[fromDayIdx];
+        const targetDay = trip.days?.[targetDayIdx];
+        if (!sourceDay || !targetDay || !groupName) return false;
 
-      const moving = getGroupScheduleMembers(sourceDay, groupName);
-      if (moving.length === 0 || moving.some(isAutoSyncedEvent)) return;
+        const moving = getGroupScheduleMembers(sourceDay, groupName);
+        if (moving.length === 0 || moving.some(isAutoSyncedEvent)) return false;
 
-      moving.forEach(ev => {
-        ev.groupTime = normalizedTime;
-        ev.time = '';
+        moving.forEach(ev => {
+          ev.groupTime = normalizedTime;
+          ev.time = '';
+        });
+
+        if (fromDayIdx !== targetDayIdx) {
+          sourceDay.events = sourceDay.events.filter(ev => (ev.groupName || '').trim() !== groupName);
+          if (!Array.isArray(targetDay.events)) targetDay.events = [];
+          targetDay.events.push(...moving);
+        }
+
+        sortEventsByTimeInPlace(targetDay.events);
+        if (!saveState()) return false;
+        closeModal();
+        unlock();
+        renderMainContent(true);
+        showToast(
+          fromDayIdx !== targetDayIdx
+            ? `已將群組「${groupName}」移至 Day ${targetDayIdx + 1}${normalizedTime ? `（${normalizedTime}）` : ''}`
+            : (normalizedTime ? `已設定群組時段為 ${normalizedTime}` : '已清除群組時段')
+        );
       });
+    }
 
-      if (fromDayIdx !== targetDayIdx) {
-        sourceDay.events = sourceDay.events.filter(ev => (ev.groupName || '').trim() !== groupName);
+    function confirmQuickRescheduleEvent(e, fromDayIdx, eventId) {
+      e.preventDefault();
+      withSubmitLock(e, (unlock) => {
+        const trip = getActiveTrip();
+        if (!guardTripUnlocked(trip)) return false;
+
+        const targetDayIdx = parseInt(document.getElementById('rescheduleTargetDay')?.value, 10);
+        const rawTime = document.getElementById('rescheduleTimeInput')?.value || '';
+        const normalizedTime = parseOptional24hTimeOrToast(rawTime, '請輸入正確的 24 小時制時間（例如 09:30 或 14:15）');
+        if (normalizedTime === null) return false;
+
+        const sourceDay = trip.days[fromDayIdx];
+        const targetDay = trip.days[targetDayIdx];
+        if (!sourceDay || !targetDay) return false;
+
+        const srcIdx = (sourceDay.events || []).findIndex(item => item.id === eventId);
+        if (srcIdx === -1 || isAutoSyncedEvent(sourceDay.events[srcIdx])) return false;
+
+        const [moved] = sourceDay.events.splice(srcIdx, 1);
+        moved.time = normalizedTime;
+
         if (!Array.isArray(targetDay.events)) targetDay.events = [];
-        targetDay.events.push(...moving);
-      }
+        targetDay.events.push(moved);
+        sortEventsByTimeInPlace(targetDay.events);
 
-      sortEventsByTimeInPlace(targetDay.events);
-      saveState();
-      closeModal();
-      renderMainContent(true);
-      showToast(
-        fromDayIdx !== targetDayIdx
-          ? `已將群組「${groupName}」移至 Day ${targetDayIdx + 1}${normalizedTime ? `（${normalizedTime}）` : ''}`
-          : (normalizedTime ? `已設定群組時段為 ${normalizedTime}` : '已清除群組時段')
-      );
+        if (!saveState()) return false;
+        closeModal();
+        unlock();
+        renderMainContent(true);
+        showToast(
+          fromDayIdx !== targetDayIdx
+            ? `已移至 Day ${targetDayIdx + 1}${normalizedTime ? `（${normalizedTime}）` : ''}`
+            : (normalizedTime ? `已更新時間為 ${normalizedTime} 並排序` : '已清除行程時間')
+        );
+      });
+    }
+
+    function saveGroupBundle(e) {
+      e.preventDefault();
+      withSubmitLock(e, (unlock) => {
+        const trip = getActiveTrip();
+        if (!guardTripUnlocked(trip)) return false;
+        const dayIdx = parseInt(document.getElementById('bundleDaySelect').value, 10);
+        const groupName = (document.getElementById('bundleGroupNameInput')?.value || '').trim();
+        const rawGroupTime = (document.getElementById('bundleGroupTimeInput')?.value || '').trim();
+        const normalizedGroupTime = parseOptional24hTimeOrToast(rawGroupTime, '請輸入正確的 24 小時制群組時段（例如 10:00 或留空）');
+        if (normalizedGroupTime === null) return false;
+
+        const checkedIds = Array.from(document.querySelectorAll('input[name="bundleEvId"]:checked')).map(el => el.value);
+        if (!groupName || checkedIds.length === 0) {
+          showToast('請填寫群組名稱並至少勾選 1 個行程');
+          return false;
+        }
+
+        const day = trip.days[dayIdx];
+        if (!day) return false;
+
+        const selectedEvents = (day.events || []).filter(ev => !isAutoSyncedEvent(ev) && checkedIds.includes(ev.id));
+        const fallbackTime = selectedEvents.map(ev => (ev.groupTime || ev.time || '').trim()).find(Boolean) || '';
+        const finalGroupTime = normalizedGroupTime || fallbackTime;
+
+        selectedEvents.forEach(ev => {
+          ev.groupName = groupName;
+          ev.groupTime = finalGroupTime;
+          ev.time = '';
+        });
+
+        sortEventsByTimeInPlace(day.events);
+        if (!saveState()) return false;
+        closeModal();
+        unlock();
+        renderMainContent(true);
+        showToast(
+          finalGroupTime
+            ? `已建立連帶群組「${groupName}」(${finalGroupTime})`
+            : `已建立連帶群組「${groupName}」`
+        );
+      });
     }
 
     function renderDailyGroupBlockCard(blk, dayIdx) {
@@ -8499,13 +8789,13 @@
                       <div class="flex items-center gap-0.5 shrink-0">
                         ${!locked && gIdx > 0 ? `
                           <button type="button" data-grp-sub-action="reorder-up" data-day-idx="${dayIdx}" data-group-name="${escapeAttr(blk.groupName)}" data-event-id="${escapeAttr(ev.id)}"
-                            onclick="handleGroupSubActionClick(event)" title="群組內上移"
-                            class="text-[#7D766D] hover:text-[#3A3734] px-1 py-0.5 text-[11px] cursor-pointer">↑</button>
+                            onclick="handleGroupSubActionClick(event)" title="群組內上移" aria-label="群組內上移"
+                            class="text-[#7D766D] hover:text-[#3A3734] w-6 h-6 rounded inline-flex items-center justify-center text-[10px] cursor-pointer"><i class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>
                         ` : ''}
                         ${!locked && gIdx < blk.items.length - 1 ? `
                           <button type="button" data-grp-sub-action="reorder-down" data-day-idx="${dayIdx}" data-group-name="${escapeAttr(blk.groupName)}" data-event-id="${escapeAttr(ev.id)}"
-                            onclick="handleGroupSubActionClick(event)" title="群組內下移"
-                            class="text-[#7D766D] hover:text-[#3A3734] px-1 py-0.5 text-[11px] cursor-pointer">↓</button>
+                            onclick="handleGroupSubActionClick(event)" title="群組內下移" aria-label="群組內下移"
+                            class="text-[#7D766D] hover:text-[#3A3734] w-6 h-6 rounded inline-flex items-center justify-center text-[10px] cursor-pointer"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
                         ` : ''}
                         ${safeWebUrl ? `
                           <button type="button" data-tax-external-url="${escapeAttr(safeWebUrl)}" onclick="handleTaxCompanyExternalLinkClick(event)" title="開啟相關網頁"
@@ -8593,12 +8883,12 @@
                                   <button type="button" data-nested-shop-action="unassign" data-day-idx="${dayIdx}" data-event-id="${escapeAttr(ev.id)}" data-shop-id="${escapeAttr(item.id)}"
                                     onclick="handleNestedShopAction(event)" title="移出此地點"
                                     class="text-[#7D766D] hover:text-[#8C7A6B] text-[11px] p-0.5 inline-flex items-center justify-center leading-none cursor-pointer">
-                                    <i class="fa-solid fa-rotate-left leading-none" aria-hidden="true"></i>
+                                    <i class="fa-solid fa-right-from-bracket leading-none" aria-hidden="true"></i>
                                   </button>
                                   <button type="button" data-nested-shop-action="delete" data-day-idx="${dayIdx}" data-event-id="${escapeAttr(ev.id)}" data-shop-id="${escapeAttr(item.id)}"
                                     onclick="handleNestedShopAction(event)" title="刪除"
                                     class="text-[#7D766D] hover:text-[#9C4646] text-[11px] p-0.5 inline-flex items-center justify-center leading-none cursor-pointer">
-                                    <i class="fa-solid fa-xmark leading-none" aria-hidden="true"></i>
+                                    <i class="fa-solid fa-trash-can leading-none" aria-hidden="true"></i>
                                   </button>
                                 </div>
                               ` : ''}
@@ -8623,7 +8913,7 @@
                 <button type="button" data-group-name="${escapeAttr(blk.groupName)}"
                   onclick="returnGroupToCandidatePool(${dayIdx}, this.dataset.groupName || '')"
                   class="text-[11px] text-[#7D766D] hover:text-[#5E7867] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors">
-                  <i class="fa-solid fa-rotate-left text-[10px] leading-none" aria-hidden="true"></i>
+                  <i class="fa-solid fa-right-from-bracket text-[10px] leading-none" aria-hidden="true"></i>
                   <span class="leading-none">移至口袋名單</span>
                 </button>
               ` : ''}
@@ -9335,39 +9625,6 @@
       `);
     }
 
-    function confirmQuickRescheduleEvent(e, fromDayIdx, eventId) {
-      e.preventDefault();
-      const trip = getActiveTrip();
-      if (!guardTripUnlocked(trip)) return;
-
-      const targetDayIdx = parseInt(document.getElementById('rescheduleTargetDay')?.value, 10);
-      const rawTime = document.getElementById('rescheduleTimeInput')?.value || '';
-      const normalizedTime = parseOptional24hTimeOrToast(rawTime, '請輸入正確的 24 小時制時間（例如 09:30 或 14:15）');
-      if (normalizedTime === null) return;
-
-      const sourceDay = trip.days[fromDayIdx];
-      const targetDay = trip.days[targetDayIdx];
-      if (!sourceDay || !targetDay) return;
-
-      const srcIdx = (sourceDay.events || []).findIndex(item => item.id === eventId);
-      if (srcIdx === -1 || isAutoSyncedEvent(sourceDay.events[srcIdx])) return;
-
-      const [moved] = sourceDay.events.splice(srcIdx, 1);
-      moved.time = normalizedTime;
-
-      if (!Array.isArray(targetDay.events)) targetDay.events = [];
-      targetDay.events.push(moved);
-      sortEventsByTimeInPlace(targetDay.events);
-
-      saveState();
-      closeModal();
-      renderMainContent(true);
-      showToast(
-        fromDayIdx !== targetDayIdx
-          ? `已移至 Day ${targetDayIdx + 1}${normalizedTime ? `（${normalizedTime}）` : ''}`
-          : (normalizedTime ? `已更新時間為 ${normalizedTime} 並排序` : '已清除行程時間')
-      );
-    }
 
     function openGroupBundleModal() {
       const trip = getActiveTrip();
@@ -9450,45 +9707,6 @@
       }).join('') || '<p class="text-[11px] text-[#7D766D]">此天沒有可綁定的手動行程</p>';
     }
 
-    function saveGroupBundle(e) {
-      e.preventDefault();
-      const trip = getActiveTrip();
-      if (!guardTripUnlocked(trip)) return;
-      const dayIdx = parseInt(document.getElementById('bundleDaySelect').value, 10);
-      const groupName = (document.getElementById('bundleGroupNameInput')?.value || '').trim();
-      const rawGroupTime = (document.getElementById('bundleGroupTimeInput')?.value || '').trim();
-      const normalizedGroupTime = parseOptional24hTimeOrToast(rawGroupTime, '請輸入正確的 24 小時制群組時段（例如 10:00 或留空）');
-      if (normalizedGroupTime === null) return;
-
-      const checkedIds = Array.from(document.querySelectorAll('input[name="bundleEvId"]:checked')).map(el => el.value);
-      if (!groupName || checkedIds.length === 0) {
-        showToast('請填寫群組名稱並至少勾選 1 個行程');
-        return;
-      }
-
-      const day = trip.days[dayIdx];
-      if (!day) return;
-
-      const selectedEvents = (day.events || []).filter(ev => !isAutoSyncedEvent(ev) && checkedIds.includes(ev.id));
-      const fallbackTime = selectedEvents.map(ev => (ev.groupTime || ev.time || '').trim()).find(Boolean) || '';
-      const finalGroupTime = normalizedGroupTime || fallbackTime;
-
-      selectedEvents.forEach(ev => {
-        ev.groupName = groupName;
-        ev.groupTime = finalGroupTime;
-        ev.time = '';
-      });
-
-      sortEventsByTimeInPlace(day.events);
-      saveState();
-      closeModal();
-      renderMainContent(true);
-      showToast(
-        finalGroupTime
-          ? `已建立連帶群組「${groupName}」(${finalGroupTime})`
-          : `已建立連帶群組「${groupName}」`
-      );
-    }
 
     function returnGroupToCandidatePool(dayIdx, eventOrName) {
       const groupName = resolveGroupNameArg(eventOrName);
@@ -9556,12 +9774,6 @@
       return trip.pendingBookings.filter(pb => pb && pb.targetDate === dateStr);
     }
 
-    function sortClothingBagSubItems(subItems = []) {
-      if (typeof sortBagSubItems === 'function') {
-        return sortBagSubItems('衣物袋', subItems);
-      }
-      return Array.isArray(subItems) ? [...subItems] : [];
-    }
 
     function getPrepBagRules(bagName = '') {
       const name = String(bagName || '').trim();
@@ -10253,8 +10465,8 @@
           addedClothing++;
         });
 
-        clothingBag.subItems = typeof sortClothingBagSubItems === 'function'
-          ? sortClothingBagSubItems(clothingBag.subItems)
+        clothingBag.subItems = typeof sortBagSubItems === 'function'
+          ? sortBagSubItems('衣物袋', clothingBag.subItems)
           : clothingBag.subItems;
         clothingBag.expanded = true;
         clothingBag.done = false;
@@ -10297,8 +10509,8 @@
         idPrefix: 'pr_adv',
         subIdPrefix: 'sub_adv',
         expanded: true,
-        subItems: (typeof sortClothingBagSubItems === 'function'
-          ? sortClothingBagSubItems(itemsToMerge.map(t => ({ text: t, done: false, source: 'temp_advisor' })))
+        subItems: (typeof sortBagSubItems === 'function'
+          ? sortBagSubItems('衣物袋', itemsToMerge.map(t => ({ text: t, done: false, source: 'temp_advisor' })))
           : itemsToMerge.map(t => ({ text: t, done: false, source: 'temp_advisor' })))
       }], {
         position: 'push',
@@ -10730,7 +10942,7 @@ function getTemplateBagGroupMap(bagName) {
             ${!locked ? `
               <button type="button" onclick="deletePrepItem('${escapeAttr(item.id)}')" title="刪除"
                 class="w-7 h-7 rounded-md text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] text-xs inline-flex items-center justify-center cursor-pointer shrink-0">
-                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
               </button>
             ` : ''}
           </div>
@@ -10787,12 +10999,12 @@ function getTemplateBagGroupMap(bagName) {
                   <i class="fa-solid ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px] text-[#8C7A6B]" aria-hidden="true"></i>
                   <span>${isExpanded ? '收合' : '展開'}</span>
                 </button>
-                ${!locked ? `
-                  <button type="button" onclick="deletePrepItem('${escapeAttr(item.id)}')" title="刪除"
-                    class="w-7 h-7 rounded-md text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] text-xs inline-flex items-center justify-center cursor-pointer">
-                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                  </button>
-                ` : ''}
+                    ${!locked ? `
+                      <button type="button" onclick="deletePrepSubItem('${escapeAttr(item.id)}', '${escapeAttr(sub.id)}')" title="刪除"
+                        class="text-[#7D766D] hover:text-[#9C4646] text-[10px] p-1 cursor-pointer shrink-0">
+                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                      </button>
+                    ` : ''}
               </div>
             </div>
 
@@ -11083,13 +11295,13 @@ function getTemplateBagGroupMap(bagName) {
                 <div class="text-xs font-semibold text-[#3A3734] mt-1 truncate">${escapeHtml(tpl.name)}</div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="applyPackingTemplateToTrip('${escapeAttr(tpl.id)}'); closeModal();"
-                  class="bg-[#5E7867] text-white px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer">
-                  套用
-                </button>
                 <button type="button" onclick="openPackingTemplateModal('${escapeAttr(tpl.id)}')" title="編輯模板"
                   class="text-[#7D766D] hover:text-[#3A3734] p-1.5 text-xs cursor-pointer">
                   <i class="fa-solid fa-pen"></i>
+                </button>
+                <button type="button" onclick="applyPackingTemplateToTrip('${escapeAttr(tpl.id)}'); closeModal();"
+                  class="bg-[#5E7867] text-white px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer">
+                  套用
                 </button>
               </div>
             </div>
@@ -11282,61 +11494,6 @@ function getTemplateBagGroupMap(bagName) {
       return String(entry || '');
     }
 
-    function parseTemplateLineToEntry(line) {
-      const clean = String(line || '').trim();
-      if (!clean) return null;
-      const sepMatch = clean.match(/^([^：:]+)[：:](.+)$/);
-      if (sepMatch) {
-        const pouchName = sepMatch[1].trim();
-        const subs = sepMatch[2]
-          .split(/[、,，]/)
-          .map(s => s.trim())
-          .filter(Boolean);
-        if (subs.length > 0) return { name: pouchName, subItems: subs };
-      }
-      return clean;
-    }
-
-    function sortTemplateTextareaByLabel() {
-      const ta = document.getElementById('tplItemsTextarea');
-      if (!ta) return;
-
-      const lines = ta.value.split('\n').map(l => l.trim()).filter(Boolean);
-      const nextLines = lines.map((line) => {
-        const sepMatch = line.match(/^([^：:]+)[：:](.+)$/);
-        if (!sepMatch) return line;
-
-        const bagName = sepMatch[1].trim();
-        const parts = sepMatch[2].split(/[、,，]/).map(s => s.trim()).filter(Boolean);
-
-        // 依行內 `#標籤` 分組，沒標籤的留在原位
-        const buckets = new Map();
-        const loose = [];
-        parts.forEach((p) => {
-          const m = p.match(/^#([^\s]+)\s+(.+)$/);
-          if (m) {
-            const lbl = m[1].trim();
-            if (!buckets.has(lbl)) buckets.set(lbl, []);
-            buckets.get(lbl).push(p);
-          } else {
-            loose.push(p);
-          }
-        });
-
-        const grouped = Array.from(buckets.values()).flat();
-        return `${bagName}：${[...loose, ...grouped].join('、')}`;
-      });
-
-      ta.value = nextLines.join('\n');
-      showToast('已依行內 #標籤 聚攏（未標記維持原位）');
-    }
-
-    function loadBasePackingIntoTextarea() {
-      const ta = document.getElementById('tplItemsTextarea');
-      if (!ta || typeof BASE_WARDROBE_PACKING === 'undefined') return;
-      ta.value = BASE_WARDROBE_PACKING.map(formatTemplateItemForTextarea).join('\n');
-      showToast('已載入班底基礎裝備');
-    }
 
     function buildEditableBagsFromTemplate(tpl) {
       const items = Array.isArray(tpl?.items) ? tpl.items : [];
@@ -11396,10 +11553,10 @@ function getTemplateBagGroupMap(bagName) {
             <input type="text" data-sec-label value="${escapeHtml(sec.label || '')}"
               placeholder="小標（可留空＝不分組）"
               class="flex-1 min-w-0 h-7 bg-white border border-[#EAE6DF] rounded-lg px-2 text-[11px] font-semibold text-[#8C7A6B]">
-            <button type="button" onclick="moveTplNode(this.closest('[data-tpl-sec]'), -1)" title="上移區塊"
-              class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[11px] text-[#7D766D] cursor-pointer">↑</button>
-            <button type="button" onclick="moveTplNode(this.closest('[data-tpl-sec]'), 1)" title="下移區塊"
-              class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[11px] text-[#7D766D] cursor-pointer">↓</button>
+            <button type="button" onclick="moveTplNode(this.closest('[data-tpl-sec]'), -1)" title="上移區塊" aria-label="上移區塊"
+              class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[11px] text-[#7D766D] inline-flex items-center justify-center cursor-pointer"><i class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>
+            <button type="button" onclick="moveTplNode(this.closest('[data-tpl-sec]'), 1)" title="下移區塊" aria-label="下移區塊"
+              class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[11px] text-[#7D766D] inline-flex items-center justify-center cursor-pointer"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
             <button type="button" onclick="this.closest('[data-tpl-sec]').remove()" title="刪除此區塊"
               class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[#9C4646] text-xs cursor-pointer">×</button>
           </div>
@@ -11419,10 +11576,10 @@ function getTemplateBagGroupMap(bagName) {
                 class="flex-1 min-w-0 bg-white border border-[#EAE6DF] rounded-lg px-2 py-1 text-xs font-semibold text-[#3A3734]">
             </div>
             <div class="flex items-center gap-1 shrink-0" onclick="event.preventDefault(); event.stopPropagation();">
-              <button type="button" onclick="moveTplNode(this.closest('[data-tpl-bag]'), -1)" title="大包上移"
-                class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[11px] text-[#7D766D] cursor-pointer">↑</button>
-              <button type="button" onclick="moveTplNode(this.closest('[data-tpl-bag]'), 1)" title="大包下移"
-                class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[11px] text-[#7D766D] cursor-pointer">↓</button>
+              <button type="button" onclick="moveTplNode(this.closest('[data-tpl-bag]'), -1)" title="大包上移" aria-label="大包上移"
+                class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[11px] text-[#7D766D] inline-flex items-center justify-center cursor-pointer"><i class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>
+              <button type="button" onclick="moveTplNode(this.closest('[data-tpl-bag]'), 1)" title="大包下移" aria-label="大包下移"
+                class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[11px] text-[#7D766D] inline-flex items-center justify-center cursor-pointer"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
               <button type="button" onclick="this.closest('[data-tpl-bag]').remove()" title="刪除大包"
                 class="w-7 h-7 rounded-lg bg-white border border-[#EAE6DF] text-[#9C4646] text-xs cursor-pointer">
                 <i class="fa-solid fa-trash-can"></i>
@@ -11588,11 +11745,6 @@ function getTemplateBagGroupMap(bagName) {
       if (/上衣|短袖|長袖|內搭|發熱衣|連身/.test(t)) return { rank: 10, label: '上衣與內搭' };
       return { rank: 50, label: '其他' };
     }
-
-    function getClothingSubItemSortRank(text = '') {
-      return getClothingSubItemCategory(text).rank;
-    }
-
 
 
     // =========================================================================
@@ -12550,7 +12702,7 @@ function getTemplateBagGroupMap(bagName) {
               ${!isAuto && !locked ? `
                 <button type="button" onclick="returnEventToCandidate(${dayIdx}, '${escapeAttr(ev.id)}')"
                   class="h-7 px-2 rounded-lg text-[11px] text-[#7D766D] hover:text-[#5E7867] hover:bg-[#F7F6F2] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors">
-                  <i class="fa-solid fa-rotate-left text-[10px] leading-none" aria-hidden="true"></i>
+                  <i class="fa-solid fa-right-from-bracket text-[10px] leading-none" aria-hidden="true"></i>
                   <span class="leading-none">移至口袋名單</span>
                 </button>
               ` : ''}
@@ -12595,11 +12747,11 @@ function getTemplateBagGroupMap(bagName) {
                         <div class="flex items-center gap-1 shrink-0">
                           <button type="button" onclick="unassignNestedShopItem(${dayIdx}, '${escapeAttr(ev.id)}', '${escapeAttr(item.id)}')" title="移出此地點（保留在本趟購物清單）"
                             class="inline-flex items-center justify-center w-6 h-6 rounded text-[#7D766D] hover:text-[#8C7A6B] text-[11px] leading-none cursor-pointer">
-                            <i class="fa-solid fa-rotate-left leading-none" aria-hidden="true"></i>
+                            <i class="fa-solid fa-right-from-bracket leading-none" aria-hidden="true"></i>
                           </button>
                           <button type="button" onclick="deleteNestedShopItem(${dayIdx}, '${escapeAttr(ev.id)}', '${escapeAttr(item.id)}')" title="從本趟清單整筆刪除"
                             class="inline-flex items-center justify-center w-6 h-6 rounded text-[#7D766D] hover:text-[#9C4646] text-[11px] leading-none cursor-pointer">
-                            <i class="fa-solid fa-xmark leading-none" aria-hidden="true"></i>
+                            <i class="fa-solid fa-trash-can leading-none" aria-hidden="true"></i>
                           </button>
                         </div>
                       ` : ''}
@@ -12766,76 +12918,80 @@ function getTemplateBagGroupMap(bagName) {
 
     function saveEvent(e, dayIdx, eventId) {
       e.preventDefault();
-      if (!lockSubmitButton(e)) return;
+      withSubmitLock(e, (unlock) => {
+        const trip = getActiveTrip();
+        if (!guardTripUnlocked(trip)) return false;
 
-      const trip = getActiveTrip();
-      if (!guardTripUnlocked(trip)) {
-        unlockSubmitButton(e);
-        return;
-      }
-      const day = trip.days[dayIdx];
-      const existing = eventId ? day.events.find(item => item.id === eventId) : null;
-      if (isAutoSyncedEvent(existing)) {
-        showToast('由「預訂與票券」自動同步，請至預訂與票券修改');
-        unlockSubmitButton(e);
-        return;
-      }
+        const day = trip.days?.[dayIdx];
+        if (!day) return false;
 
-      const evTime = normalize24hTimeInput(document.getElementById('evTime').value, true);
-      if (evTime === null) {
-        showToast('請輸入正確的 24 小時制時間（例如 09:30 或留空）');
-        unlockSubmitButton(e);
-        return;
-      }
+        const existing = eventId ? (day.events || []).find(item => item.id === eventId) : null;
+        if (isAutoSyncedEvent(existing)) {
+          showToast('由「預訂與票券」自動同步，請至預訂與票券修改');
+          return false;
+        }
 
-      const typeToVaultCat = { spot: '行程', food: '美食', shop: '購物', transport: '交通', bed: '住宿' };
+        const evTime = normalize24hTimeInput(document.getElementById('evTime')?.value, true);
+        if (evTime === null) {
+          showToast('請輸入正確的 24 小時制時間（例如 09:30 或留空）');
+          return false;
+        }
 
-      const cleanTitle = stripLeadingVisualIcons(document.getElementById('evTitle').value.trim());
-      const evType = document.getElementById('evType').value;
-      const shouldSaveToVault = Boolean(document.getElementById('evSaveToVault')?.checked);
+        const typeToVaultCat = { spot: '行程', food: '美食', shop: '購物', transport: '交通', bed: '住宿' };
+        const cleanTitle = stripLeadingVisualIcons((document.getElementById('evTitle')?.value || '').trim());
+        if (!cleanTitle) {
+          showToast('請輸入地點／活動名稱');
+          return false;
+        }
 
-      const payload = {
-        id: eventId || generateIndependentItemId('ev'),
-        sourceTemplateId: existing?.sourceTemplateId || null,
-        time: evTime,
-        groupTime: existing?.groupTime || '',
-        type: evType,
-        title: cleanTitle,
-        hours: document.getElementById('evHours').value.trim(),
-        groupName: document.getElementById('evGroupName').value.trim(),
-        address: document.getElementById('evAddress').value.trim(),
-        webUrl: document.getElementById('evWebUrl').value.trim(),
-        mapUrl: document.getElementById('evMapUrl').value.trim(),
-        note: document.getElementById('evNote').value.trim(),
-        reservationCode: existing?.reservationCode || '',
-        shopExpanded: existing ? Boolean(existing.shopExpanded) : false,
-        shoppingItems: existing && Array.isArray(existing.shoppingItems) ? existing.shoppingItems : []
-      };
+        const evType = document.getElementById('evType')?.value || 'spot';
+        const shouldSaveToVault = Boolean(document.getElementById('evSaveToVault')?.checked);
 
-      let savedVaultItem = null;
-      if (shouldSaveToVault) {
-        if (!Array.isArray(appState.candidateVault)) appState.candidateVault = [];
-        savedVaultItem = syncItemToInspirationVault({
-          ...payload,
-          category: typeToVaultCat[evType] || '行程'
-        }, { targetVault: appState.candidateVault });
+        const payload = {
+          id: eventId || generateIndependentItemId('ev'),
+          sourceTemplateId: existing?.sourceTemplateId || null,
+          time: evTime,
+          groupTime: existing?.groupTime || '',
+          type: evType,
+          title: cleanTitle,
+          hours: (document.getElementById('evHours')?.value || '').trim(),
+          groupName: (document.getElementById('evGroupName')?.value || '').trim(),
+          address: (document.getElementById('evAddress')?.value || '').trim(),
+          webUrl: (document.getElementById('evWebUrl')?.value || '').trim(),
+          mapUrl: (document.getElementById('evMapUrl')?.value || '').trim(),
+          note: (document.getElementById('evNote')?.value || '').trim(),
+          reservationCode: existing?.reservationCode || '',
+          shopExpanded: existing ? Boolean(existing.shopExpanded) : false,
+          shoppingItems: existing && Array.isArray(existing.shoppingItems) ? existing.shoppingItems : []
+        };
 
-        if (savedVaultItem?.id) payload.sourceTemplateId = savedVaultItem.id;
-      }
+        let savedVaultItem = null;
+        if (shouldSaveToVault) {
+          if (!Array.isArray(appState.candidateVault)) appState.candidateVault = [];
+          savedVaultItem = syncItemToInspirationVault({
+            ...payload,
+            category: typeToVaultCat[evType] || '行程'
+          }, { targetVault: appState.candidateVault });
 
-      if (eventId) {
-        const idx = day.events.findIndex(item => item.id === eventId);
-        if (idx !== -1) day.events[idx] = payload;
-      } else {
+          if (savedVaultItem?.id) payload.sourceTemplateId = savedVaultItem.id;
+        }
+
         if (!Array.isArray(day.events)) day.events = [];
-        day.events.push(payload);
-      }
+        if (eventId) {
+          const idx = day.events.findIndex(item => item.id === eventId);
+          if (idx !== -1) day.events[idx] = payload;
+        } else {
+          day.events.push(payload);
+        }
 
-      sortEventsByTimeInPlace(day.events);
-      saveState();
-      closeModal();
-      renderMainContent(true);
-      showToast(savedVaultItem ? '已儲存行程並寫入靈感母檔' : '已儲存行程');
+        sortEventsByTimeInPlace(day.events);
+        if (!saveState()) return false;
+
+        closeModal();
+        unlock();
+        renderMainContent(true);
+        showToast(savedVaultItem ? '已儲存行程並寫入靈感母檔' : '已儲存行程');
+      });
     }
 
     function deleteEvent(dayIdx, eventId) {
@@ -13118,7 +13274,7 @@ function getTemplateBagGroupMap(bagName) {
         luxuryId: item.luxuryId || '',
         eventTitle: item.eventTitle || stripLeadingVisualIcons(ev?.title || '')
       };
-      applyShopBoughtSync(trip, syncedItem);
+      syncMasterVaultFromShopItem(trip, syncedItem);
 
       saveState();
       renderMainContent(true);
@@ -13491,11 +13647,6 @@ function getTemplateBagGroupMap(bagName) {
     }
 
 
-    function applyShopBoughtSync(trip, shopItem) {
-      if (!trip || !shopItem) return;
-      syncMasterVaultFromShopItem(trip, shopItem);
-    }
-
 
 
     function toggleTripShopItem(shopId) {
@@ -13509,7 +13660,7 @@ function getTemplateBagGroupMap(bagName) {
         nested.bought = item.bought;
       });
 
-      applyShopBoughtSync(trip, item);
+      syncMasterVaultFromShopItem(trip, item);
       saveState();
       renderApp();
     }
@@ -14167,7 +14318,7 @@ function getTemplateBagGroupMap(bagName) {
                             class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs cursor-pointer transition-colors"><i class="fa-solid fa-pen"></i></button>
                           <button type="button" onclick="dissolveCandidateGroupCard('${escapeAttr(candidateViewMode)}', '${escapeAttr(c.id)}')" title="解散群組為獨立項目"
                             class="h-7 px-2 rounded-md border border-[#EAE6DF] bg-[#F7F6F2] hover:bg-[#EFECE6] text-[10px] font-medium leading-none text-[#5E7867] inline-flex items-center gap-1 cursor-pointer transition-colors">
-                            <i class="fa-solid fa-object-ungroup text-[9px]" aria-hidden="true"></i>
+                            <i class="fa-solid fa-object-ungroup text-[10px]" aria-hidden="true"></i>
                             <span>解散</span>
                           </button>
                         ` : `
@@ -14942,31 +15093,26 @@ function getTemplateBagGroupMap(bagName) {
     function renderLuxuryCheckButton(st, itemId, onCycleFnName = 'cycleShoppingIdeaStatus') {
       const idAttr = escapeAttr(itemId);
       const fnName = /^[A-Za-z_$][\w$]*$/.test(onCycleFnName) ? onCycleFnName : 'cycleShoppingIdeaStatus';
+
       if (st === 'bought') {
         return `
-          <button type="button" onclick="${fnName}('${idAttr}')"
-            aria-pressed="true"
-            title="已買過（點一下切換狀態）"
-            class="w-4 h-4 rounded-[4px] bg-[#5E7867] border border-[#5E7867] text-white inline-flex items-center justify-center shrink-0 cursor-pointer transition-all duration-150 active:scale-90 hover:bg-[#4F6757] shadow-[0_0_0_2px_rgba(94,120,103,0.14)]">
+          <button type="button" onclick="${fnName}('${idAttr}')" aria-pressed="true" title="已買過（點一下切換狀態）"
+            class="w-4 h-4 rounded-[4px] bg-[#5E7867] border border-[#5E7867] text-white inline-flex items-center justify-center shrink-0 cursor-pointer">
             <i class="fa-solid fa-check text-[9px]" aria-hidden="true"></i>
           </button>
         `;
       }
       if (st === 'skipped') {
         return `
-          <button type="button" onclick="${fnName}('${idAttr}')"
-            aria-pressed="mixed"
-            title="保留（點一下改回待買）"
-            class="w-4 h-4 rounded-[4px] bg-[#EFECE6] border border-[#C9C2B8] text-[#8C857C] inline-flex items-center justify-center shrink-0 cursor-pointer transition-all duration-150 active:scale-90 hover:border-[#8C7A6B]">
+          <button type="button" onclick="${fnName}('${idAttr}')" aria-pressed="mixed" title="保留（點一下改回待買）"
+            class="w-4 h-4 rounded-[4px] bg-[#EFECE6] border border-[#C9C2B8] text-[#8C857C] inline-flex items-center justify-center shrink-0 cursor-pointer">
             <span class="text-[10px] font-semibold leading-none" aria-hidden="true">／</span>
           </button>
         `;
       }
       return `
-        <button type="button" onclick="${fnName}('${idAttr}')"
-          aria-pressed="false"
-          title="待買（點一下打勾標記已買過）"
-          class="w-4 h-4 rounded-[4px] bg-white border border-[#C9C2B8] text-transparent inline-flex items-center justify-center shrink-0 cursor-pointer transition-all duration-150 active:scale-90 hover:border-[#5E7867] hover:bg-[#F5F8F6] hover:text-[#5E7867]/60">
+        <button type="button" onclick="${fnName}('${idAttr}')" aria-pressed="false" title="待買（點一下打勾標記已買過）"
+          class="w-4 h-4 rounded-[4px] bg-white border border-[#C9C2B8] text-transparent inline-flex items-center justify-center shrink-0 cursor-pointer hover:border-[#5E7867]">
           <i class="fa-solid fa-check text-[9px]" aria-hidden="true"></i>
         </button>
       `;
@@ -15270,7 +15416,7 @@ function getTemplateBagGroupMap(bagName) {
             </button>
             <button type="button" onclick="duplicateTripAsTemplate()"
               class="muji-btn bg-[#5E7867] text-white py-2 font-medium flex items-center justify-center gap-1.5">
-              <i class="fa-regular fa-clone text-[11px]" aria-hidden="true"></i>
+              <i class="fa-solid fa-clone text-[11px]" aria-hidden="true"></i>
               <span>複製為新旅程範本</span>
             </button>
           </div>
@@ -15404,9 +15550,8 @@ function getTemplateBagGroupMap(bagName) {
                       </div>
 
                       <div class="flex items-center gap-0.5 shrink-0">
-                        ${!locked && idx > 0 ? `<button type="button" onclick="moveTopPickOrder(${idx}, -1)" title="名次上移" class="w-6 h-6 rounded text-[#7D766D] hover:text-[#3A3734] hover:bg-white text-[11px] cursor-pointer">↑</button>` : ''}
-                        ${!locked && idx < picks.length - 1 ? `<button type="button" onclick="moveTopPickOrder(${idx}, 1)" title="名次下移" class="w-6 h-6 rounded text-[#7D766D] hover:text-[#3A3734] hover:bg-white text-[11px] cursor-pointer">↓</button>` : ''}
-                        ${safeWebUrl ? `<a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer" title="相關網頁" class="w-6 h-6 rounded text-[#8C7A6B] hover:text-[#3A3734] inline-flex items-center justify-center text-xs"><i class="fa-solid fa-globe"></i></a>` : ''}
+                        ${!locked && idx > 0 ? `<button type="button" onclick="moveTopPickOrder(${idx}, -1)" title="名次上移" aria-label="名次上移" class="w-6 h-6 rounded text-[#7D766D] hover:text-[#3A3734] hover:bg-white inline-flex items-center justify-center text-[10px] cursor-pointer"><i class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>` : ''}
+                        ${!locked && idx < picks.length - 1 ? `<button type="button" onclick="moveTopPickOrder(${idx}, 1)" title="名次下移" aria-label="名次下移" class="w-6 h-6 rounded text-[#7D766D] hover:text-[#3A3734] hover:bg-white inline-flex items-center justify-center text-[10px] cursor-pointer"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>` : ''}                        ${safeWebUrl ? `<a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer" title="相關網頁" class="w-6 h-6 rounded text-[#8C7A6B] hover:text-[#3A3734] inline-flex items-center justify-center text-xs"><i class="fa-solid fa-globe"></i></a>` : ''}
                         ${safeMapUrl ? `<a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" class="w-6 h-6 rounded text-[#5E7867] hover:text-[#3A3734] inline-flex items-center justify-center text-xs"><i class="fa-solid fa-location-arrow"></i></a>` : ''}
                         <button type="button" data-copy-top-pick-idx="${idx}" onclick="handleCopyTopPickClick(event)" title="複製到其他旅程"
                           class="w-6 h-6 rounded text-[#7D766D] hover:text-[#5E7867] hover:bg-white inline-flex items-center justify-center text-xs cursor-pointer">
@@ -16931,7 +17076,7 @@ function getTemplateBagGroupMap(bagName) {
           </select>
           <button type="button" onclick="removeBatchTaxDraftRow(this)" title="移除此列"
             class="w-7 h-7 rounded text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] flex items-center justify-center text-xs cursor-pointer">
-            <i class="fa-solid fa-xmark"></i>
+            <i class="fa-solid fa-trash-can"></i>
           </button>
         </div>
         <div class="grid grid-cols-2 gap-1.5">
@@ -17330,7 +17475,7 @@ function getTemplateBagGroupMap(bagName) {
       if (!Array.isArray(state.candidateVault)) state.candidateVault = [];
       if (!Array.isArray(state.packingTemplates) || state.packingTemplates.length === 0) {
         state.packingTemplates = [
-          { id: 'tpl_base_wardrobe', name: '班底基礎裝備（全季通用）', seasonTag: '常駐班底', items: [...BASE_WARDROBE_PACKING] },
+          { id: 'tpl_base_wardrobe', name: '班底基礎裝備（全季通用）', seasonTag: '常駐班底', items: deepCloneWithoutSharedRef(BASE_WARDROBE_PACKING) },
         ];
       }
       if (!state.cloudSettings) state.cloudSettings = { webhookUrl: '', lastSyncedAt: '' };
@@ -17395,6 +17540,51 @@ function getTemplateBagGroupMap(bagName) {
 
     let isPushingCloudBackup = false;
 
+    async function parseGoogleSheetResponse(res) {
+      if (!res) {
+        throw new Error('未收到雲端回應');
+      }
+      if (res.type === 'opaque') {
+        return { opaque: true, message: '' };
+      }
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+
+      const contentType = String(res.headers?.get?.('content-type') || '').toLowerCase();
+      const rawText = await res.text();
+      const trimmed = rawText.trim();
+
+      const looksLikeHtml =
+        contentType.includes('text/html') ||
+        /^<!doctype html/i.test(trimmed) ||
+        /^<html[\s>]/i.test(trimmed);
+
+      if (looksLikeHtml) {
+        throw new Error('收到 HTML 登入／權限頁，請確認 Apps Script 部署為「所有人」且網址為 /exec');
+      }
+
+      if (!trimmed) {
+        throw new Error('雲端回傳空白內容，請檢查 doPost 回傳格式');
+      }
+
+      let data = null;
+      try {
+        data = JSON.parse(trimmed);
+      } catch (err) {
+        throw new Error(`雲端回傳非有效 JSON：${trimmed.slice(0, 80)}`);
+      }
+
+      if (data && data.ok === false) {
+        throw new Error(data.error || data.message || '雲端端點回傳失敗');
+      }
+
+      return {
+        opaque: false,
+        message: String(data?.message || '').trim()
+      };
+    }
+
     async function pushDataToGoogleSheet() {
       if (isPushingCloudBackup) {
         showToast('正在送出備份，請稍候...');
@@ -17436,32 +17626,21 @@ function getTemplateBagGroupMap(bagName) {
           body: serializedBody
         });
 
-        let serverMessage = '';
-        if (res && res.type !== 'opaque') {
-          if (!res.ok) {
-            throw new Error(`HTTP ${res.status}`);
-          }
-          try {
-            const data = await res.json();
-            if (data && data.ok === false) {
-              throw new Error(data.error || data.message || '雲端端點回傳失敗');
-            }
-            serverMessage = data?.message || '';
-          } catch (parseErr) {
-            if (/雲端端點回傳失敗|HTTP \d+/.test(String(parseErr?.message || ''))) {
-              throw parseErr;
-            }
-          }
-        }
+        const parsed = await parseGoogleSheetResponse(res);
 
         if (!appState.cloudSettings) appState.cloudSettings = { webhookUrl: '', lastSyncedAt: '' };
         appState.cloudSettings.lastSyncedAt = new Date().toLocaleString('zh-TW', { hour12: false });
         saveState();
-        openSyncModal();
+
+        const overlay = document.getElementById('modalOverlay');
+        if (overlay && !overlay.classList.contains('hidden')) {
+          openSyncModal();
+        }
+
         showToast(
-          serverMessage
-            ? `雲端備份完成：${serverMessage}`
-            : '已送出雲端備份請求（若為 opaque 回應，請點「從雲端還原」驗證寫入）'
+          parsed.opaque
+            ? '已送出雲端備份請求（opaque 回應），請點「從雲端還原」驗證寫入'
+            : (parsed.message ? `雲端備份完成：${parsed.message}` : '雲端備份完成')
         );
       } catch (err) {
         console.error('pushDataToGoogleSheet failed:', err);
@@ -17916,7 +18095,6 @@ function getTemplateBagGroupMap(bagName) {
     // =========================================================================
     // 應用程式初始化與首次渲染啟動
     // =========================================================================
-    let appState;
     initApp();
   </script>
 </body>
