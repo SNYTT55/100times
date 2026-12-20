@@ -896,6 +896,8 @@
     // BLOCK 2. 應用程式狀態、UI 暫存變數、本機存取與旅程鎖定判斷
     // =========================================================================
     let appState = null;
+    // 最近一次成功寫入 localStorage 的快照；儲存失敗時用來回復記憶體狀態。
+    let _lastSavedStateJson = null;
     let selectedDayIndex = 0;
     let shopViewMode = 'trip';
     let shopStatusFilter = 'all';
@@ -1024,12 +1026,22 @@
 
     function initApp() {
       appState = loadState();
+      try { _lastSavedStateJson = JSON.stringify(appState); } catch (_) { _lastSavedStateJson = null; }
       (appState.trips || []).forEach(trip => {
         normalizeTrip(trip);
         if (typeof syncAllBookingsToDays === 'function') {
           syncAllBookingsToDays(trip);
         }
       });
+
+      // [合併自 A 版] 自動清理「已排入過去日期（< 今天）」且「非置頂（!starred）」的靈感母檔
+      if (typeof cleanupPastScheduledVaultCandidates === 'function') {
+        const cleanedCount = cleanupPastScheduledVaultCandidates();
+        if (cleanedCount > 0) {
+          saveState();
+        }
+      }
+
       if (typeof applyAutoDateDetection === 'function') {
         applyAutoDateDetection(appState);
       }
@@ -1337,26 +1349,43 @@
     }
 
     function saveState() {
+      let serialized = '';
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        serialized = JSON.stringify(appState);
+        if (typeof serialized !== 'string') throw new Error('資料無法序列化');
+        localStorage.setItem(STORAGE_KEY, serialized);
+        _lastSavedStateJson = serialized;
         return true;
       } catch (err) {
         console.error('saveState failed:', err);
+
+        // localStorage 寫入失敗時，回復最近一次成功儲存的狀態，
+        // 避免畫面看似更新、重新整理後卻消失的「假成功」。
+        if (_lastSavedStateJson) {
+          try { appState = JSON.parse(_lastSavedStateJson); }
+          catch (restoreErr) { console.error('state rollback failed:', restoreErr); }
+        }
+
         const isQuotaError =
           err?.name === 'QuotaExceededError' ||
           err?.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
           err?.code === 22;
         if (isQuotaError) {
-          showToast('本機儲存空間已滿（5MB 上限），請先匯出 JSON 備份並清理舊資料');
+          showToast('本機儲存空間已滿，變更未保留；請先匯出 JSON 備份並清理舊資料');
         } else {
-          showToast('本機資料儲存失敗，請先匯出 JSON 備份以防資料遺失');
+          showToast('本機資料儲存失敗，變更未保留；請先匯出 JSON 備份以防資料遺失');
         }
         return false;
       }
     }
 
     function getActiveTrip() {
-      return appState.trips.find(t => t.id === appState.activeTripId) || appState.trips[0];
+      if (!appState || !Array.isArray(appState.trips) || appState.trips.length === 0) return null;
+      const active = appState.trips.find(t => t && t.id === appState.activeTripId);
+      if (active) return active;
+      const fallback = appState.trips.find(Boolean) || null;
+      if (fallback) appState.activeTripId = fallback.id || '';
+      return fallback;
     }
 
     function isTripLocked(trip) {
@@ -1395,7 +1424,7 @@
       const trip = getActiveTrip();
       if (!trip) return;
       trip.isLocked = !Boolean(trip.isLocked);
-      saveState();
+      if (!saveState()) return;
       renderApp();
       showToast(
         trip.isLocked
@@ -1421,35 +1450,54 @@
       return formatLocalDateStr(new Date());
     }
 
+    function isValidISODateString(value) {
+      const match = String(value || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!match) return false;
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+      const date = new Date(0);
+      date.setUTCHours(0, 0, 0, 0);
+      date.setUTCFullYear(year, month - 1, day);
+      return date.getUTCFullYear() === year &&
+        date.getUTCMonth() === month - 1 &&
+        date.getUTCDate() === day;
+    }
+
     function addDaysToDateStr(dateStr, deltaDays = 1) {
-      if (!dateStr) return '';
-      const d = new Date(dateStr + 'T00:00:00');
-      if (isNaN(d.getTime())) return '';
-      d.setDate(d.getDate() + deltaDays);
+      if (!isValidISODateString(dateStr) || !Number.isInteger(Number(deltaDays))) return '';
+      const [year, month, day] = String(dateStr).split('-').map(Number);
+      const d = new Date(0);
+      d.setHours(0, 0, 0, 0);
+      d.setFullYear(year, month - 1, day);
+      d.setDate(d.getDate() + Number(deltaDays));
       return formatLocalDateStr(d);
     }
 
     function getCalendarDayDiff(fromDateStr, toDateStr) {
-      if (!fromDateStr || !toDateStr) return 0;
-      const aParts = String(fromDateStr).trim().split('-').map(Number);
-      const bParts = String(toDateStr).trim().split('-').map(Number);
-      if (aParts.length !== 3 || bParts.length !== 3) return 0;
-
-      const utcA = Date.UTC(aParts[0], aParts[1] - 1, aParts[2]);
-      const utcB = Date.UTC(bParts[0], bParts[1] - 1, bParts[2]);
-      if (Number.isNaN(utcA) || Number.isNaN(utcB)) return 0;
-
+      if (!isValidISODateString(fromDateStr) || !isValidISODateString(toDateStr)) return 0;
+      const [ay, am, ad] = String(fromDateStr).split('-').map(Number);
+      const [by, bm, bd] = String(toDateStr).split('-').map(Number);
+      const dateA = new Date(0);
+      dateA.setUTCHours(0, 0, 0, 0);
+      dateA.setUTCFullYear(ay, am - 1, ad);
+      const dateB = new Date(0);
+      dateB.setUTCHours(0, 0, 0, 0);
+      dateB.setUTCFullYear(by, bm - 1, bd);
+      const utcA = dateA.getTime();
+      const utcB = dateB.getTime();
       return Math.round((utcB - utcA) / (1000 * 60 * 60 * 24));
     }
 
     function formatShortDate(dateStr) {
-      if (!dateStr || typeof dateStr !== 'string') return '--/--';
+      if (!isValidISODateString(dateStr)) return '--/--';
       const parts = dateStr.split('-');
       if (parts.length !== 3) return dateStr;
       return `${parts[1]}/${parts[2]}`;
     }
 
     function getWeekdayStr(dateStr) {
+      if (!isValidISODateString(dateStr)) return '';
       const d = new Date(dateStr + 'T00:00:00');
       if (isNaN(d.getTime())) return '';
       return WEEKDAYS[d.getDay()];
@@ -1462,19 +1510,46 @@
       return tag ? `${base} · ${tag}` : base;
     }
 
+    function cleanupPastScheduledVaultCandidates() {
+      if (!Array.isArray(appState?.candidateVault)) return 0;
+      const todayStr = getLocalTodayStr();
+      const before = appState.candidateVault.length;
+
+      const pastEvents = (appState.trips || []).flatMap(trip =>
+        (trip.days || [])
+          .filter(d => d?.date && d.date < todayStr)
+          .flatMap(d => d.events || [])
+      );
+
+      appState.candidateVault = appState.candidateVault.filter(cand => {
+        if (!cand || cand.starred) return true;
+
+        const cName = stripLeadingVisualIcons(cand.name || cand.title || '').trim().toLowerCase();
+        const doneInPast = pastEvents.some(ev => {
+          if (cand.id && (ev.sourceVaultId === cand.id || ev.sourceTemplateId === cand.id)) {
+            return true;
+          }
+          const eName = stripLeadingVisualIcons(ev.title || '').trim().toLowerCase();
+          return Boolean(cName && eName && eName === cName);
+        });
+
+        return !doneInPast;
+      });
+
+      return before - appState.candidateVault.length;
+    }
+
     function generateDateRange(startStr, endStr) {
       const result = [];
-      let curr = new Date(startStr + 'T00:00:00');
-      const end = new Date(endStr + 'T00:00:00');
-      if (isNaN(curr.getTime()) || isNaN(end.getTime()) || curr > end) return [startStr];
-      let guard = 0;
-      while (curr <= end && guard < 60) {
-        const y = curr.getFullYear();
-        const m = String(curr.getMonth() + 1).padStart(2, '0');
-        const d = String(curr.getDate()).padStart(2, '0');
-        result.push(`${y}-${m}-${d}`);
+      if (!isValidISODateString(startStr) || !isValidISODateString(endStr) || endStr < startStr) return result;
+      let curr = new Date(`${startStr}T00:00:00`);
+      const end = new Date(`${endStr}T00:00:00`);
+      const totalDays = getCalendarDayDiff(startStr, endStr) + 1;
+      // 避免異常資料造成無限／超大迴圈，同時不再靜默截斷原本合法的 60 天以上旅程。
+      if (!Number.isFinite(totalDays) || totalDays < 1 || totalDays > 3660) return result;
+      for (let i = 0; i < totalDays; i++) {
+        result.push(formatLocalDateStr(curr));
         curr.setDate(curr.getDate() + 1);
-        guard++;
       }
       return result;
     }
@@ -1559,7 +1634,7 @@
     function getTripDateBounds(trip, currentValue = '') {
       const start = (trip?.startDate || '').trim();
       const end = (trip?.endDate || '').trim();
-      if (!start || !end || end < start) return { min: '', max: '' };
+      if (!isValidISODateString(start) || !isValidISODateString(end) || end < start) return { min: '', max: '' };
       if (currentValue && (currentValue < start || currentValue > end)) {
         return { min: '', max: '' };
       }
@@ -2093,36 +2168,32 @@
 
     function withSubmitLock(e, fn) {
       if (typeof lockSubmitButton === 'function' && !lockSubmitButton(e)) return;
-      const unlock = () => {
-        if (typeof unlockSubmitButton === 'function') unlockSubmitButton(e);
-      };
 
       let settled = false;
-      const done = (ok = true) => {
+      const unlock = () => {
         if (settled) return;
         settled = true;
-        if (ok === false) unlock();
-        else unlock();
+        if (typeof unlockSubmitButton === 'function') unlockSubmitButton(e);
+      };
+      const handleError = (err) => {
+        console.error('表單提交失敗：', err);
+        unlock();
+        showToast('儲存時發生錯誤，請再試一次');
       };
 
       try {
         const result = fn(unlock);
         if (result && typeof result.then === 'function') {
-          result.then(
-            (val) => done(val),
-            (err) => {
-              console.error(err);
-              done(false);
-              showToast('儲存時發生錯誤，請再試一次');
-            }
+          return Promise.resolve(result).then(
+            (value) => { unlock(); return value; },
+            (err) => { handleError(err); return false; }
           );
-          return;
         }
-        done(result);
+        unlock();
+        return result;
       } catch (err) {
-        console.error(err);
-        done(false);
-        showToast('儲存時發生錯誤，請再試一次');
+        handleError(err);
+        return false;
       }
     }
 
@@ -2716,6 +2787,7 @@
           <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="confirmSendToTrip(event, '${escapeAttr(sourceKind)}', ${dayIdx}, '${escapeAttr(itemId)}')" class="space-y-3 text-xs">
+          <input type="hidden" id="sendSourceTripId" value="${escapeAttr(currentTrip?.id || '')}" />
           <div class="bg-white border border-[#EAE6DF] rounded-xl p-2.5 text-[#3A3734]">
             <div class="text-[10px] text-[#7D766D] mb-0.5">${isFromVault ? '靈感項目' : '來源項目'}</div>
             <div class="font-semibold truncate">${escapeHtml(sourceTitle)}</div>
@@ -2819,7 +2891,7 @@
           if (!cand.starred) {
             appState.candidateVault = (appState.candidateVault || []).filter(item => item.id !== cand.id);
           }
-          saveState();
+          if (!saveState()) return;
           closeModal();
           renderApp();
           showToast(
@@ -2861,7 +2933,7 @@
         if (!cand.starred) {
           appState.candidateVault = (appState.candidateVault || []).filter(item => item.id !== cand.id);
         }
-        saveState();
+        if (!saveState()) return;
         closeModal();
         renderApp();
         showToast(
@@ -2872,8 +2944,12 @@
         return;
       }
 
-      const currentTrip = getActiveTrip();
-      if (!currentTrip) return;
+      const sourceTripId = document.getElementById('sendSourceTripId')?.value || '';
+      const currentTrip = getTripById(sourceTripId);
+      if (!currentTrip || currentTrip.id === targetTrip.id) {
+        showToast('來源或目標旅程已變更，請重新開啟複製視窗');
+        return;
+      }
 
       const typeToCandCat = {
         food: '美食',
@@ -2964,7 +3040,7 @@
       if (!Array.isArray(targetTrip.candidateEvents)) targetTrip.candidateEvents = [];
       targetTrip.candidateEvents.unshift(clonedCandidate);
 
-      saveState();
+      if (!saveState()) return;
       closeModal();
       showToast(`已深拷貝「${clonedCandidate.name}」至「${targetTrip.name}」口袋名單`);
     }
@@ -3120,9 +3196,10 @@
 
       const resolveFlightDay = (fl) => {
         if (fl.date) {
-          const exactDay = trip.days.find(d => d.date === fl.date);
-          if (exactDay) return exactDay;
+          // 有明確日期但不在旅程區間時，不可錯誤塞到第一天／最後一天。
+          return trip.days.find(d => d.date === fl.date) || null;
         }
+        // 僅舊資料缺少日期時，才依去回程方向採用預設日。
         if (fl.direction === '去程') return trip.days[0];
         if (fl.direction === '回程') return trip.days[trip.days.length - 1];
         return null;
@@ -3146,7 +3223,13 @@
         return depDay;
       };
 
+      const seenFlightIds = new Set();
       (trip.flights || []).forEach(fl => {
+        if (fl?.id) {
+          const sourceId = String(fl.id);
+          if (seenFlightIds.has(sourceId)) return;
+          seenFlightIds.add(sourceId);
+        }
         const day = resolveFlightDay(fl);
         if (!day) return;
 
@@ -3260,7 +3343,13 @@
       const preserved = resetAutoSyncedEventsAndCollectShop(trip, predicate);
       const typeMap = { food: 'food', spot: 'spot', transport: 'transport', activity: 'activity' };
 
+      const seenReservationIds = new Set();
       (trip.reservations || []).forEach(res => {
+        if (res?.id) {
+          const sourceId = String(res.id);
+          if (seenReservationIds.has(sourceId)) return;
+          seenReservationIds.add(sourceId);
+        }
         if (!res.date) return;
         const day = trip.days.find(d => d.date === res.date);
         if (!day) return;
@@ -3290,7 +3379,13 @@
       const predicate = ev => Boolean(ev.autoHotelId);
       const preserved = resetAutoSyncedEventsAndCollectShop(trip, predicate);
 
+      const seenHotelIds = new Set();
       (trip.hotels || []).forEach(ht => {
+        if (ht?.id) {
+          const sourceId = String(ht.id);
+          if (seenHotelIds.has(sourceId)) return;
+          seenHotelIds.add(sourceId);
+        }
         const roomLabel = (ht.roomNumber || '').trim();
 
         if (ht.checkInDate) {
@@ -3347,7 +3442,13 @@
       const predicate = ev => Boolean(ev.autoTransitId);
       const preserved = resetAutoSyncedEventsAndCollectShop(trip, predicate);
 
+      const seenTransitIds = new Set();
       (trip.transitBookings || []).forEach(tb => {
+        if (tb?.id) {
+          const sourceId = String(tb.id);
+          if (seenTransitIds.has(sourceId)) return;
+          seenTransitIds.add(sourceId);
+        }
         if (!tb.date) return;
         const day = trip.days.find(d => d.date === tb.date);
         if (!day) return;
@@ -3625,14 +3726,14 @@
     function openOverviewHome(tab = null) {
       appState.activeViewMode = 'overview';
       if (tab) appState.overviewTab = tab;
-      saveState();
+      if (!saveState()) return;
       renderApp();
     }
 
     function switchOverviewTab(tab) {
       appState.activeViewMode = 'overview';
       appState.overviewTab = tab;
-      saveState();
+      if (!saveState()) return;
       renderApp();
     }
 
@@ -3648,7 +3749,7 @@
 
       const trip = getActiveTrip();
       selectedDayIndex = resolveInitialSelectedDay(trip);
-      saveState();
+      if (!saveState()) return;
       renderApp();
 
       const hasToday = trip.days.some(d => d.date === getLocalTodayStr());
@@ -3664,19 +3765,19 @@
       }
       renderBottomNav();
       updateBadges();
-      saveState();
+      if (!saveState()) return;
       renderMainContent();
     }
 
     function setPrepSubView(sub) {
       appState.prepSubView = sub;
-      saveState();
+      if (!saveState()) return;
       renderMainContent();
     }
 
     function setIntripSubView(sub) {
       appState.intripSubView = sub;
-      saveState();
+      if (!saveState()) return;
       renderMainContent();
     }
 
@@ -3768,7 +3869,7 @@
       if (!item) return;
 
       item.starred = !Boolean(item.starred);
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
       showToast(
         item.starred
@@ -4281,7 +4382,7 @@
         // 普通消耗性：點勾選視為已買完，直接從靈感庫移出
         const idx = vault.findIndex(m => m && String(m.id) === String(masterId));
         if (idx !== -1) vault.splice(idx, 1);
-        saveState();
+        if (!saveState()) return;
         renderMainContent(true);
         if (typeof renderBottomNav === 'function') renderBottomNav();
         showToast(`已移除普通靈感「${item.name}」`);
@@ -4298,7 +4399,7 @@
         item.status = 'watching';
       }
 
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
       if (typeof renderBottomNav === 'function') renderBottomNav();
     }
@@ -4729,7 +4830,7 @@
         note
       });
 
-      saveState();
+      if (!saveState()) return;
       renderBottomNav();
       renderMainContent(true);
       showToast(location ? `已新增「${name}」（歸類：${location}）` : `已新增「${name}」`);
@@ -4781,8 +4882,20 @@
       const startDate = document.getElementById('newTripStart').value;
       const endDate = document.getElementById('newTripEnd').value;
       if (!name) return;
+      if (Boolean(startDate) !== Boolean(endDate)) {
+        showToast('請同時填寫出發與回程日期，或兩者都留空');
+        return;
+      }
+      if (startDate && (!isValidISODateString(startDate) || !isValidISODateString(endDate) || endDate < startDate)) {
+        showToast('日期無效，請確認回程日期不早於出發日期');
+        return;
+      }
 
       const dates = (startDate && endDate) ? generateDateRange(startDate, endDate) : [];
+      if (startDate && !dates.length) {
+        showToast('旅程日期區間無效或過長（最多 10 年）');
+        return;
+      }
 
       const newTrip = {
         id: generateIndependentItemId('trip'),
@@ -4821,7 +4934,7 @@
       appState.activeViewMode = 'trip';
       appState.activePerspective = 'prep';
       selectedDayIndex = 0;
-      saveState();
+      if (!saveState()) return;
       closeModal();
       renderApp();
       showToast(`已建立新旅程「${name}」`);
@@ -4875,28 +4988,90 @@
       if (!trip || !deltaDays) return;
 
       (trip.flights || []).forEach(fl => {
-        if (fl.date) fl.date = addDaysToDateStr(fl.date, deltaDays);
+        if (isValidISODateString(fl.date)) fl.date = addDaysToDateStr(fl.date, deltaDays);
       });
       (trip.hotels || []).forEach(ht => {
-        if (ht.checkInDate) ht.checkInDate = addDaysToDateStr(ht.checkInDate, deltaDays);
-        if (ht.checkOutDate) ht.checkOutDate = addDaysToDateStr(ht.checkOutDate, deltaDays);
+        if (isValidISODateString(ht.checkInDate)) ht.checkInDate = addDaysToDateStr(ht.checkInDate, deltaDays);
+        if (isValidISODateString(ht.checkOutDate)) ht.checkOutDate = addDaysToDateStr(ht.checkOutDate, deltaDays);
       });
       (trip.reservations || []).forEach(res => {
-        if (res.date) res.date = addDaysToDateStr(res.date, deltaDays);
+        if (isValidISODateString(res.date)) res.date = addDaysToDateStr(res.date, deltaDays);
       });
       (trip.transitBookings || []).forEach(tb => {
-        if (tb.date) tb.date = addDaysToDateStr(tb.date, deltaDays);
+        if (isValidISODateString(tb.date)) tb.date = addDaysToDateStr(tb.date, deltaDays);
       });
       (trip.pendingBookings || []).forEach(pb => {
-        if (pb.targetDate) pb.targetDate = addDaysToDateStr(pb.targetDate, deltaDays);
-        if (pb.openDate) pb.openDate = addDaysToDateStr(pb.openDate, deltaDays);
+        if (isValidISODateString(pb.targetDate)) pb.targetDate = addDaysToDateStr(pb.targetDate, deltaDays);
+        if (isValidISODateString(pb.openDate)) pb.openDate = addDaysToDateStr(pb.openDate, deltaDays);
       });
       (trip.shoppingList || []).forEach(item => {
-        if (item.dueDate) item.dueDate = addDaysToDateStr(item.dueDate, deltaDays);
+        if (isValidISODateString(item.dueDate)) item.dueDate = addDaysToDateStr(item.dueDate, deltaDays);
       });
       (trip.taxRefunds || []).forEach(tr => {
-        if (tr.date) tr.date = addDaysToDateStr(tr.date, deltaDays);
+        if (isValidISODateString(tr.date)) tr.date = addDaysToDateStr(tr.date, deltaDays);
       });
+    }
+
+    // 第四階段：跨旅程／預訂同步一致性檢查
+    function getTripBookingDateEntries(trip, deltaDays = 0) {
+      const entries = [];
+      const add = (collection, label, fields) => {
+        (Array.isArray(trip?.[collection]) ? trip[collection] : []).forEach((item, index) => {
+          fields.forEach(field => {
+            const raw = String(item?.[field] || '').trim();
+            if (!raw) return;
+            const shifted = isValidISODateString(raw) && deltaDays ? addDaysToDateStr(raw, deltaDays) : raw;
+            entries.push({ label: `${label} #${index + 1}`, field, date: shifted, raw });
+          });
+        });
+      };
+      add('reservations', '預訂', ['date']);
+      add('hotels', '住宿', ['checkInDate', 'checkOutDate']);
+      add('flights', '航班', ['date']);
+      add('transitBookings', '交通', ['date']);
+      return entries;
+    }
+
+    function collectTripConsistencyIssues(trip, options = {}) {
+      const { nextDates = null, deltaDays = 0 } = options;
+      const issues = [];
+      if (!trip || !Array.isArray(trip.days)) return ['旅程每日資料格式異常'];
+      const dayDates = trip.days.map(d => String(d?.date || '').trim()).filter(Boolean);
+      if (dayDates.some(d => !isValidISODateString(d))) issues.push('每日行程含有無效日期');
+      if (new Set(dayDates).size !== dayDates.length) issues.push('每日行程有重複日期');
+      [
+        ['預訂', trip.reservations], ['住宿', trip.hotels], ['航班', trip.flights],
+        ['交通', trip.transitBookings], ['待確認預訂', trip.pendingBookings]
+      ].forEach(([label, list]) => {
+        if (!Array.isArray(list)) return;
+        const seen = new Set();
+        list.forEach((item, index) => {
+          const id = String(item?.id || '').trim();
+          if (!id) issues.push(`${label}第 ${index + 1} 筆缺少識別碼`);
+          else if (seen.has(id)) issues.push(`${label}有重複識別碼：${id}`);
+          else seen.add(id);
+        });
+      });
+      (trip.hotels || []).forEach((hotel, index) => {
+        const ci = String(hotel?.checkInDate || '').trim();
+        const co = String(hotel?.checkOutDate || '').trim();
+        if (ci && !isValidISODateString(ci)) issues.push(`住宿第 ${index + 1} 筆入住日期無效`);
+        if (co && !isValidISODateString(co)) issues.push(`住宿第 ${index + 1} 筆退房日期無效`);
+        if (ci && co && isValidISODateString(ci) && isValidISODateString(co) && co < ci) {
+          issues.push(`住宿「${hotel.name || `第 ${index + 1} 筆`}」退房日期早於入住日期`);
+        }
+      });
+      if (nextDates instanceof Set) {
+        getTripBookingDateEntries(trip, deltaDays).forEach(entry => {
+          if (!isValidISODateString(entry.date)) issues.push(`${entry.label}的${entry.field}不是有效日期`);
+          else if (!nextDates.has(entry.date)) issues.push(`${entry.label}日期 ${entry.date} 超出新旅程日期範圍`);
+        });
+      }
+      return [...new Set(issues)];
+    }
+
+    function getTripById(tripId) {
+      return (appState?.trips || []).find(t => t && t.id === tripId) || null;
     }
 
     function saveEditedTrip(e, tripId) {
@@ -4909,9 +5084,46 @@
       const startDate = document.getElementById('editTripStart').value;
       const endDate = document.getElementById('editTripEnd').value;
       if (!name) return;
+      if (Boolean(startDate) !== Boolean(endDate)) {
+        showToast('請同時填寫出發與回程日期，或兩者都留空');
+        return;
+      }
+      if (startDate && (!isValidISODateString(startDate) || !isValidISODateString(endDate) || endDate < startDate)) {
+        showToast('日期無效，請確認回程日期不早於出發日期');
+        return;
+      }
+      const validatedRange = (startDate && endDate) ? generateDateRange(startDate, endDate) : [];
+      if (startDate && !validatedRange.length) {
+        showToast('旅程日期區間無效或過長（最多 10 年）');
+        return;
+      }
 
       const prevStartDate = (trip.startDate || '').trim() || (trip.days?.[0]?.date || '').trim();
       const deltaDays = (prevStartDate && startDate) ? getCalendarDayDiff(prevStartDate, startDate) : 0;
+      if (startDate && endDate) {
+        const issues = collectTripConsistencyIssues(trip, { nextDates: new Set(validatedRange), deltaDays });
+        if (issues.length) {
+          showToast(`無法調整旅程日期：${issues.slice(0, 2).join('；')}${issues.length > 2 ? `；另有 ${issues.length - 2} 項` : ''}`);
+          return;
+        }
+      }
+      if (startDate && endDate) {
+        const nextDates = new Set(validatedRange);
+        const wouldDiscardManualData = (trip.days || []).some(day => {
+          const projectedDate = deltaDays && isValidISODateString(day.date)
+            ? addDaysToDateStr(day.date, deltaDays)
+            : day.date;
+          if (nextDates.has(projectedDate)) return false;
+          const hasDayNotes = Boolean((day.tag || '').trim() || (day.temp || '').trim() ||
+            (day.weather || '').trim() || (day.actualFeel || '').trim() || (day.layeringNote || '').trim());
+          const hasManualEvents = (day.events || []).some(ev => !isAutoSyncedEvent(ev));
+          return hasDayNotes || hasManualEvents;
+        });
+        if (wouldDiscardManualData) {
+          showToast('新日期區間會移除區間外的每日筆記或手動行程；請先移動／清除那些資料，再調整日期');
+          return;
+        }
+      }
 
       trip.name = name;
       trip.startDate = startDate || '';
@@ -4922,7 +5134,7 @@
       }
 
       if (startDate && endDate) {
-        const range = generateDateRange(startDate, endDate);
+        const range = validatedRange;
         const existingMap = new Map((trip.days || []).map(d => [d.date, d]));
 
         if (deltaDays !== 0) {
@@ -4951,12 +5163,13 @@
 
         syncAllBookingsToDays(trip);
       } else {
-        trip.days = [];
+        // 日期可留空，但既有每日行程不應因此被整批刪除。
+        trip.days = Array.isArray(trip.days) ? trip.days : [];
       }
 
       const keepViewMode = appState.activeViewMode || 'overview';
-      if (selectedDayIndex >= trip.days.length) selectedDayIndex = 0;
-      saveState();
+      if (appState.activeTripId === trip.id && selectedDayIndex >= trip.days.length) selectedDayIndex = 0;
+      if (!saveState()) return;
       closeModal();
       appState.activeViewMode = keepViewMode;
       renderApp();
@@ -4978,10 +5191,11 @@
         onConfirm: () => {
           appState.trips = appState.trips.filter(t => t.id !== tripId);
           if (appState.activeTripId === tripId) {
-            appState.activeTripId = appState.trips[0]?.id || '';
+            appState.activeTripId = appState.trips.find(Boolean)?.id || '';
             appState.activeViewMode = 'overview';
+            selectedDayIndex = 0;
           }
-          saveState();
+          if (!saveState()) return;
           renderApp();
           showToast(`已刪除旅程「${trip.name}」`);
         }
@@ -5009,7 +5223,7 @@
         lastBoughtInfo: ''
       }));
 
-      saveState();
+      if (!saveState()) return;
       renderBottomNav();
       renderMainContent(true);
       showToast(keepForever ? `已加入常駐靈感「${name}」` : `已新增購物靈感庫「${name}」`);
@@ -5068,7 +5282,7 @@
           bought: false
         });
       }
-      saveState();
+      if (!saveState()) return;
       closeModal();
       showToast(`已帶入「${targetTrip.name}」購物清單`);
     }
@@ -5199,7 +5413,7 @@
         if (matchedInTrip) syncedTripCount++;
       });
 
-      saveState();
+      if (!saveState()) return;
       closeModal();
       renderBottomNav();
       renderMainContent(true);
@@ -5627,7 +5841,7 @@
         note: document.getElementById('hvEditNote').value.trim()
       };
 
-      saveState();
+      if (!saveState()) return;
       openHotelVaultManagerModal();
       showToast('已更新常用飯店');
     }
@@ -5643,7 +5857,7 @@
         confirmText: '確認移除',
         onConfirm: () => {
           appState.hotelVault = ensureHotelVault().filter(item => item.id !== vaultId);
-          saveState();
+          if (!saveState()) return;
           openHotelVaultManagerModal();
           showToast('已移除常用飯店');
         }
@@ -6255,6 +6469,14 @@
         return;
       }
 
+      const openDateValue = (document.getElementById('pbOpenDate')?.value || '').trim();
+      const targetDateValue = (document.getElementById('pbTargetDate')?.value || '').trim();
+      if (openDateValue && !isValidISODateString(openDateValue)) {
+        showToast('開放預約日期格式無效'); unlockSubmitButton(e); return;
+      }
+      if (targetDateValue && !isValidISODateString(targetDateValue)) {
+        showToast('預計預約日期格式無效'); unlockSubmitButton(e); return;
+      }
       const rawOpenTime = (document.getElementById('pbOpenTime')?.value || '').trim();
       const openTime = rawOpenTime ? normalize24hTimeInput(rawOpenTime, true) : '';
       if (rawOpenTime && openTime === null) {
@@ -6279,9 +6501,9 @@
         id: pendingId || generateIndependentItemId('pb'),
         category: document.getElementById('pbCat').value,
         name: document.getElementById('pbName').value.trim(),
-        openDate: document.getElementById('pbOpenDate').value,
+        openDate: openDateValue,
         openTime: openTime || '',
-        targetDate: document.getElementById('pbTargetDate').value,
+        targetDate: targetDateValue,
         targetTime: targetTime || '',
         webUrl: document.getElementById('pbWebUrl').value.trim(),
         mapUrl: document.getElementById('pbMapUrl').value.trim(),
@@ -6296,7 +6518,10 @@
         trip.pendingBookings.push(payload);
       }
 
-      saveState();
+      if (!saveState()) {
+        unlockSubmitButton(e);
+        return;
+      }
       closeModal();
       unlockSubmitButton(e);
       renderMainContent(true);
@@ -6307,7 +6532,7 @@
       const trip = getActiveTrip();
       if (!guardTripUnlocked(trip)) return;
       trip.pendingBookings = (trip.pendingBookings || []).filter(p => p.id !== pendingId);
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
       showToast('已刪除待完成預約');
     }
@@ -6414,12 +6639,38 @@
         return;
       }
 
+      const alreadyConverted = [
+        ...(Array.isArray(trip.reservations) ? trip.reservations : []),
+        ...(Array.isArray(trip.hotels) ? trip.hotels : []),
+        ...(Array.isArray(trip.transitBookings) ? trip.transitBookings : [])
+      ].find(record => record && record.sourceBookingId === pb.id && record.id);
+
+      if (alreadyConverted) {
+        // 防止重複點擊、舊資料重開視窗或同步重試時，建立第二筆正式預訂。
+        if (typeof syncBookingStatusToSources === 'function') {
+          syncBookingStatusToSources(trip, pb, alreadyConverted.id);
+        }
+        trip.pendingBookings = (trip.pendingBookings || []).filter(item => item.id !== pendingId);
+        syncAllBookingsToDays(trip);
+        if (typeof syncVaultAfterTripChange === 'function') syncVaultAfterTripChange(trip);
+        if (!saveState()) {
+          unlockSubmitButton(e);
+          return;
+        }
+        closeModal();
+        unlockSubmitButton(e);
+        renderMainContent(true);
+        if (typeof updateBadges === 'function') updateBadges();
+        showToast(`「${pb.name}」已存在正式預訂，已修復待預約關聯`);
+        return;
+      }
+
       const targetType = document.getElementById('convPbTargetType').value;
-      const dateVal = document.getElementById('convPbDate').value;
-      const timeVal = normalize24hTimeInput(document.getElementById('convPbTime').value, false);
-      const codeVal = document.getElementById('convPbCode').value.trim();
-      if (!dateVal || !timeVal) {
-        showToast('請填寫正確的日期與 24 小時制時間');
+      const dateVal = (document.getElementById('convPbDate')?.value || '').trim();
+      const timeVal = normalize24hTimeInput(document.getElementById('convPbTime')?.value, false);
+      const codeVal = (document.getElementById('convPbCode')?.value || '').trim();
+      if (!isValidISODateString(dateVal) || !timeVal) {
+        showToast('請填寫有效日期與正確的 24 小時制時間');
         unlockSubmitButton(e);
         return;
       }
@@ -6427,8 +6678,8 @@
       let createdResId = '';
 
       if (targetType === 'hotel') {
-        const outDate = document.getElementById('convPbCheckOutDate').value || addDaysToDateStr(dateVal, 1);
-        if (outDate && dateVal && outDate < dateVal) {
+        const outDate = (document.getElementById('convPbCheckOutDate')?.value || '').trim() || addDaysToDateStr(dateVal, 1);
+        if (!isValidISODateString(outDate) || outDate < dateVal) {
           showToast('退房日期不可早於入住日期');
           unlockSubmitButton(e);
           return;
@@ -6513,7 +6764,7 @@
       if (typeof syncVaultAfterTripChange === 'function') {
         syncVaultAfterTripChange(trip);
       }
-      saveState();
+      if (!saveState()) return;
       closeModal();
       unlockSubmitButton(e);
       renderMainContent(true);
@@ -6599,10 +6850,15 @@
           return false;
         }
 
+        const reservationDate = (document.getElementById('resDate')?.value || '').trim();
+        if (!isValidISODateString(reservationDate)) {
+          showToast('請選擇有效的預訂日期');
+          return false;
+        }
         const payload = {
           id: resId || generateIndependentItemId('res'),
           category: document.getElementById('resCat')?.value || 'spot',
-          date: document.getElementById('resDate')?.value || '',
+          date: reservationDate,
           time: resTime,
           name,
           bookingCode: (document.getElementById('resCode')?.value || '').trim(),
@@ -6636,7 +6892,7 @@
       if (!guardTripUnlocked(trip)) return;
       trip.reservations = trip.reservations.filter(r => r.id !== resId);
       syncAllBookingsToDays(trip);
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
       showToast('已刪除預訂行程');
     }
@@ -6708,7 +6964,7 @@
       const room = (document.getElementById('quickHotelRoomInput')?.value || '').trim();
       ht.roomNumber = room;
       syncAllBookingsToDays(trip);
-      saveState();
+      if (!saveState()) return;
       closeModal();
       renderMainContent(true);
       showToast(room ? `🚪 已登記房號「${room}」並同步` : '已清除房號');
@@ -6721,7 +6977,7 @@
       if (!ht) return;
       ht.roomNumber = '';
       syncAllBookingsToDays(trip);
-      saveState();
+      if (!saveState()) return;
       closeModal();
       renderMainContent(true);
       showToast('已清除房號');
@@ -7034,8 +7290,8 @@
         unlock();
         return;
       }
-      if (!checkInDate || !checkOutDate) {
-        showToast('請填寫完整的入住與退房日期');
+      if (!isValidISODateString(checkInDate) || !isValidISODateString(checkOutDate)) {
+        showToast('請填寫有效的入住與退房日期');
         unlock();
         return;
       }
@@ -7161,7 +7417,7 @@
         onConfirm: () => {
           trip.hotels = trip.hotels.filter(h => h.id !== hotelId);
           syncAllBookingsToDays(trip);
-          saveState();
+          if (!saveState()) return;
           renderMainContent(true);
           showToast('已刪除住宿飯店');
         }
@@ -7597,7 +7853,7 @@
       if (flightId) {
         const date = (document.getElementById('flDate')?.value || '').trim();
         const flightNo = (document.getElementById('flNo')?.value || '').trim();
-        if (!date) return failWithToast('請填寫航班日期');
+        if (!isValidISODateString(date)) return failWithToast('請填寫有效的航班日期');
         if (!flightNo) return failWithToast('請填寫班機代號');
 
         const depTime = normalize24hTimeInput(document.getElementById('flDepTime')?.value, false);
@@ -7625,7 +7881,7 @@
         if (isSingleVisible) {
           const date = (document.getElementById('sgFlDate')?.value || '').trim();
           const singleNo = (document.getElementById('sgFlNo')?.value || '').trim();
-          if (!date) return failWithToast('請填寫航班日期');
+          if (!isValidISODateString(date)) return failWithToast('請填寫有效的航班日期');
           if (!singleNo) return failWithToast('請填寫班機代號');
 
           const depTime = normalize24hTimeInput(document.getElementById('sgFlDepTime')?.value, false);
@@ -7653,8 +7909,8 @@
           const backNo = (document.getElementById('rtBackNo')?.value || '').trim();
 
           if (!outNo && !backNo) return failWithToast('請至少填寫去程或回程班機代號');
-          if (outNo && !outDate) return failWithToast('請填寫去程日期');
-          if (backNo && !backDate) return failWithToast('請填寫回程日期');
+          if (outNo && !isValidISODateString(outDate)) return failWithToast('請填寫有效的去程日期');
+          if (backNo && !isValidISODateString(backDate)) return failWithToast('請填寫有效的回程日期');
           if (outDate && backDate && backDate < outDate) return failWithToast('回程日期不可早於去程日期');
 
           const outDepTime = outNo ? normalize24hTimeInput(document.getElementById('rtOutDepTime')?.value, false) : '';
@@ -7734,7 +7990,7 @@
         onConfirm: () => {
           trip.flights = trip.flights.filter(f => f.id !== flightId);
           syncAllBookingsToDays(trip);
-          saveState();
+          if (!saveState()) return;
           renderMainContent(true);
           showToast('已刪除航班');
         }
@@ -7880,12 +8136,17 @@
           showToast('請輸入車次／巴士名稱');
           return false;
         }
+        const transitDate = (document.getElementById('tbDate')?.value || '').trim();
+        if (!isValidISODateString(transitDate)) {
+          showToast('請選擇有效的交通日期');
+          return false;
+        }
 
         if (!Array.isArray(trip.transitBookings)) trip.transitBookings = [];
         const payload = {
           id: transitId || generateIndependentItemId('tb'),
           name,
-          date: document.getElementById('tbDate')?.value || '',
+          date: transitDate,
           depTime,
           arrTime: arrTime || '',
           depStation: (document.getElementById('tbDepStation')?.value || '').trim(),
@@ -7920,7 +8181,7 @@
       if (!guardTripUnlocked(trip)) return;
       trip.transitBookings = (trip.transitBookings || []).filter(t => t.id !== transitId);
       syncAllBookingsToDays(trip);
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
       showToast('已刪除車次預約');
     }
@@ -8004,7 +8265,7 @@
       const [moved] = day.events.splice(fromIdx, 1);
       day.events.splice(clampedInsert, 0, moved);
 
-      saveState();
+      if (!saveState()) return false;
       renderMainContent(true);
       if (refreshNav && typeof renderBottomNav === 'function') {
         renderBottomNav();
@@ -8026,7 +8287,7 @@
         }
       });
 
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
       showToast('已依時間重新排序全趟行程');
     }
@@ -8408,7 +8669,7 @@
 
       const input = document.getElementById('singleDayTagInput');
       day.tag = input ? input.value.trim() : '';
-      saveState();
+      if (!saveState()) return;
       closeModal();
       renderMainContent(true);
       centerActiveDayTab(false);
@@ -8422,7 +8683,7 @@
       if (!day) return;
 
       day.tag = '';
-      saveState();
+      if (!saveState()) return;
       closeModal();
       renderMainContent(true);
       centerActiveDayTab(false);
@@ -8512,7 +8773,7 @@
       });
 
       sortEventsByTimeInPlace(day.events);
-      saveState();
+      if (!saveState()) return;
       closeModal();
       renderMainContent(true);
       showToast(`已將 ${addedCount} 項行程併入「${targetGroupName}」`);
@@ -8575,7 +8836,7 @@
         const el = document.getElementById(`batchTagsInput_${idx}`);
         if (el) d.tag = el.value.trim();
       });
-      saveState();
+      if (!saveState()) return;
       closeModal();
       renderMainContent(true);
       showToast('已更新整趟每日標籤');
@@ -9602,7 +9863,7 @@
             }
           });
 
-          saveState();
+          if (!saveState()) return;
           renderApp();
           updateBadges();
           showToast(`已將連帶群組「${cleanGroupName}」(${createdMembers.length} 項) 排入 Day ${targetDayIdx + 1}`);
@@ -9644,7 +9905,7 @@
           reattachEventShoppingItemsToTripList(trip, targetDayIdx, reattachedEv);
         }
 
-        saveState();
+        if (!saveState()) return;
         renderApp();
         updateBadges();
         showToast(`已將「${cleanGroupName}」排入 Day ${targetDayIdx + 1}`);
@@ -9667,7 +9928,7 @@
             reattachEventShoppingItemsToTripList(trip, targetDayIdx, attachedEv);
           }
         });
-        saveState();
+        if (!saveState()) return;
         renderMainContent(true);
         updateBadges();
         showToast(`已將群組「${payload.groupName}」(${moving.length} 項) 移至 Day ${targetDayIdx + 1}`);
@@ -9685,7 +9946,7 @@
         if (attachedEv) {
           reattachEventShoppingItemsToTripList(trip, targetDayIdx, attachedEv);
         }
-        saveState();
+        if (!saveState()) return;
         renderMainContent(true);
         updateBadges();
         showToast(`已將「${stripLeadingVisualIcons(moved.title)}」移至 Day ${targetDayIdx + 1}`);
@@ -9910,7 +10171,7 @@
         }
       });
 
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
       updateBadges();
       showToast(`已將群組「${groupName}」(${members.length} 項) 移至本趟口袋名單`);
@@ -10261,7 +10522,7 @@
         }
       }
 
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
 
       const toastText = createdList.length > 0
@@ -10285,7 +10546,7 @@
       const trip = getActiveTrip();
       if (!guardTripUnlocked(trip)) return;
       trip.advisorMinTemp = val === '' ? '' : Number(val);
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
     }
 
@@ -10328,7 +10589,7 @@
             if (touched && typeof syncPrepParentCompletion === 'function') syncPrepParentCompletion(p);
           });
           trip.prepChecklistState.temp = false;
-          saveState();
+          if (!saveState()) return;
           renderMainContent(true);
         }
         return;
@@ -10355,7 +10616,7 @@
         if (touched && typeof syncPrepParentCompletion === 'function') syncPrepParentCompletion(p);
       });
 
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
     }
 
@@ -10512,7 +10773,7 @@
           if (!byName.has(nextBag.text)) trip.prepChecklist.push(nextBag);
         });
         syncPreStateToChecklist();
-        saveState();
+        if (!saveState()) return;
         renderMainContent(true);
         showToast(`已套用「${tpl.name}」（已更新同名收納包）`);
         return;
@@ -10520,7 +10781,7 @@
 
       appendPrepItemsDeduplicated(trip, builtBags, { position: 'push', onAddedToast: null, onNoneToast: null });
       syncPreStateToChecklist();
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
       showToast(`已套用「${tpl.name}」`);
     }
@@ -10639,7 +10900,7 @@
       }
 
       if (clothingBag) {
-        saveState();
+        if (!saveState()) return;
         renderMainContent(true);
         if (addedClothing > 0 || addedHealth > 0) {
           const healthMsg = addedHealth > 0 ? `，並補入 ${addedHealth} 項保健提醒` : '';
@@ -10986,7 +11247,7 @@
         trip.cashEstimateConfig = { dailyBaseJpy: 15000, perShrineJpy: 5000 };
       }
       trip.cashEstimateConfig[field] = Math.round(num);
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
     }
 
@@ -11411,7 +11672,7 @@ function getTemplateBagGroupMap(bagName) {
           item.expanded = expandState;
         }
       });
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
     }
 
@@ -11512,7 +11773,7 @@ function getTemplateBagGroupMap(bagName) {
 
       syncPrepParentCompletion(item);
 
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
     }
 
@@ -11524,7 +11785,7 @@ function getTemplateBagGroupMap(bagName) {
       if (!item) return;
 
       item.expanded = !isPrepItemExpanded(item);
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
     }
 
@@ -11560,7 +11821,7 @@ function getTemplateBagGroupMap(bagName) {
       const trip = getActiveTrip();
       if (!guardTripUnlocked(trip)) return;
       trip.prepChecklist = trip.prepChecklist.filter(p => p.id !== prepId);
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
     }
 
@@ -11611,7 +11872,7 @@ function getTemplateBagGroupMap(bagName) {
       item.done = false;
       item.expanded = true;
 
-      saveState();
+      if (!saveState()) return;
       closeModal();
       renderMainContent(true);
       showToast(`已新增 ${parts.length} 個包內小項`);
@@ -11627,7 +11888,7 @@ function getTemplateBagGroupMap(bagName) {
       item.subItems = item.subItems.filter(s => s.id !== subId);
       syncPrepParentCompletion(item);
 
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
     }
 
@@ -11878,7 +12139,7 @@ function getTemplateBagGroupMap(bagName) {
       if (idx !== -1) appState.packingTemplates[idx] = { ...appState.packingTemplates[idx], ...payload };
       else appState.packingTemplates.push(payload);
 
-      saveState();
+      if (!saveState()) return;
       closeModal();
       renderMainContent(true);
       showToast('已儲存打包模板');
@@ -12024,7 +12285,7 @@ function getTemplateBagGroupMap(bagName) {
       if (!Array.isArray(day.events) || day.events.length <= 1) return;
 
       sortEventsByTimeInPlace(day.events);
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
       showToast('已依時間重新排序');
     }
@@ -12163,7 +12424,7 @@ function getTemplateBagGroupMap(bagName) {
       const target = list.find(item => item.id === noteId);
       if (!target) return;
       target.bought = !target.bought;
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
       updateBadges();
     }
@@ -12233,7 +12494,7 @@ function getTemplateBagGroupMap(bagName) {
         bought: false
       });
 
-      saveState();
+      if (!saveState()) return;
       closeModal();
       renderApp();
       showToast(`已加入出門順便買：「${name}」`);
@@ -12288,7 +12549,7 @@ function getTemplateBagGroupMap(bagName) {
           weather: wEl ? wEl.value : d.weather
         });
       });
-      saveState();
+      if (!saveState()) return;
       closeModal();
       renderMainContent(true);
       showToast('已更新整趟天氣預報');
@@ -12305,7 +12566,7 @@ function getTemplateBagGroupMap(bagName) {
         actualFeel: document.getElementById('dwFeel').value,
         layeringNote: document.getElementById('dwLayer').value
       });
-      saveState();
+      if (!saveState()) return;
       closeModal();
       renderMainContent(true);
       showToast('已更新天氣與穿搭筆記');
@@ -12973,7 +13234,7 @@ function getTemplateBagGroupMap(bagName) {
       if (targetIdx < 0 || targetIdx >= day.events.length) return;
       const [moved] = day.events.splice(idx, 1);
       day.events.splice(targetIdx, 0, moved);
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
     }
 
@@ -13023,7 +13284,7 @@ function getTemplateBagGroupMap(bagName) {
       if (fromIdx === -1 || toIdx === -1 || isAutoSyncedEvent(day.events[fromIdx])) return;
       const [moved] = day.events.splice(fromIdx, 1);
       day.events.splice(toIdx, 0, moved);
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
     }
 
@@ -13204,7 +13465,7 @@ function getTemplateBagGroupMap(bagName) {
               delete shopItem.eventTitle;
             }
           });
-          saveState();
+          if (!saveState()) return;
           renderMainContent(true);
           showToast(`已刪除「${cleanTitle}」`);
         }
@@ -13250,7 +13511,7 @@ function getTemplateBagGroupMap(bagName) {
         }
       });
 
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
       updateBadges();
       showToast(`已將「${stripLeadingVisualIcons(ev.title)}」移至本趟口袋名單`);
@@ -13262,7 +13523,7 @@ function getTemplateBagGroupMap(bagName) {
       const ev = (trip.days[dayIdx]?.events || []).find(e => e.id === eventId);
       if (!ev) return;
       ev.shopExpanded = !ev.shopExpanded;
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
     }
 
@@ -13462,7 +13723,7 @@ function getTemplateBagGroupMap(bagName) {
       };
       syncMasterVaultFromShopItem(trip, syncedItem);
 
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
       updateBadges();
     }
@@ -13482,7 +13743,7 @@ function getTemplateBagGroupMap(bagName) {
         }
       });
 
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
       showToast('已移出此地點，保留於本趟購物清單');
     }
@@ -13498,7 +13759,7 @@ function getTemplateBagGroupMap(bagName) {
         trip.shoppingList = trip.shoppingList.filter(i => i.id !== itemId);
       }
 
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
       updateBadges();
       showToast('已從本趟清單移除（仍保留於購物靈感庫）');
@@ -13615,7 +13876,7 @@ function getTemplateBagGroupMap(bagName) {
       appState.activePerspective = 'intrip';
       appState.intripSubView = 'daily';
       selectedDayIndex = idx;
-      saveState();
+      if (!saveState()) return;
       renderApp();
 
       requestAnimationFrame(() => {
@@ -13802,7 +14063,7 @@ function getTemplateBagGroupMap(bagName) {
 
       const cleanEvTitle = attachShopItemToEvent(trip, dIdx, ev.id, item);
 
-      saveState();
+      if (!saveState()) return;
       closeModal();
       renderMainContent(true);
       showToast(`已掛載至 Day ${dIdx + 1}「${cleanEvTitle}」`);
@@ -13848,7 +14109,7 @@ function getTemplateBagGroupMap(bagName) {
       });
 
       syncMasterVaultFromShopItem(trip, item);
-      saveState();
+      if (!saveState()) return;
       renderApp();
     }
 
@@ -13863,7 +14124,7 @@ function getTemplateBagGroupMap(bagName) {
           }
         });
       });
-      saveState();
+      if (!saveState()) return;
       renderApp();
     }
 
@@ -14016,7 +14277,7 @@ function getTemplateBagGroupMap(bagName) {
           note: m.note || '',
           bought: false
         });
-        saveState();
+        if (!saveState()) return;
         renderApp();
         showToast(`已將「${displayName}」加入本趟購物清單`);
       };
@@ -14037,7 +14298,7 @@ function getTemplateBagGroupMap(bagName) {
 
     function deleteVaultShopItem(masterId) {
       appState.masterShoppingVault = appState.masterShoppingVault.filter(m => m.id !== masterId);
-      saveState();
+      if (!saveState()) return;
       renderApp();
     }
 
@@ -14081,7 +14342,7 @@ function getTemplateBagGroupMap(bagName) {
     }
 
     function commitGroupMutationAndRefresh(toastMessage, refreshNav = false) {
-      if (typeof saveState === 'function') saveState();
+      if (typeof saveState !== 'function' || !saveState()) return false;
       if (typeof closeModal === 'function') closeModal();
       if (typeof renderMainContent === 'function') renderMainContent(true);
       if (refreshNav && typeof renderBottomNav === 'function') {
@@ -14090,6 +14351,7 @@ function getTemplateBagGroupMap(bagName) {
       if (toastMessage && typeof showToast === 'function') {
         showToast(toastMessage);
       }
+      return true;
     }
 
     function collectSubItemFormValues(prefix = 'subItem') {
@@ -14461,6 +14723,9 @@ function getTemplateBagGroupMap(bagName) {
             const linkInfo = typeof getLinkedBookingForCandidate === 'function'
               ? getLinkedBookingForCandidate(trip, c)
               : null;
+            const vaultStatus = isVault && typeof getVaultCandidateTripStatus === 'function'
+              ? getVaultCandidateTripStatus(trip, c)
+              : { state: 'none', label: '' };
             const hasTopMeta = Boolean(displayLoc || isGroupBundle || linkInfo);
 
             return `
@@ -14581,45 +14846,21 @@ function getTemplateBagGroupMap(bagName) {
 
                 <div class="flex items-center gap-2 pt-1 flex-wrap">
                   ${!locked ? (
-                    isVault ? (() => {
-                      const cleanCandName = stripLeadingVisualIcons(c.name || '').trim().toLowerCase();
-                      const tripPool = Array.isArray(trip.candidateEvents) ? trip.candidateEvents : [];
-                      const inTripPool = tripPool.some(item =>
-                        item?.sourceVaultId === c.id ||
-                        (cleanCandName && stripLeadingVisualIcons(item?.name || '').trim().toLowerCase() === cleanCandName)
-                      );
-                      const inTripDays = !inTripPool && (trip.days || []).some(d =>
-                        (d.events || []).some(ev =>
-                          ev?.sourceTemplateId === c.id ||
-                          ev?.sourceVaultId === c.id ||
-                          (cleanCandName && stripLeadingVisualIcons(ev?.title || '').trim().toLowerCase() === cleanCandName)
-                        )
-                      );
-                      const inTripBookings = !inTripPool && !inTripDays && Boolean(
-                        typeof getLinkedBookingForCandidate === 'function' && getLinkedBookingForCandidate(trip, c)
-                      );
-
-                      if (inTripPool || inTripDays || inTripBookings) {
-                        const statusText = inTripBookings
-                          ? '已轉入本趟預約'
-                          : inTripDays
-                            ? '已排入本趟行程'
-                            : '已在本趟口袋名單中';
-                        return `
-                          <span class="inline-flex items-center h-6 text-[11px] font-medium text-[#5E7867] bg-[#E9EFEA] px-2.5 rounded-lg leading-none">
-                            <i class="fa-solid fa-check mr-1" aria-hidden="true"></i>${statusText}
-                          </span>
-                        `;
-                      }
-
-                      return `
+                    isVault ? (
+                      vaultStatus.state !== 'none' ? `
+                        <button type="button" onclick="candidateViewMode='trip'; renderMainContent(true);"
+                          title="點擊查看本趟口袋名單"
+                          class="inline-flex items-center h-6 text-[11px] font-medium text-[#5E7867] bg-[#E9EFEA] hover:bg-[#DCE6DF] px-2.5 rounded-lg leading-none cursor-pointer transition-colors">
+                          <i class="fa-solid fa-check mr-1" aria-hidden="true"></i>${escapeHtml(vaultStatus.label)}
+                        </button>
+                      ` : `
                         <button type="button" onclick="addVaultCandidateToTripPool('${escapeAttr(c.id)}')"
                           class="h-7 px-2 rounded-lg text-[11px] text-[#7D766D] hover:text-[#5E7867] hover:bg-[#F7F6F2] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors">
                           <i class="fa-solid fa-plus text-[10px] leading-none" aria-hidden="true"></i>
                           <span class="leading-none">加入本趟口袋名單</span>
                         </button>
-                      `;
-                    })() : `
+                      `
+                    ) : `
                       <button type="button" onclick="openTransferCandidateModal('${escapeAttr(c.id)}', 'trip')"
                         class="h-7 px-2 rounded-lg text-[11px] text-[#7D766D] hover:text-[#5E7867] hover:bg-[#F7F6F2] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors">
                         <i class="fa-solid fa-calendar-plus text-[10px] leading-none" aria-hidden="true"></i>
@@ -14627,7 +14868,7 @@ function getTemplateBagGroupMap(bagName) {
                       </button>
                     `
                   ) : ''}
-
+                  
                   ${!isGroupBundle ? `
                     <button type="button" onclick="openPromoteCandidateToBookingModal('${escapeAttr(c.id)}', '${escapeAttr(candidateViewMode)}')"
                       class="h-7 px-2 rounded-lg text-[11px] text-[#8C7A6B] hover:text-[#3A3734] hover:bg-[#EFECE6] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors">
@@ -14642,6 +14883,8 @@ function getTemplateBagGroupMap(bagName) {
         </div>
       `;
     }
+    
+    
     function openCandidateModal(mode, candId = null) {
       const resolved = resolveCandidateListByMode(mode, { requireUnlocked: true });
       if (!resolved) return;
@@ -14774,7 +15017,7 @@ function getTemplateBagGroupMap(bagName) {
         list.unshift(mergedItem);
       }
 
-      saveState();
+      if (!saveState()) return;
       closeModal();
       renderMainContent(true);
       renderBottomNav();
@@ -14784,25 +15027,22 @@ function getTemplateBagGroupMap(bagName) {
     function cleanupCandidateBookingLinks(trip, candidateId, mode) {
       if (!trip || !candidateId) return;
 
-      if (trip.bookingLinks && typeof trip.bookingLinks === 'object') {
-        Object.keys(trip.bookingLinks).forEach(key => {
-          const mappedVal = trip.bookingLinks[key];
-          if (key === candidateId || mappedVal === candidateId) {
-            delete trip.bookingLinks[key];
-          }
-        });
-      }
+      const sourceField = mode === 'trip' ? 'sourceCandidateId' : 'sourceVaultId';
+      const linkedRecords = [
+        ...(Array.isArray(trip.pendingBookings) ? trip.pendingBookings : []),
+        ...(Array.isArray(trip.reservations) ? trip.reservations : []),
+        ...(Array.isArray(trip.hotels) ? trip.hotels : []),
+        ...(Array.isArray(trip.transitBookings) ? trip.transitBookings : [])
+      ];
+      linkedRecords.forEach(record => {
+        if (record && record[sourceField] === candidateId) delete record[sourceField];
+      });
 
-      if (mode === 'trip') {
-        (trip.pendingBookings || []).forEach(pb => {
-          if (pb && pb.sourceCandidateId === candidateId) delete pb.sourceCandidateId;
-        });
-        (trip.reservations || []).forEach(res => {
-          if (res && res.sourceCandidateId === candidateId) delete res.sourceCandidateId;
-        });
-      } else {
-        (trip.pendingBookings || []).forEach(pb => {
-          if (pb && pb.sourceVaultId === candidateId) delete pb.sourceVaultId;
+      // 只解除候選來源關聯，不刪除已建立的正式預訂，也不影響預訂本身的 ID。
+      if (trip.bookingLinks && typeof trip.bookingLinks === 'object') {
+        delete trip.bookingLinks[candidateId];
+        Object.keys(trip.bookingLinks).forEach(key => {
+          if (trip.bookingLinks[key] === candidateId) delete trip.bookingLinks[key];
         });
       }
     }
@@ -14893,7 +15133,8 @@ function getTemplateBagGroupMap(bagName) {
       if (!Array.isArray(trip.candidateEvents)) trip.candidateEvents = [];
 
       const exists = trip.candidateEvents.some(
-        c => stripLeadingVisualIcons(c?.name || '').trim() === cleanName
+        c => c?.sourceVaultId === cand.id ||
+          (cleanName && stripLeadingVisualIcons(c?.name || '').trim().toLowerCase() === cleanName.toLowerCase())
       );
 
       if (exists) {
@@ -14911,20 +15152,44 @@ function getTemplateBagGroupMap(bagName) {
         address: (cloned.address || cloned.location || '').trim()
       });
 
-      // 置頂愛店母檔受保護，僅非星號項目自靈感庫移出
-      if (!cand.starred) {
-        appState.candidateVault = (appState.candidateVault || []).filter(item => item.id !== candId);
-      }
-
-      saveState();
+      // 加入口袋名單時一律保留在靈感庫，僅更新顯示狀態徽章
+      if (!saveState()) return;
       renderMainContent(true);
       renderBottomNav();
-      showToast(
-        cand.starred
-          ? `已複製「${cleanName}」到本趟口袋名單（置頂保留於靈感庫）`
-          : `已加入「${cleanName}」到本趟口袋名單`
-      );
+      showToast(`已加入「${cleanName}」到本趟口袋名單`);
     }
+
+    function getVaultCandidateTripStatus(trip, cand) {
+      if (!trip || !cand) return { state: 'none', label: '' };
+
+      const cleanName = stripLeadingVisualIcons(cand.name || cand.title || '').trim().toLowerCase();
+      const matchesRef = (target) => {
+        if (!target) return false;
+        if (cand.id && (target.sourceVaultId === cand.id || target.sourceTemplateId === cand.id)) {
+          return true;
+        }
+        const tName = stripLeadingVisualIcons(target.name || target.title || '').trim().toLowerCase();
+        return Boolean(cleanName && tName && tName === cleanName);
+      };
+
+      const inDays = (trip.days || []).some(d => (d.events || []).some(matchesRef));
+      const inBookings = [
+        ...(trip.reservations || []),
+        ...(trip.hotels || []),
+        ...(trip.transitBookings || [])
+      ].some(matchesRef) || Boolean(
+        typeof getLinkedBookingForCandidate === 'function' && getLinkedBookingForCandidate(trip, cand)
+      );
+
+      if (inBookings) return { state: 'booked', label: '已轉入本趟預約' };
+      if (inDays) return { state: 'scheduled', label: '已排入本趟行程' };
+
+      const inPool = (trip.candidateEvents || []).some(matchesRef);
+      if (inPool) return { state: 'pool', label: '已在本趟口袋名單中' };
+
+      return { state: 'none', label: '' };
+    }
+
 
     function syncTransferModalState() {
       const daySel = document.getElementById('trDayIdx');
@@ -14965,21 +15230,21 @@ function getTemplateBagGroupMap(bagName) {
 
         if (mode === 'vault') {
           const exists = trip.candidateEvents.some(
-            c => stripLeadingVisualIcons(c.name || '').trim() === cleanName
+            c => c?.sourceVaultId === cand.id ||
+              (cleanName && stripLeadingVisualIcons(c?.name || '').trim().toLowerCase() === cleanName.toLowerCase())
           );
           if (!exists) {
             const clonedVaultCand = deepCloneWithoutSharedRef(cand);
             trip.candidateEvents.unshift({
               ...clonedVaultCand,
               id: generateIndependentItemId('cand'),
+              sourceVaultId: cand.id,
               name: cleanName,
               location: (clonedVaultCand.location || '').trim(),
               address: (clonedVaultCand.address || clonedVaultCand.location || '').trim()
             });
           }
-          if (!cand.starred) {
-            appState.candidateVault = (appState.candidateVault || []).filter(item => item.id !== candId);
-          }
+          // 加入口袋名單時一律保留在靈感庫，僅更新狀態徽章
         } else {
           cand.address = resolvedAddress;
         }
@@ -15083,11 +15348,6 @@ function getTemplateBagGroupMap(bagName) {
         }
       }
 
-      // 置頂愛店母檔受保護，僅非星號項目自靈感庫移出
-      if (mode === 'vault' && !cand.starred) {
-        appState.candidateVault = (appState.candidateVault || []).filter(item => item.id !== candId);
-      }
-
       selectedDayIndex = dayIdx;
       appState.activePerspective = 'intrip';
       appState.intripSubView = 'daily';
@@ -15098,6 +15358,8 @@ function getTemplateBagGroupMap(bagName) {
       updateBadges();
       showToast(`已排入 Day ${dayIdx + 1}`);
     }
+
+
 
     // --- 雙邊預約連動（踩點靈感庫 / 本趟口袋名單 ↔ 待預約 ↔ 正式預約） ---
     function ensureBookingLinkMap(trip) {
@@ -15422,7 +15684,7 @@ function getTemplateBagGroupMap(bagName) {
         onAfterMove(movedIds, addedCount);
       }
 
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
       renderBottomNav();
 
@@ -15461,7 +15723,7 @@ function getTemplateBagGroupMap(bagName) {
       const list = ensureTripTaxRefunds(trip);
       list.sort((a, b) => `${a.date || ''} ${a.time || ''}`.localeCompare(`${b.date || ''} ${b.time || ''}`));
       expandTaxBucketAndGroupAfterSave(trip, companyId);
-      saveState();
+      if (!saveState()) return;
       closeModal();
       renderApp();
       if (toastText) showToast(toastText);
@@ -15704,7 +15966,7 @@ function getTemplateBagGroupMap(bagName) {
       const trip = getActiveTrip();
       if (isTripLocked(trip)) return;
       trip.postTripSummary = val;
-      saveState();
+      if (!saveState()) return;
     }
 
     function ensureTripTopPicks(trip) {
@@ -15980,7 +16242,7 @@ function getTemplateBagGroupMap(bagName) {
       checkedMap.forEach(newItem => nextPicks.push(newItem));
 
       trip.topPicks = nextPicks;
-      saveState();
+      if (!saveState()) return;
       closeModal();
       renderMainContent(true);
       showToast(`已更新本趟最愛 Top ${nextPicks.length}`);
@@ -15994,7 +16256,7 @@ function getTemplateBagGroupMap(bagName) {
       if (targetIdx < 0 || targetIdx >= picks.length) return;
       const [moved] = picks.splice(idx, 1);
       picks.splice(targetIdx, 0, moved);
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
     }
 
@@ -16004,7 +16266,7 @@ function getTemplateBagGroupMap(bagName) {
       const picks = ensureTripTopPicks(trip);
       if (!picks[idx]) return;
       picks[idx].reason = String(val || '').trim();
-      saveState();
+      if (!saveState()) return;
     }
 
     function copyTopPicksForShare() {
@@ -16218,7 +16480,7 @@ function getTemplateBagGroupMap(bagName) {
       appState.activeViewMode = 'trip';
       appState.activePerspective = 'prep';
       selectedDayIndex = 0;
-      saveState();
+      if (!saveState()) return;
       renderApp();
       showToast('已複製為新旅程範本（若更改日期，請同步更新航班與預訂日期）');
     }
@@ -16321,7 +16583,7 @@ function getTemplateBagGroupMap(bagName) {
         }
       });
 
-      saveState();
+      if (!saveState()) return;
       openTaxCompanyManagerModal();
       renderApp();
       showToast(added > 0 ? `已從常用庫帶入 ${added} 家退稅公司` : '本趟已包含所有常用退稅公司');
@@ -16457,7 +16719,7 @@ function getTemplateBagGroupMap(bagName) {
         receivedCurr: nextCurr === 'JPY' ? 'JPY' : 'TWD'
       };
 
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
     }
 
@@ -16548,7 +16810,7 @@ function getTemplateBagGroupMap(bagName) {
         }
       }
 
-      saveState();
+      if (!saveState()) return;
       renderApp();
     }
 
@@ -16566,7 +16828,7 @@ function getTemplateBagGroupMap(bagName) {
         rate: num
       };
 
-      saveState();
+      if (!saveState()) return;
       renderMainContent(true);
     }
 
@@ -16612,7 +16874,7 @@ function getTemplateBagGroupMap(bagName) {
             }
           }
 
-          saveState();
+          if (!saveState()) return;
           renderMainContent(true);
           renderBottomNav();
           showToast('已刪除退稅紀錄');
@@ -16842,7 +17104,7 @@ function getTemplateBagGroupMap(bagName) {
           ensureTripTaxRefunds(trip).forEach(r => {
             if (r.companyId === companyId) r.companyId = '';
           });
-          saveState();
+          if (!saveState()) return;
           renderMainContent(true);
           openTaxCompanyManagerModal();
           showToast('已刪除退稅公司');
@@ -17724,17 +17986,37 @@ function getTemplateBagGroupMap(bagName) {
 
     // --- 13A. 共用工具：下載檔案與狀態防呆 ---
     function downloadJsonFile(payload, filename, toastMsg = '') {
-      const dataStr = JSON.stringify(payload, null, 2);
-      const blob = new Blob([dataStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      if (toastMsg) showToast(toastMsg);
+      let dataStr;
+      try {
+        dataStr = JSON.stringify(payload, null, 2);
+        if (typeof dataStr !== 'string') throw new Error('資料無法序列化');
+      } catch (err) {
+        console.error('JSON export failed:', err);
+        showToast('備份匯出失敗：資料無法轉換成 JSON');
+        return false;
+      }
+
+      let url = '';
+      let anchor = null;
+      try {
+        const blob = new Blob([dataStr], { type: 'application/json;charset=utf-8' });
+        url = URL.createObjectURL(blob);
+        anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = String(filename || 'travel-backup.json').replace(/[\\/:*?"<>|]/g, '_');
+        anchor.style.display = 'none';
+        document.body.appendChild(anchor);
+        anchor.click();
+        if (toastMsg) showToast(toastMsg);
+        return true;
+      } catch (err) {
+        console.error('JSON download failed:', err);
+        showToast('備份下載失敗，請改用其他瀏覽器或重新操作');
+        return false;
+      } finally {
+        if (anchor?.parentNode) anchor.parentNode.removeChild(anchor);
+        if (url) window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
     }
 
     function ensureStateCollections(state) {
@@ -17756,42 +18038,47 @@ function getTemplateBagGroupMap(bagName) {
 
     function applyRestoredFullState(nextState, { webhookUrl = '', toastMsg = '' } = {}) {
       if (!nextState || !Array.isArray(nextState.trips) || nextState.trips.length === 0) {
+        showToast('備份格式不符：找不到有效旅程資料');
+        return false;
+      }
+
+      let candidate;
+      try {
+        candidate = JSON.parse(JSON.stringify(nextState));
+        if (!candidate.trips.every(t => t && typeof t === 'object' && Array.isArray(t.days))) {
+          throw new Error('旅程資料格式不完整');
+        }
+        ensureStateCollections(candidate);
+        candidate.trips.forEach(t => {
+          if (typeof normalizeTrip === 'function') normalizeTrip(t);
+          if (typeof syncAllBookingsToDays === 'function') syncAllBookingsToDays(t);
+        });
+      } catch (err) {
+        console.error('backup validation failed:', err);
+        showToast(`備份資料檢查失敗：${err?.message || '格式不正確'}`);
         return false;
       }
 
       const prevWebhookUrl = appState?.cloudSettings?.webhookUrl || '';
       const prevLastSyncedAt = appState?.cloudSettings?.lastSyncedAt || '';
-
-      ensureStateCollections(nextState);
-      nextState.trips.forEach(t => {
-        if (typeof normalizeTrip === 'function') normalizeTrip(t);
-        if (typeof syncAllBookingsToDays === 'function') syncAllBookingsToDays(t);
-      });
-
-      const resolvedWebhookUrl = String(webhookUrl || nextState.cloudSettings?.webhookUrl || prevWebhookUrl || '').trim();
-      nextState.cloudSettings = {
-        webhookUrl: resolvedWebhookUrl,
+      const previousState = appState;
+      appState = candidate;
+      appState.cloudSettings = {
+        webhookUrl: String(webhookUrl || candidate.cloudSettings?.webhookUrl || prevWebhookUrl || '').trim(),
         lastSyncedAt: webhookUrl
           ? new Date().toLocaleString('zh-TW', { hour12: false })
-          : (nextState.cloudSettings?.lastSyncedAt || prevLastSyncedAt || '')
+          : (candidate.cloudSettings?.lastSyncedAt || prevLastSyncedAt || '')
       };
 
-      const prevState = appState;
-      appState = nextState;
-
-      if (typeof applyAutoDateDetection === 'function') {
-        applyAutoDateDetection(appState);
-      }
-
+      if (typeof applyAutoDateDetection === 'function') applyAutoDateDetection(appState);
       if (!saveState()) {
-        appState = prevState;
-        showToast('資料還原失敗，請檢查本機儲存空間');
+        appState = previousState;
+        showToast('還原未完成：本機儲存失敗，原資料已保留');
         return false;
       }
 
       closeModal();
       renderApp();
-
       if (toastMsg) showToast(toastMsg);
       return true;
     }
@@ -17822,7 +18109,7 @@ function getTemplateBagGroupMap(bagName) {
       const input = document.getElementById('cloudWebhookInput');
       if (!appState.cloudSettings) appState.cloudSettings = { webhookUrl: '', lastSyncedAt: '' };
       if (input) appState.cloudSettings.webhookUrl = input.value.trim();
-      saveState();
+      if (!saveState()) return;
       return appState.cloudSettings.webhookUrl;
     }
 
@@ -17918,7 +18205,9 @@ function getTemplateBagGroupMap(bagName) {
 
         if (!appState.cloudSettings) appState.cloudSettings = { webhookUrl: '', lastSyncedAt: '' };
         appState.cloudSettings.lastSyncedAt = new Date().toLocaleString('zh-TW', { hour12: false });
-        saveState();
+        if (!saveState()) {
+          showToast('雲端已收到備份，但本機同步時間未能儲存');
+        }
 
         const overlay = document.getElementById('modalOverlay');
         if (overlay && !overlay.classList.contains('hidden')) {
@@ -17950,9 +18239,26 @@ function getTemplateBagGroupMap(bagName) {
           showToast('正在從 Google Sheets 讀取...');
           try {
             const sep = url.includes('?') ? '&' : '?';
-            const res = await fetch(`${url}${sep}action=loadBackup&t=${Date.now()}`);
+            const controller = new AbortController();
+            const timeoutId = window.setTimeout(() => controller.abort(), 30000);
+            let res;
+            try {
+              res = await fetch(`${url}${sep}action=loadBackup&t=${Date.now()}`, {
+                signal: controller.signal,
+                cache: 'no-store'
+              });
+            } finally {
+              window.clearTimeout(timeoutId);
+            }
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const data = await res.json();
+            const contentType = String(res.headers?.get?.('content-type') || '').toLowerCase();
+            if (contentType.includes('text/html')) throw new Error('雲端回傳登入或權限 HTML 頁面');
+            const rawText = await res.text();
+            if (!rawText.trim()) throw new Error('雲端備份內容為空');
+            if (rawText.length > 25 * 1024 * 1024) throw new Error('雲端備份超過 25MB 安全上限');
+            let data;
+            try { data = JSON.parse(rawText); }
+            catch (_) { throw new Error('雲端回傳內容不是有效 JSON'); }
             const remoteState = data?.state || data;
             const applied = applyRestoredFullState(remoteState, {
               webhookUrl: url,
@@ -17960,7 +18266,11 @@ function getTemplateBagGroupMap(bagName) {
             });
             if (!applied) showToast('雲端尚未有有效備份資料');
           } catch (err) {
-            showToast('讀取失敗，請確認 Apps Script 部署權限設為「所有人」');
+            console.error('pullDataFromGoogleSheet failed:', err);
+            const message = err?.name === 'AbortError'
+              ? '雲端讀取逾時，請檢查網路後重試'
+              : (err?.message || '請確認 Apps Script 部署權限設為「所有人」');
+            showToast(`讀取失敗：${message}`);
           }
         }
       });
@@ -18334,11 +18644,26 @@ function getTemplateBagGroupMap(bagName) {
     }
 
     function importBackupJson(event) {
-      const input = event.target;
+      const input = event?.target;
       const file = input && input.files && input.files[0];
       if (!file) return;
+      const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
+      if (file.size > MAX_BACKUP_BYTES) {
+        showToast('備份檔超過 25MB 安全上限，請先確認檔案內容');
+        input.value = '';
+        return;
+      }
+      if (!/\.json$/i.test(file.name || '') && file.type !== 'application/json') {
+        showToast('請選擇 JSON 格式的備份檔');
+        input.value = '';
+        return;
+      }
 
       const reader = new FileReader();
+      reader.onerror = () => {
+        showToast('讀取備份檔失敗，請重新選擇檔案');
+        if (input) input.value = '';
+      };
       reader.onload = () => {
         try {
           const parsed = JSON.parse(reader.result);
