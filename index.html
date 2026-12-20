@@ -368,7 +368,7 @@
         <div class="flex items-center gap-1.5 shrink-0">
           <button type="button" id="headerNewTripBtn" onclick="openNewTripModal()"
             class="muji-btn bg-[#8C7A6B] text-white px-2.5 py-1.5 text-xs font-medium flex items-center gap-1">
-            <i class="fa-solid folder-plus text-[10px]"></i> 新旅程
+            <i class="fa-solid fa-plus text-[10px] text-current"></i>新旅程
           </button>
           <button type="button" id="headerQuickTaxBtn" onclick="openTaxRefundModal()" title="記錄退稅消費" aria-label="記錄退稅消費"
             class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-lg border border-[#EAE6DF] bg-white hover:border-[#5E7867] text-[#5E7867] text-[11px] font-medium leading-none cursor-pointer transition-colors">
@@ -3868,8 +3868,8 @@
       const newTripBtn = document.getElementById('headerNewTripBtn');
       if (newTripBtn) {
         newTripBtn.className = isOverview
-          ? 'muji-btn bg-[#3A3734] hover:bg-[#5B4F46] text-white px-2.5 py-1.5 text-xs font-medium flex items-center gap-1'
-          : 'muji-btn bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#7D766D] hover:text-[#3A3734] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1';
+          ? 'muji-btn bg-[#3A3734] hover:bg-[#5B4F46] !text-white px-2.5 py-1.5 text-xs font-medium flex items-center gap-1'
+          : 'muji-btn bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#3A3734] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1';
       }
 
       renderBottomNav();
