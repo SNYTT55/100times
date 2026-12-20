@@ -18547,37 +18547,43 @@ function getTemplateBagGroupMap(bagName) {
       const lastSynced = appState.cloudSettings?.lastSyncedAt || '尚未同步';
       const isCloud = syncModalTab !== 'json';
 
+      const tabBaseCls = 'h-8 px-3 rounded-[10px] text-xs inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer';
+      const activeTabCls = 'bg-white text-[#3A3734] font-semibold shadow-2xs';
+      const inactiveTabCls = 'text-[#7D766D] hover:text-[#3A3734] font-medium';
+
       openModal(`
         <div class="flex items-center justify-between mb-3">
-          <div class="flex items-center gap-2">
-            <span class="w-7 h-7 rounded-lg bg-[#E9EFEA] text-[#5E7867] inline-flex items-center justify-center text-xs">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-8 h-8 rounded-xl bg-[#E9EFEA] text-[#5E7867] inline-flex items-center justify-center text-sm shrink-0">
               <i class="fa-solid fa-cloud"></i>
             </span>
-            <div>
-              <h3 class="text-sm font-semibold text-[#3A3734]">資料備份與同步</h3>
-              <p class="text-[10px] text-[#7D766D]">上次同步：${escapeHtml(lastSynced)}</p>
+            <div class="min-w-0">
+              <h3 class="text-sm font-semibold text-[#3A3734] truncate">資料備份與同步</h3>
+              <p class="text-[10px] text-[#7D766D] truncate">上次同步：${escapeHtml(lastSynced)}</p>
             </div>
           </div>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] hover:text-[#3A3734] p-1 cursor-pointer">
+          <button type="button" onclick="closeModal()" class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] inline-flex items-center justify-center cursor-pointer shrink-0">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
 
-        <div class="grid grid-cols-2 gap-1 bg-[#EFECE6] p-1 rounded-xl mb-3 text-xs font-medium">
+        <div class="grid grid-cols-2 gap-1 bg-[#EFECE6] p-1 rounded-xl mb-3">
           <button type="button" onclick="switchSyncModalTab('cloud')"
-            class="py-1.5 rounded-lg transition-all cursor-pointer ${isCloud ? 'bg-white text-[#3A3734] shadow-xs font-semibold' : 'text-[#7D766D]'}">
-            <i class="fa-solid fa-table mr-1 text-[#5E7867]"></i>Google Sheets
+            class="${tabBaseCls} ${isCloud ? activeTabCls : inactiveTabCls}">
+            <i class="fa-solid fa-table text-[#5E7867]"></i>
+            <span>Google Sheets</span>
           </button>
           <button type="button" onclick="switchSyncModalTab('json')"
-            class="py-1.5 rounded-lg transition-all cursor-pointer ${!isCloud ? 'bg-white text-[#3A3734] shadow-xs font-semibold' : 'text-[#7D766D]'}">
-            <i class="fa-solid fa-file-code mr-1 text-[#8C7A6B]"></i>離線 JSON 檔
+            class="${tabBaseCls} ${!isCloud ? activeTabCls : inactiveTabCls}">
+            <i class="fa-solid fa-file-code text-[#8C7A6B]"></i>
+            <span>離線 JSON 檔</span>
           </button>
         </div>
 
         ${isCloud ? `
           <div class="space-y-3 text-xs">
             <div class="bg-white border border-[#EAE6DF] rounded-xl p-3 space-y-2">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-2">
                 <label class="font-medium text-[#3A3734]">Apps Script 網址</label>
                 <span class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full ${webhookUrl ? 'bg-[#E9EFEA] text-[#5E7867]' : 'bg-[#F7F6F2] text-[#7D766D]'}">
                   <span class="w-1.5 h-1.5 rounded-full ${webhookUrl ? 'bg-[#5E7867]' : 'bg-[#B8B0A4]'}"></span>
@@ -18585,18 +18591,18 @@ function getTemplateBagGroupMap(bagName) {
                 </span>
               </div>
               <input type="url" id="cloudWebhookInput" value="${escapeHtml(webhookUrl)}"
-                class="w-full h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#5E7867] focus:outline-none rounded-lg px-2.5 text-[11px] font-mono">
+                class="w-full h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#5E7867] focus:outline-none rounded-xl px-2.5 text-[11px] font-mono">
             </div>
 
             <div class="grid grid-cols-2 gap-2.5">
               <button type="button" onclick="pushDataToGoogleSheet()"
-                class="muji-btn bg-[#5E7867] text-white py-3 px-2 font-semibold flex flex-col items-center gap-1">
+                class="muji-btn bg-[#5E7867] text-white py-3 px-2.5 rounded-xl font-semibold flex flex-col items-center gap-1">
                 <i class="fa-solid fa-cloud-arrow-up text-sm"></i>
                 <span>送出雲端備份</span>
                 <span class="text-[10px] font-normal text-white/80">傳送至 Sheets</span>
               </button>
               <button type="button" onclick="pullDataFromGoogleSheet()"
-                class="muji-btn bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#3A3734] py-3 px-2 font-semibold flex flex-col items-center gap-1">
+                class="muji-btn bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#3A3734] py-3 px-2.5 rounded-xl font-semibold flex flex-col items-center gap-1">
                 <i class="fa-solid fa-cloud-arrow-down text-sm text-[#8C7A6B]"></i>
                 <span>從雲端還原</span>
                 <span class="text-[10px] font-normal text-[#7D766D]">讀取最新資料</span>
@@ -18604,46 +18610,53 @@ function getTemplateBagGroupMap(bagName) {
             </div>
           </div>
         ` : `
-          <div class="space-y-3 text-xs">
+          <div class="space-y-2.5 text-xs">
             <button type="button" onclick="exportBackupJson()"
-              class="w-full bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] rounded-xl p-3 flex items-center justify-between text-left transition-all cursor-pointer">
-              <div class="flex items-center gap-2.5">
-                <span class="w-8 h-8 rounded-lg bg-[#EFECE6] text-[#8C7A6B] inline-flex items-center justify-center">
-                  <i class="fa-solid fa-download"></i>
+              class="w-full bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] rounded-xl px-3.5 py-3 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-[#EFECE6] text-[#8C7A6B] inline-flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-download text-sm"></i>
                 </span>
-                <div>
-                  <div class="font-semibold text-[#3A3734]">匯出完整備份 (.json)</div>
-                  <div class="text-[10px] text-[#7D766D]">包含所有旅程、常用飯店、購物靈感庫與候選庫</div>
+                <div class="min-w-0">
+                  <div class="font-semibold text-[#3A3734] leading-snug">匯出完整備份 (.json)</div>
+                  <div class="text-[11px] text-[#7D766D] leading-snug mt-0.5 truncate">包含所有旅程、常用飯店、購物靈感庫與候選庫</div>
                 </div>
               </div>
-              <i class="fa-solid fa-chevron-right text-[10px] text-[#7D766D]"></i>
+              <i class="fa-solid fa-chevron-right text-[11px] text-[#9A9288] shrink-0"></i>
             </button>
 
-            <label class="w-full bg-white border border-dashed border-[#C7BFB3] hover:border-[#8C7A6B] rounded-xl p-3.5 flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer transition-all">
-              <i class="fa-solid fa-folder-open text-base text-[#8C7A6B]"></i>
-              <span class="font-semibold text-[#3A3734]">選擇 JSON 檔案還原或匯入</span>
-              <span class="text-[10px] text-[#7D766D]">完整備份將覆蓋本機；單趟旅程將匯入或更新</span>
+            <label class="w-full bg-[#FAF9F6] border border-dashed border-[#C7BFB3] hover:border-[#8C7A6B] hover:bg-white rounded-xl px-3.5 py-3 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-[#EFECE6] text-[#8C7A6B] inline-flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-folder-open text-sm"></i>
+                </span>
+                <div class="min-w-0">
+                  <div class="font-semibold text-[#3A3734] leading-snug">選擇 JSON 檔案還原或匯入</div>
+                  <div class="text-[11px] text-[#7D766D] leading-snug mt-0.5">完整備份將覆蓋本機；單趟旅程將匯入或更新</div>
+                </div>
+              </div>
+              <span class="text-[11px] font-medium text-[#8C7A6B] shrink-0">選檔</span>
               <input type="file" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden">
             </label>
 
             <button type="button" onclick="openJsonVaultImportModal('trips')"
-              class="w-full bg-white border border-[#EAE6DF] hover:border-[#5E7867] rounded-xl p-3 flex items-center justify-between text-left transition-all cursor-pointer">
-              <div class="flex items-center gap-2.5">
-                <span class="w-8 h-8 rounded-lg bg-[#E9EFEA] text-[#5E7867] inline-flex items-center justify-center">
-                  <i class="fa-solid fa-paste"></i>
+              class="w-full bg-white border border-[#EAE6DF] hover:border-[#5E7867] rounded-xl px-3.5 py-3 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-[#E9EFEA] text-[#5E7867] inline-flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-paste text-sm"></i>
                 </span>
-                <div>
-                  <div class="font-semibold text-[#3A3734]">貼上 JSON 片段匯入</div>
-                  <div class="text-[10px] text-[#7D766D]">安全合併單趟旅程或踩點靈感（依 id 去重）</div>
+                <div class="min-w-0">
+                  <div class="font-semibold text-[#3A3734] leading-snug">貼上 JSON 片段匯入</div>
+                  <div class="text-[11px] text-[#7D766D] leading-snug mt-0.5 truncate">安全合併單趟旅程或踩點靈感（依 id 去重）</div>
                 </div>
               </div>
-              <i class="fa-solid fa-chevron-right text-[10px] text-[#7D766D]"></i>
+              <i class="fa-solid fa-chevron-right text-[11px] text-[#9A9288] shrink-0"></i>
             </button>
           </div>
         `}
       `);
     }
-
+    
     // --- 13D. 貼上 JSON 片段安全合併匯入 ---
     function openJsonVaultImportModal(defaultTarget = 'trips') {
       const target = defaultTarget === 'candidateVault' ? 'candidateVault' : 'trips';
