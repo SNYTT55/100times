@@ -14596,13 +14596,45 @@ function getTemplateBagGroupMap(bagName) {
 
                 <div class="flex items-center gap-2 pt-1 flex-wrap">
                   ${!locked ? (
-                    isVault ? `
-                      <button type="button" onclick="addVaultCandidateToTripPool('${escapeAttr(c.id)}')"
-                        class="h-7 px-2 rounded-lg text-[11px] text-[#7D766D] hover:text-[#5E7867] hover:bg-[#F7F6F2] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors">
-                        <i class="fa-solid fa-plus text-[10px] leading-none" aria-hidden="true"></i>
-                        <span class="leading-none">加入本趟口袋名單</span>
-                      </button>
-                    ` : `
+                    isVault ? (() => {
+                      const cleanCandName = stripLeadingVisualIcons(c.name || '').trim().toLowerCase();
+                      const tripPool = Array.isArray(trip.candidateEvents) ? trip.candidateEvents : [];
+                      const inTripPool = tripPool.some(item =>
+                        item?.sourceVaultId === c.id ||
+                        (cleanCandName && stripLeadingVisualIcons(item?.name || '').trim().toLowerCase() === cleanCandName)
+                      );
+                      const inTripDays = !inTripPool && (trip.days || []).some(d =>
+                        (d.events || []).some(ev =>
+                          ev?.sourceTemplateId === c.id ||
+                          ev?.sourceVaultId === c.id ||
+                          (cleanCandName && stripLeadingVisualIcons(ev?.title || '').trim().toLowerCase() === cleanCandName)
+                        )
+                      );
+                      const inTripBookings = !inTripPool && !inTripDays && Boolean(
+                        typeof getLinkedBookingForCandidate === 'function' && getLinkedBookingForCandidate(trip, c)
+                      );
+
+                      if (inTripPool || inTripDays || inTripBookings) {
+                        const statusText = inTripBookings
+                          ? '已轉入本趟預約'
+                          : inTripDays
+                            ? '已排入本趟行程'
+                            : '已在本趟口袋名單中';
+                        return `
+                          <span class="inline-flex items-center h-6 text-[11px] font-medium text-[#5E7867] bg-[#E9EFEA] px-2.5 rounded-lg leading-none">
+                            <i class="fa-solid fa-check mr-1" aria-hidden="true"></i>${statusText}
+                          </span>
+                        `;
+                      }
+
+                      return `
+                        <button type="button" onclick="addVaultCandidateToTripPool('${escapeAttr(c.id)}')"
+                          class="h-7 px-2 rounded-lg text-[11px] text-[#7D766D] hover:text-[#5E7867] hover:bg-[#F7F6F2] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors">
+                          <i class="fa-solid fa-plus text-[10px] leading-none" aria-hidden="true"></i>
+                          <span class="leading-none">加入本趟口袋名單</span>
+                        </button>
+                      `;
+                    })() : `
                       <button type="button" onclick="openTransferCandidateModal('${escapeAttr(c.id)}', 'trip')"
                         class="h-7 px-2 rounded-lg text-[11px] text-[#7D766D] hover:text-[#5E7867] hover:bg-[#F7F6F2] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors">
                         <i class="fa-solid fa-calendar-plus text-[10px] leading-none" aria-hidden="true"></i>
@@ -14610,6 +14642,7 @@ function getTemplateBagGroupMap(bagName) {
                       </button>
                     `
                   ) : ''}
+                  
                   ${!isGroupBundle ? `
                     <button type="button" onclick="openPromoteCandidateToBookingModal('${escapeAttr(c.id)}', '${escapeAttr(candidateViewMode)}')"
                       class="h-7 px-2 rounded-lg text-[11px] text-[#8C7A6B] hover:text-[#3A3734] hover:bg-[#EFECE6] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors">
