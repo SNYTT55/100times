@@ -1017,7 +1017,6 @@
         cloudSettings: { webhookUrl: '', lastSyncedAt: '' },
         packingTemplates: createDefaultPackingTemplates(),
         masterShoppingVault: [],
-        luxuryVault: [],
         hotelVault: [],
         candidateVault: [],
         trips: [defaultTrip]
@@ -1347,7 +1346,6 @@
 
         // 保留原有資料相容處理，不刪除舊欄位。
         if (!Array.isArray(parsed.masterShoppingVault)) parsed.masterShoppingVault = [];
-        if (!Array.isArray(parsed.luxuryVault)) parsed.luxuryVault = [];
         if (!Array.isArray(parsed.hotelVault)) parsed.hotelVault = [];
         if (!Array.isArray(parsed.candidateVault)) parsed.candidateVault = [];
 
@@ -1837,7 +1835,9 @@
       let decoded = urlStr;
       try {
         decoded = decodeURIComponent(urlStr);
-      } catch (e) {}
+      } catch (e) {
+        console.debug('Google Maps URL decoding skipped:', e);
+      }
 
       let placeName = '';
       const placeMatch = decoded.match(/\/maps\/place\/([^/@?]+)/i);
@@ -2078,23 +2078,29 @@
     }
 
     let toastTimer = null;
-    function showToast(message, iconClass = '') {
+    function showToast(message, iconClass = '', options = {}) {
       const toast = document.getElementById('toast') || document.getElementById('toastBox');
       if (!toast) return;
 
+      const text = String(message ?? '');
       const resolvedIcon = iconClass || 'fa-check';
       const iconColorCls = iconClass ? 'opacity-85' : 'text-[#A7C4B1]';
+      const isErrorLike = /失敗|錯誤|無法|逾時|不符|超過|暫停|鎖定|未能|未完成/.test(text);
+      const duration = Number.isFinite(options.duration)
+        ? Math.max(0, options.duration)
+        : (isErrorLike ? 4800 : 2200);
 
-      toast.innerHTML = `<span class="inline-flex items-center gap-1.5 min-w-0"><i class="fa-solid ${escapeHtml(resolvedIcon)} ${iconColorCls} text-[11px] shrink-0"></i><span class="truncate">${escapeHtml(message)}</span></span>`;
-
+      toast.innerHTML = `<span class="inline-flex items-start gap-1.5 min-w-0 w-full"><i class="fa-solid ${escapeHtml(resolvedIcon)} ${iconColorCls} text-[11px] shrink-0 mt-0.5"></i><span class="whitespace-normal break-words min-w-0">${escapeHtml(text)}</span></span>`;
       toast.classList.remove('hidden', 'opacity-0');
       clearTimeout(toastTimer);
       clearTimeout(window._toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.add('opacity-0');
-        setTimeout(() => toast.classList.add('hidden'), 250);
-      }, 2200);
-      window._toastTimer = toastTimer;
+      if (duration > 0) {
+        toastTimer = setTimeout(() => {
+          toast.classList.add('opacity-0');
+          setTimeout(() => toast.classList.add('hidden'), 250);
+        }, duration);
+        window._toastTimer = toastTimer;
+      }
     }
 
     function getDelegatedActionEl(eventTarget, selector) {
@@ -2276,20 +2282,89 @@
     // BLOCK 4. 通用彈窗引擎、確認對話框與表單元件產生器
     // =========================================================================
     let _pendingConfirmCallback = null;
+    let _modalReturnFocusEl = null;
+    // 確認對話框暫存上一層視窗，取消／關閉時可返回原操作畫面。
+    let _confirmReturnModalHtml = null;
+    let _confirmReturnModalFields = null;
+    let _confirmReturnModalScrollTop = 0;
 
     function openModal(html) {
       const overlay = document.getElementById('modalOverlay');
       const box = document.getElementById('modalBox');
+      if (!overlay || !box) return;
+      if (overlay.classList.contains('hidden')) {
+        const active = document.activeElement;
+        _modalReturnFocusEl = active && active !== document.body && !overlay.contains(active) ? active : null;
+      }
       box.innerHTML = html;
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      box.setAttribute('tabindex', '-1');
+      const modalHeading = box.querySelector('h1, h2, h3, [role="heading"]');
+      if (modalHeading) box.setAttribute('aria-label', modalHeading.textContent.trim() || '對話視窗');
+      else box.removeAttribute('aria-label');
+      // 共用視窗標記：讓新增／編輯視窗沿用一致的標題、欄位與操作區規則。
+      box.querySelectorAll('form').forEach(form => {
+        form.classList.add('modal-form');
+        const last = form.lastElementChild;
+        if (last && last.tagName === 'DIV' && last.querySelector('button')) last.classList.add('modal-actions');
+      });
+      const titlebar = box.firstElementChild;
+      if (titlebar && titlebar.children.length <= 2 && titlebar.querySelector('h1, h2, h3') && titlebar.querySelector('button')) {
+        titlebar.classList.add('modal-titlebar');
+        const closeButton = Array.from(titlebar.children).reverse().find(child => child.tagName === 'BUTTON');
+        if (closeButton && !closeButton.hasAttribute('aria-label') && !closeButton.hasAttribute('title')) {
+          closeButton.setAttribute('aria-label', '關閉視窗');
+        }
+      }
       overlay.classList.remove('hidden');
       overlay.classList.add('flex');
+      requestAnimationFrame(() => box.focus({ preventScroll: true }));
     }
 
     function closeModal() {
       const overlay = document.getElementById('modalOverlay');
       if (!overlay) return;
+      const wasOpen = !overlay.classList.contains('hidden');
+
+      // 確認視窗被取消、按 X、按 Escape 或點擊背景時，回到呼叫確認前的視窗。
+      if (wasOpen && _confirmReturnModalHtml !== null) {
+        const returnHtml = _confirmReturnModalHtml;
+        const returnFields = _confirmReturnModalFields || [];
+        const returnScrollTop = _confirmReturnModalScrollTop;
+        _confirmReturnModalHtml = null;
+        _confirmReturnModalFields = null;
+        _confirmReturnModalScrollTop = 0;
+        _pendingConfirmCallback = null;
+        openModal(returnHtml);
+        const restoredFields = document.getElementById('modalBox')?.querySelectorAll('input, textarea, select') || [];
+        restoredFields.forEach((field, index) => {
+          const saved = returnFields[index];
+          if (!saved) return;
+          if (field.type !== 'file') field.value = saved.value;
+          if ('checked' in field) field.checked = saved.checked;
+          if ('disabled' in field) field.disabled = saved.disabled;
+          if (field.tagName === 'SELECT' && saved.selectedOptions) {
+            Array.from(field.options).forEach((option, optionIndex) => {
+              option.selected = Boolean(saved.selectedOptions[optionIndex]);
+            });
+          }
+        });
+        const restoredBox = document.getElementById('modalBox');
+        if (restoredBox) requestAnimationFrame(() => { restoredBox.scrollTop = returnScrollTop; });
+        return;
+      }
+
       overlay.classList.add('hidden');
       overlay.classList.remove('flex');
+      _pendingConfirmCallback = null;
+      if (wasOpen) {
+        const returnTarget = _modalReturnFocusEl;
+        _modalReturnFocusEl = null;
+        if (returnTarget?.isConnected && typeof returnTarget.focus === 'function') {
+          requestAnimationFrame(() => returnTarget.focus({ preventScroll: true }));
+        }
+      }
     }
 
     function openConfirmModal({
@@ -2300,6 +2375,19 @@
       isDanger = true,
       onConfirm
     }) {
+      const overlay = document.getElementById('modalOverlay');
+      const box = document.getElementById('modalBox');
+      if (overlay && box && !overlay.classList.contains('hidden') && _confirmReturnModalHtml === null) {
+        _confirmReturnModalHtml = box.innerHTML;
+        _confirmReturnModalScrollTop = box.scrollTop;
+        // innerHTML 不會保留使用者尚未儲存的即時欄位值，因此另外保存表單狀態。
+        _confirmReturnModalFields = Array.from(box.querySelectorAll('input, textarea, select')).map(field => ({
+          value: field.value,
+          checked: 'checked' in field ? field.checked : undefined,
+          disabled: 'disabled' in field ? field.disabled : undefined,
+          selectedOptions: field.tagName === 'SELECT' ? Array.from(field.options, option => option.selected) : null
+        }));
+      }
       _pendingConfirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
       const cleanMessage = String(message ?? '').trim();
 
@@ -2336,6 +2424,10 @@
     function executeConfirmModal() {
       const cb = _pendingConfirmCallback;
       _pendingConfirmCallback = null;
+      // 確認已被接受，不應在 closeModal 時返回上一層。
+      _confirmReturnModalHtml = null;
+      _confirmReturnModalFields = null;
+      _confirmReturnModalScrollTop = 0;
       closeModal();
       if (cb) cb();
     }
@@ -2344,9 +2436,80 @@
       if (e.target.id === 'modalOverlay') closeModal();
     });
 
+    // 保留瀏覽器原生驗證，同時在錯誤欄位附近顯示可理解的提示。
+    function clearInlineFieldError(field) {
+      if (!field) return;
+      field.removeAttribute('aria-invalid');
+      field.classList.remove('field-validation-invalid');
+      const error = field.dataset.validationErrorId
+        ? document.getElementById(field.dataset.validationErrorId)
+        : null;
+      if (error) error.remove();
+      delete field.dataset.validationErrorId;
+      const describedBy = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+      const remaining = describedBy.filter(id => id !== error?.id);
+      if (remaining.length) field.setAttribute('aria-describedby', remaining.join(' '));
+      else field.removeAttribute('aria-describedby');
+    }
+
+    document.addEventListener('invalid', (e) => {
+      const field = e.target;
+      if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) return;
+      clearInlineFieldError(field);
+      field.setAttribute('aria-invalid', 'true');
+      field.classList.add('field-validation-invalid');
+
+      let message = '請檢查此欄位的內容。';
+      if (field.validity.valueMissing) message = '此欄位為必填。';
+      else if (field.validity.typeMismatch) message = '請輸入正確格式。';
+      else if (field.validity.patternMismatch) message = '輸入格式不符合要求。';
+      else if (field.validity.tooLong || field.validity.tooShort) message = '輸入字數不符合要求。';
+      else if (field.validity.rangeUnderflow || field.validity.rangeOverflow) message = '數值超出允許範圍。';
+      else if (field.validity.stepMismatch) message = '請輸入符合指定間距的數值。';
+
+      const errorId = `field-error-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const error = document.createElement('div');
+      error.id = errorId;
+      error.className = 'field-validation-error';
+      error.setAttribute('role', 'alert');
+      error.textContent = message;
+
+      const anchor = field.parentElement?.tagName === 'LABEL' ? field.parentElement : field;
+      anchor.insertAdjacentElement('afterend', error);
+      field.dataset.validationErrorId = errorId;
+      const describedBy = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+      if (!describedBy.includes(errorId)) describedBy.push(errorId);
+      field.setAttribute('aria-describedby', describedBy.join(' '));
+    }, true);
+
+    document.addEventListener('input', (e) => {
+      const field = e.target;
+      if (field?.getAttribute?.('aria-invalid') === 'true' && field.validity?.valid) clearInlineFieldError(field);
+    }, true);
+    document.addEventListener('change', (e) => {
+      const field = e.target;
+      if (field?.getAttribute?.('aria-invalid') === 'true' && field.validity?.valid) clearInlineFieldError(field);
+    }, true);
+
     document.addEventListener('keydown', (e) => {
+      const overlay = document.getElementById('modalOverlay');
+      if (!overlay || overlay.classList.contains('hidden')) return;
       if (e.key === 'Escape') {
+        e.preventDefault();
         closeModal();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const box = document.getElementById('modalBox');
+      const focusable = Array.from(box.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+        .filter(el => el.getClientRects().length > 0 && el.getAttribute('aria-hidden') !== 'true');
+      if (!focusable.length) { e.preventDefault(); box.focus(); return; }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === box || !box.contains(document.activeElement))) {
+        e.preventDefault(); last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !box.contains(document.activeElement))) {
+        e.preventDefault(); first.focus();
       }
     });
 
@@ -2472,7 +2635,9 @@
       if (typeof structuredClone === 'function') {
         try {
           return structuredClone(obj);
-        } catch (e) {}
+        } catch (e) {
+          console.debug('structuredClone failed; using JSON fallback:', e);
+        }
       }
       return JSON.parse(JSON.stringify(obj));
     }
@@ -6606,10 +6771,25 @@
     function deletePendingBooking(pendingId) {
       const trip = getActiveTrip();
       if (!guardTripUnlocked(trip)) return;
-      trip.pendingBookings = (trip.pendingBookings || []).filter(p => p.id !== pendingId);
-      if (!saveState()) return;
-      renderMainContent(true);
-      showToast('已刪除待完成預約');
+      const pending = (trip.pendingBookings || []).find(p => p.id === pendingId);
+      if (!pending) return;
+      openConfirmModal({
+        title: '刪除待完成預約？',
+        message: `確定刪除「${pending.name || '未命名預約'}」嗎？刪除後將從本趟待完成預約清單移除。`,
+        confirmText: '確認刪除',
+        cancelText: '保留項目',
+        isDanger: true,
+        onConfirm: () => {
+          const currentTrip = getActiveTrip();
+          if (!guardTripUnlocked(currentTrip)) return;
+          const stillExists = (currentTrip.pendingBookings || []).some(p => p.id === pendingId);
+          if (!stillExists) return;
+          currentTrip.pendingBookings = currentTrip.pendingBookings.filter(p => p.id !== pendingId);
+          if (!saveState()) return;
+          renderMainContent(true);
+          showToast('已刪除待完成預約');
+        }
+      });
     }
 
     function openConvertPendingModal(pendingId) {
@@ -8951,7 +9131,9 @@
       if (!payload && event.dataTransfer) {
         try {
           payload = JSON.parse(event.dataTransfer.getData('text/plain'));
-        } catch (e) {}
+        } catch (e) {
+          console.debug('Group drag payload parsing skipped:', e);
+        }
       }
 
       if (!payload || payload.dayIdx !== dayIdx || payload.groupName !== groupName) return;
@@ -9879,7 +10061,9 @@
       if (!payload && event.dataTransfer) {
         try {
           payload = JSON.parse(event.dataTransfer.getData('text/plain'));
-        } catch (e) {}
+        } catch (e) {
+          console.debug('Board drag payload parsing skipped:', e);
+        }
       }
       draggedBoardPayload = null;
       if (!payload) return;
@@ -13794,7 +13978,6 @@ function getTemplateBagGroupMap(bagName) {
         targetEv.shoppingItems.push({
           id: shopItem.id,
           masterId: shopItem.masterId || '',
-          luxuryId: shopItem.luxuryId || '',
           name: shopItem.name,
           note: shopItem.note || '',
           bought: Boolean(shopItem.bought),
@@ -13873,7 +14056,6 @@ function getTemplateBagGroupMap(bagName) {
       const syncedItem = listItem || {
         ...item,
         masterId: item.masterId || '',
-        luxuryId: item.luxuryId || '',
         eventTitle: item.eventTitle || stripLeadingVisualIcons(ev?.title || '')
       };
       syncMasterVaultFromShopItem(trip, syncedItem);
@@ -16482,26 +16664,45 @@ function getTemplateBagGroupMap(bagName) {
       const unfinishedCands = getUnfinishedTripCandidates(trip).filter(
         cand => Boolean(stripLeadingVisualIcons(cand.name || '').trim())
       );
+      if (!unfinishedCands.length) {
+        showToast('本趟口袋名單沒有可轉存的未完成項目');
+        return;
+      }
       const existingNames = new Set(appState.candidateVault.map(c => stripLeadingVisualIcons(c.name || '').trim()));
-
-      commitVaultTransfers(unfinishedCands, {
-        existsFn: item => existingNames.has(stripLeadingVisualIcons(item.name || '').trim()),
-        buildFn: item => {
-          const cleanName = stripLeadingVisualIcons(item.name || '').trim();
-          const built = buildVaultCandidateFromTripCandidate(item);
-          appState.candidateVault.unshift(built);
-          existingNames.add(cleanName);
-          return built;
-        },
-        onAfterMove: movedIds => {
-          trip.candidateEvents = trip.candidateEvents.filter(item => !movedIds.has(item.id));
-        },
-        toastBuilder: (addedCount, movedCount) => (
-          addedCount > 0
-            ? `已批次轉存 ${addedCount} 筆至踩點靈感庫`
-            : `已清理 ${movedCount} 筆未完成口袋名單`
-        ),
-        emptyToast: '本趟口袋名單沒有可轉存的未完成項目'
+      const incomingNames = new Set();
+      unfinishedCands.forEach(c => {
+        const name = stripLeadingVisualIcons(c.name || '').trim();
+        if (!existingNames.has(name)) incomingNames.add(name);
+      });
+      const newCount = incomingNames.size;
+      openConfirmModal({
+        title: '批次轉存踩點靈感？',
+        message: `即將處理 ${unfinishedCands.length} 筆未完成口袋名單，目的地是「踩點靈感庫」。其中約 ${newCount} 筆會新增；已存在的同名項目不會重複新增，但來源項目仍會從本趟清單移除。`,
+        confirmText: '確認批次轉存',
+        cancelText: '再檢查一下',
+        isDanger: false,
+        onConfirm: () => {
+          const currentTrip = getActiveTrip();
+          if (!guardTripUnlocked(currentTrip)) return;
+          commitVaultTransfers(unfinishedCands, {
+            existsFn: item => existingNames.has(stripLeadingVisualIcons(item.name || '').trim()),
+            buildFn: item => {
+              const cleanName = stripLeadingVisualIcons(item.name || '').trim();
+              const built = buildVaultCandidateFromTripCandidate(item);
+              currentTrip.candidateEvents = currentTrip.candidateEvents || [];
+              appState.candidateVault.unshift(built);
+              existingNames.add(cleanName);
+              return built;
+            },
+            onAfterMove: movedIds => {
+              currentTrip.candidateEvents = (currentTrip.candidateEvents || []).filter(item => !movedIds.has(item.id));
+            },
+            toastBuilder: (addedCount, movedCount) => addedCount > 0
+              ? `已批次轉存 ${addedCount} 筆至踩點靈感庫`
+              : `已清理 ${movedCount} 筆未完成口袋名單`,
+            emptyToast: '本趟口袋名單沒有可轉存的未完成項目'
+          });
+        }
       });
     }
 
@@ -16561,27 +16762,57 @@ function getTemplateBagGroupMap(bagName) {
       if (!Array.isArray(appState.masterShoppingVault)) appState.masterShoppingVault = [];
 
       const unbought = trip.shoppingList.filter(i => !i.bought && String(i.name || '').trim());
+      if (!unbought.length) {
+        showToast('沒有未買項目可轉存');
+        return;
+      }
       const existingNames = new Set(appState.masterShoppingVault.map(m => String(m.name || '').trim().toLowerCase()));
-
-      commitVaultTransfers(unbought, {
-        existsFn: target => existingNames.has(String(target.name || '').trim().toLowerCase()),
-        buildFn: target => {
-          const built = buildVaultShopFromTripShop(target, trip.name);
-          appState.masterShoppingVault.unshift(built);
-          existingNames.add(String(target.name || '').trim().toLowerCase());
-          return built;
-        },
-        toastBuilder: addedCount => (
-          addedCount > 0
-            ? `已轉存 ${addedCount} 項未買商品至購物靈感庫`
-            : '未買商品皆已在購物靈感庫中'
-        ),
-        emptyToast: '沒有未買項目可轉存'
+      const incomingNames = new Set();
+      unbought.forEach(i => {
+        const name = String(i.name || '').trim().toLowerCase();
+        if (!existingNames.has(name)) incomingNames.add(name);
+      });
+      const newCount = incomingNames.size;
+      openConfirmModal({
+        title: '批次轉存購物靈感？',
+        message: `即將處理 ${unbought.length} 項未買商品，目的地是「購物靈感庫」。其中約 ${newCount} 項會新增；已存在的同名商品不會重複新增。本趟未買清單會保留原項目。`,
+        confirmText: '確認批次轉存',
+        cancelText: '再檢查一下',
+        isDanger: false,
+        onConfirm: () => {
+          const currentTrip = getActiveTrip();
+          if (!guardTripUnlocked(currentTrip)) return;
+          commitVaultTransfers(unbought, {
+            existsFn: target => existingNames.has(String(target.name || '').trim().toLowerCase()),
+            buildFn: target => {
+              const built = buildVaultShopFromTripShop(target, currentTrip.name);
+              appState.masterShoppingVault.unshift(built);
+              existingNames.add(String(target.name || '').trim().toLowerCase());
+              return built;
+            },
+            toastBuilder: addedCount => addedCount > 0
+              ? `已轉存 ${addedCount} 項未買商品至購物靈感庫`
+              : '未買商品皆已在購物靈感庫中',
+            emptyToast: '沒有未買項目可轉存'
+          });
+        }
       });
     }
 
     function duplicateTripAsTemplate() {
       const trip = getActiveTrip();
+      if (!trip) return;
+      openConfirmModal({
+        title: '複製為新旅程範本？',
+        message: `將建立「${trip.name}（複製）」並保留原本日期、每日行程、住宿／預訂內容、待完成預約及其連結。會清除訂單／訂位代號、住宿房號、退稅紀錄與旅後總結；購物完成狀態及準備清單會重設。複製後請檢查日期與尚未完成的預約資料。原旅程不會被修改。`,
+        confirmText: '確認建立副本',
+        cancelText: '取消',
+        isDanger: false,
+        onConfirm: () => createTripTemplateCopy(trip)
+      });
+    }
+
+    function createTripTemplateCopy(trip) {
       if (!trip) return;
       const copy = JSON.parse(JSON.stringify(trip));
       copy.id = generateIndependentItemId('trip');
@@ -18243,7 +18474,6 @@ function getTemplateBagGroupMap(bagName) {
       if (!state || typeof state !== 'object') return;
       if (!Array.isArray(state.trips)) state.trips = [];
       if (!Array.isArray(state.masterShoppingVault)) state.masterShoppingVault = [];
-      if (!Array.isArray(state.luxuryVault)) state.luxuryVault = [];
       if (!Array.isArray(state.hotelVault)) state.hotelVault = [];
       if (!Array.isArray(state.candidateVault)) state.candidateVault = [];
       if (!Array.isArray(state.packingTemplates) || state.packingTemplates.length === 0) {
@@ -18352,6 +18582,7 @@ function getTemplateBagGroupMap(bagName) {
     }
 
     let isPushingCloudBackup = false;
+    let isPullingCloudBackup = false;
 
     async function parseGoogleSheetResponse(res) {
       if (!res) {
@@ -18442,7 +18673,9 @@ function getTemplateBagGroupMap(bagName) {
       }
 
       isPushingCloudBackup = true;
-      showToast(`正在送出備份至 Google Sheets（約 ${approxKb} KB）...`);
+      const syncOverlay = document.getElementById('modalOverlay');
+      if (syncOverlay && !syncOverlay.classList.contains('hidden') && syncModalTab !== 'json') openSyncModal();
+      showToast(`正在送出備份至 Google Sheets（約 ${approxKb} KB）...`, 'fa-cloud-arrow-up', { duration: 0 });
 
       const controller = new AbortController();
       const timeoutId = window.setTimeout(() => controller.abort(), 30000);
@@ -18489,10 +18722,16 @@ function getTemplateBagGroupMap(bagName) {
       } finally {
         window.clearTimeout(timeoutId);
         isPushingCloudBackup = false;
+        const overlay = document.getElementById('modalOverlay');
+        if (overlay && !overlay.classList.contains('hidden') && syncModalTab !== 'json') openSyncModal();
       }
     }
 
     function pullDataFromGoogleSheet() {
+      if (isPullingCloudBackup) {
+        showToast('正在讀取雲端備份，請稍候');
+        return;
+      }
       const url = saveCloudWebhookFromInput();
       if (!validateAppsScriptWebhookUrl(url)) return;
 
@@ -18501,7 +18740,10 @@ function getTemplateBagGroupMap(bagName) {
         message: '確定要用雲端備份資料覆蓋目前本機的所有資料嗎？\n若本機有尚未上傳的最新修改，建議先點「送出雲端備份」或匯出 JSON 備份。',
         confirmText: '確認還原覆蓋',
         onConfirm: async () => {
-          showToast('正在從 Google Sheets 讀取...');
+          isPullingCloudBackup = true;
+          const overlay = document.getElementById('modalOverlay');
+          if (overlay && !overlay.classList.contains('hidden')) openSyncModal();
+          showToast('正在從 Google Sheets 讀取...', 'fa-cloud-arrow-down', { duration: 0 });
           try {
             const sep = url.includes('?') ? '&' : '?';
             const controller = new AbortController();
@@ -18536,6 +18778,10 @@ function getTemplateBagGroupMap(bagName) {
               ? '雲端讀取逾時，請檢查網路後重試'
               : (err?.message || '請確認 Apps Script 部署權限設為「所有人」');
             showToast(`讀取失敗：${message}`);
+          } finally {
+            isPullingCloudBackup = false;
+            const currentOverlay = document.getElementById('modalOverlay');
+            if (currentOverlay && !currentOverlay.classList.contains('hidden') && syncModalTab !== 'json') openSyncModal();
           }
         }
       });
@@ -18546,6 +18792,9 @@ function getTemplateBagGroupMap(bagName) {
       const webhookUrl = appState.cloudSettings?.webhookUrl || '';
       const lastSynced = appState.cloudSettings?.lastSyncedAt || '尚未同步';
       const isCloud = syncModalTab !== 'json';
+      const pushBusy = isPushingCloudBackup;
+      const pullBusy = isPullingCloudBackup;
+      const syncBusy = pushBusy || pullBusy;
 
       const tabBaseCls = 'h-8 px-3 rounded-[10px] text-xs inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer';
       const activeTabCls = 'bg-white text-[#3A3734] font-semibold shadow-2xs';
@@ -18595,17 +18844,17 @@ function getTemplateBagGroupMap(bagName) {
             </div>
 
             <div class="grid grid-cols-2 gap-2.5">
-              <button type="button" onclick="pushDataToGoogleSheet()"
-                class="muji-btn bg-[#5E7867] text-white py-3 px-2.5 rounded-xl font-semibold flex flex-col items-center gap-1">
-                <i class="fa-solid fa-cloud-arrow-up text-sm"></i>
-                <span>送出雲端備份</span>
-                <span class="text-[10px] font-normal text-white/80">傳送至 Sheets</span>
+              <button type="button" onclick="pushDataToGoogleSheet()" ${syncBusy ? 'disabled' : ''}
+                class="muji-btn bg-[#5E7867] text-white py-3 px-2.5 rounded-xl font-semibold flex flex-col items-center gap-1 ${syncBusy ? 'opacity-60 cursor-not-allowed' : ''}">
+                <i class="fa-solid ${pushBusy ? 'fa-spinner fa-spin' : 'fa-cloud-arrow-up'} text-sm"></i>
+                <span>${pushBusy ? '正在上傳…' : '送出雲端備份'}</span>
+                <span class="text-[10px] font-normal text-white/80">${pushBusy ? '請稍候，勿重複操作' : '傳送至 Sheets'}</span>
               </button>
-              <button type="button" onclick="pullDataFromGoogleSheet()"
-                class="muji-btn bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#3A3734] py-3 px-2.5 rounded-xl font-semibold flex flex-col items-center gap-1">
-                <i class="fa-solid fa-cloud-arrow-down text-sm text-[#8C7A6B]"></i>
-                <span>從雲端還原</span>
-                <span class="text-[10px] font-normal text-[#7D766D]">讀取最新資料</span>
+              <button type="button" onclick="pullDataFromGoogleSheet()" ${syncBusy ? 'disabled' : ''}
+                class="muji-btn bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#3A3734] py-3 px-2.5 rounded-xl font-semibold flex flex-col items-center gap-1 ${syncBusy ? 'opacity-60 cursor-not-allowed' : ''}">
+                <i class="fa-solid ${pullBusy ? 'fa-spinner fa-spin' : 'fa-cloud-arrow-down'} text-sm ${pullBusy ? '' : 'text-[#8C7A6B]'}"></i>
+                <span>${pullBusy ? '正在讀取…' : '從雲端還原'}</span>
+                <span class="text-[10px] font-normal text-[#7D766D]">${pullBusy ? '正在取得最新資料' : '讀取最新資料'}</span>
               </button>
             </div>
           </div>
@@ -18656,35 +18905,35 @@ function getTemplateBagGroupMap(bagName) {
         `}
       `);
     }
-    
     // --- 13D. 貼上 JSON 片段安全合併匯入 ---
     function openJsonVaultImportModal(defaultTarget = 'trips') {
       const target = defaultTarget === 'candidateVault' ? 'candidateVault' : 'trips';
       openModal(`
-        <div class="flex items-center justify-between mb-3">
-          <div>
-            <h3 class="text-sm font-semibold text-[#3A3734]">貼上 JSON 匯入並合併</h3>
-            <p class="text-[11px] text-[#7D766D] mt-0.5">支援單筆物件、陣列，或整段備份片段（依 id 安全去重）</p>
+        <div class="flex items-center justify-between gap-2 pb-2 mb-3 border-b border-[#EAE6DF]">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-7 h-7 rounded-lg bg-[#E9EFEA] text-[#5E7867] inline-flex items-center justify-center text-xs shrink-0">
+              <i class="fa-solid fa-file-import"></i>
+            </span>
+            <div class="min-w-0">
+              <h3 class="text-sm font-semibold text-[#3A3734]">貼上 JSON 匯入並合併</h3>
+              <p class="text-[11px] text-[#7D766D] mt-0.5 leading-relaxed">支援單筆物件、陣列或備份片段，依 ID 安全去重</p>
+            </div>
           </div>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" aria-label="關閉視窗" class="text-[#7D766D] hover:text-[#3A3734] p-1 cursor-pointer shrink-0"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
         <form onsubmit="applyPastedJsonVaultImport(event)" class="space-y-3 text-xs">
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block font-medium text-[#7D766D] mb-1">匯入目標</label>
-              <select id="jsonImportTarget" class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5 font-medium text-[#3A3734]">
-                <option value="trips" ${target === 'trips' ? 'selected' : ''}>旅程紀錄 (appState.trips)</option>
-                <option value="candidateVault" ${target === 'candidateVault' ? 'selected' : ''}>踩點靈感庫 (appState.candidateVault)</option>
-              </select>
-            </div>
-            <div class="flex items-end pb-1">
-              <label class="flex items-center gap-1.5 text-[11px] text-[#3A3734] cursor-pointer select-none">
-                <input type="checkbox" id="jsonImportOverwrite" class="w-3.5 h-3.5 accent-[#5E7867] rounded">
-                <span>同 ID 覆寫現有資料</span>
-              </label>
-            </div>
+          <div>
+            <label class="block font-medium text-[#7D766D] mb-1">匯入目標</label>
+            <select id="jsonImportTarget" class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5 font-medium text-[#3A3734]">
+              <option value="trips" ${target === 'trips' ? 'selected' : ''}>旅程紀錄</option>
+              <option value="candidateVault" ${target === 'candidateVault' ? 'selected' : ''}>踩點靈感庫</option>
+            </select>
           </div>
+          <label class="flex items-center gap-2 bg-white border border-[#EAE6DF] rounded-xl px-3 py-2.5 cursor-pointer select-none">
+            <input type="checkbox" id="jsonImportOverwrite" class="w-4 h-4 accent-[#5E7867] rounded shrink-0">
+            <span class="text-[11px] text-[#3A3734]">同 ID 時覆寫現有資料</span>
+          </label>
 
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">貼上 JSON 內容 *</label>
@@ -18938,47 +19187,89 @@ function getTemplateBagGroupMap(bagName) {
       }
 
       const reader = new FileReader();
+      if (input) input.disabled = true;
       reader.onerror = () => {
         showToast('讀取備份檔失敗，請重新選擇檔案');
-        if (input) input.value = '';
+        if (input) {
+          input.disabled = false;
+          input.value = '';
+        }
       };
       reader.onload = () => {
+        // 讀取已完成，先解除選檔鎖定，避免確認取消返回時保留 disabled 狀態。
+        if (input) input.disabled = false;
+        const readingToast = document.getElementById('toast');
+        if (readingToast) {
+          readingToast.classList.add('opacity-0');
+          window.setTimeout(() => readingToast.classList.add('hidden'), 250);
+        }
         try {
           const parsed = JSON.parse(reader.result);
           if (parsed && Array.isArray(parsed.trips) && parsed.trips.length > 0) {
-            applyRestoredFullState(parsed, {
-              toastMsg: '已成功還原完整備份資料'
+            const tripCount = parsed.trips.length;
+            openConfirmModal({
+              title: '還原完整 JSON 備份',
+              message: `這份備份包含 ${tripCount} 趟旅程，並可能包含靈感庫、常用資料與其他設定。確認後會以備份內容覆蓋目前本機資料，無法自動復原。建議先另行匯出目前資料。`,
+              confirmText: '確認覆蓋並還原',
+              cancelText: '先不要',
+              isDanger: true,
+              onConfirm: () => applyRestoredFullState(parsed, {
+                toastMsg: '已成功還原完整備份資料'
+              })
             });
           } else if (parsed && parsed.id && parsed.name && Array.isArray(parsed.days)) {
             const normalizedTrip = normalizeImportedTrip(parsed);
-            const stats = mergeRecordsById(appState.trips, [normalizedTrip], {
-              target: 'trips',
-              overwrite: true,
-              normalizeFn: x => x,
-              guardLockedFn: item => isTripLocked(item)
-            });
+            const importSingleTrip = () => {
+              const stats = mergeRecordsById(appState.trips, [normalizedTrip], {
+                target: 'trips',
+                overwrite: true,
+                normalizeFn: x => x,
+                guardLockedFn: item => isTripLocked(item)
+              });
 
-            if (stats.lockedSkipped > 0) {
-              showToast(`「${normalizedTrip.name}」目前已鎖定，請先解除鎖定再匯入覆蓋`, 'fa-lock');
-              return;
+              if (stats.lockedSkipped > 0) {
+                showToast(`「${normalizedTrip.name}」目前已鎖定，請先解除鎖定再匯入覆蓋`, 'fa-lock');
+                return;
+              }
+
+              appState.activeTripId = normalizedTrip.id;
+              appState.activeViewMode = 'trip';
+              selectedDayIndex = resolveInitialSelectedDay(normalizedTrip);
+              if (!saveState()) return;
+              closeModal();
+              renderApp();
+              showToast(`已匯入單趟旅程「${normalizedTrip.name}」`);
+            };
+            const existingTrip = (appState.trips || []).find(item => String(item?.id || '') === normalizedTrip.id);
+            if (existingTrip) {
+              if (isTripLocked(existingTrip)) {
+                showToast(`「${normalizedTrip.name}」目前已鎖定，請先解除鎖定再匯入覆蓋`, 'fa-lock');
+                return;
+              }
+              openConfirmModal({
+                title: '覆蓋既有旅程？',
+                message: `本機已經有「${existingTrip.name || normalizedTrip.name}」。確認後會以匯入檔中的內容取代這趟旅程目前的資料，其他旅程不受影響。`,
+                confirmText: '確認覆蓋旅程',
+                cancelText: '取消',
+                isDanger: true,
+                onConfirm: importSingleTrip
+              });
+            } else {
+              importSingleTrip();
             }
-
-            appState.activeTripId = normalizedTrip.id;
-            appState.activeViewMode = 'trip';
-            selectedDayIndex = resolveInitialSelectedDay(normalizedTrip);
-            if (!saveState()) return;
-            closeModal();
-            renderApp();
-            showToast(`已匯入單趟旅程「${normalizedTrip.name}」`);
           } else {
             showToast('備份格式不符，請確認檔案內容');
           }
         } catch (err) {
           showToast('無法解析 JSON 檔案');
         } finally {
-          if (input) input.value = '';
+          if (input) {
+            input.disabled = false;
+            input.value = '';
+          }
         }
       };
+      showToast('正在讀取 JSON 備份檔…', 'fa-spinner fa-spin', { duration: 0 });
       reader.readAsText(file);
     }
 
