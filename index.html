@@ -8713,21 +8713,6 @@
     }
 
 
-    function withSubmitLock(e, fn) {
-      if (typeof lockSubmitButton === 'function' && !lockSubmitButton(e)) return;
-      const unlock = () => {
-        if (typeof unlockSubmitButton === 'function') unlockSubmitButton(e);
-      };
-      try {
-        const ok = fn(unlock);
-        if (ok === false) unlock();
-      } catch (err) {
-        console.error(err);
-        unlock();
-        showToast('儲存時發生錯誤，請再試一次');
-      }
-    }
-
     function confirmGroupSchedule(e, fromDayIdx) {
       e.preventDefault();
       withSubmitLock(e, (unlock) => {
@@ -14642,7 +14627,7 @@ function getTemplateBagGroupMap(bagName) {
                       </button>
                     `
                   ) : ''}
-                  
+
                   ${!isGroupBundle ? `
                     <button type="button" onclick="openPromoteCandidateToBookingModal('${escapeAttr(c.id)}', '${escapeAttr(candidateViewMode)}')"
                       class="h-7 px-2 rounded-lg text-[11px] text-[#8C7A6B] hover:text-[#3A3734] hover:bg-[#EFECE6] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors">
@@ -17774,22 +17759,39 @@ function getTemplateBagGroupMap(bagName) {
         return false;
       }
 
+      const prevWebhookUrl = appState?.cloudSettings?.webhookUrl || '';
+      const prevLastSyncedAt = appState?.cloudSettings?.lastSyncedAt || '';
+
       ensureStateCollections(nextState);
       nextState.trips.forEach(t => {
         if (typeof normalizeTrip === 'function') normalizeTrip(t);
         if (typeof syncAllBookingsToDays === 'function') syncAllBookingsToDays(t);
       });
 
+      const resolvedWebhookUrl = String(webhookUrl || nextState.cloudSettings?.webhookUrl || prevWebhookUrl || '').trim();
+      nextState.cloudSettings = {
+        webhookUrl: resolvedWebhookUrl,
+        lastSyncedAt: webhookUrl
+          ? new Date().toLocaleString('zh-TW', { hour12: false })
+          : (nextState.cloudSettings?.lastSyncedAt || prevLastSyncedAt || '')
+      };
+
+      const prevState = appState;
       appState = nextState;
-      if (webhookUrl) {
-        appState.cloudSettings.webhookUrl = webhookUrl;
-        appState.cloudSettings.lastSyncedAt = new Date().toLocaleString('zh-TW', { hour12: false });
+
+      if (typeof applyAutoDateDetection === 'function') {
+        applyAutoDateDetection(appState);
       }
 
-      if (typeof applyAutoDateDetection === 'function') applyAutoDateDetection(appState);
-      saveState();
+      if (!saveState()) {
+        appState = prevState;
+        showToast('資料還原失敗，請檢查本機儲存空間');
+        return false;
+      }
+
       closeModal();
       renderApp();
+
       if (toastMsg) showToast(toastMsg);
       return true;
     }
