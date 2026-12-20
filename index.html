@@ -896,6 +896,9 @@
     // BLOCK 2. 應用程式狀態、UI 暫存變數、本機存取與旅程鎖定判斷
     // =========================================================================
     let appState = null;
+    // 本機資料載入狀態：避免把損壞資料誤判為首次使用並覆寫原始內容。
+    let dataLoadStatus = 'not-started'; // not-started | ready | empty | corrupt | unavailable
+    let dataLoadErrorMessage = '';
     // 最近一次成功寫入 localStorage 的快照；儲存失敗時用來回復記憶體狀態。
     let _lastSavedStateJson = null;
     let selectedDayIndex = 0;
@@ -1026,27 +1029,41 @@
 
     function initApp() {
       appState = loadState();
-      try { _lastSavedStateJson = JSON.stringify(appState); } catch (_) { _lastSavedStateJson = null; }
-      (appState.trips || []).forEach(trip => {
-        normalizeTrip(trip);
-        if (typeof syncAllBookingsToDays === 'function') {
-          syncAllBookingsToDays(trip);
-        }
-      });
 
-      // [合併自 A 版] 自動清理「已排入過去日期（< 今天）」且「非置頂（!starred）」的靈感母檔
-      if (typeof cleanupPastScheduledVaultCandidates === 'function') {
-        const cleanedCount = cleanupPastScheduledVaultCandidates();
-        if (cleanedCount > 0) {
-          saveState();
+      // 損壞或無法存取時，不把臨時預設資料當成成功儲存快照。
+      if (dataLoadStatus === 'ready' || dataLoadStatus === 'empty') {
+        try { _lastSavedStateJson = JSON.stringify(appState); }
+        catch (_) { _lastSavedStateJson = null; }
+
+        (appState.trips || []).forEach(trip => {
+          normalizeTrip(trip);
+          if (typeof syncAllBookingsToDays === 'function') {
+            syncAllBookingsToDays(trip);
+          }
+        });
+
+        // 自動清理只允許在確認資料正常載入後執行。
+        if (typeof cleanupPastScheduledVaultCandidates === 'function') {
+          const cleanedCount = cleanupPastScheduledVaultCandidates();
+          if (cleanedCount > 0) saveState();
         }
+
+        if (typeof applyAutoDateDetection === 'function') {
+          applyAutoDateDetection(appState);
+        }
+      } else {
+        _lastSavedStateJson = null;
       }
 
-      if (typeof applyAutoDateDetection === 'function') {
-        applyAutoDateDetection(appState);
-      }
       renderApp();
+      renderDataRecoveryNotice();
       initDayBarScrollListener();
+
+      if (dataLoadStatus === 'corrupt') {
+        showToast('本機資料讀取失敗，原始資料已保護；請先匯出原始檔或匯入有效備份');
+      } else if (dataLoadStatus === 'unavailable') {
+        showToast('無法存取本機儲存空間，已暫停一般儲存');
+      }
     }
 
     let _lastMainScrollTop = 0;
@@ -1280,48 +1297,76 @@
     }
 
     function loadState() {
+      dataLoadStatus = 'not-started';
+      dataLoadErrorMessage = '';
+
+      let raw;
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.trips) && parsed.trips.length > 0) {
-            if (!Array.isArray(parsed.masterShoppingVault)) parsed.masterShoppingVault = [];
-            if (!Array.isArray(parsed.luxuryVault)) parsed.luxuryVault = [];
-            if (!Array.isArray(parsed.hotelVault)) parsed.hotelVault = [];
-            if (!Array.isArray(parsed.candidateVault)) parsed.candidateVault = [];
-
-            parsed.candidateVault.forEach(c => {
-              if (!c || typeof c !== 'object') return;
-              const rawLoc = String(c.location || '').trim();
-              if (/^\d+\s*個連帶行程$/.test(rawLoc)) {
-                c.location = typeof resolveGroupRegionFromItems === 'function'
-                  ? resolveGroupRegionFromItems(c.bundleEvents || c.groupItems || [])
-                  : '';
-              }
-              if (typeof normalizeLocationAndAddress === 'function') {
-                const split = normalizeLocationAndAddress(c.location || '', c.address || '');
-                c.location = split.location;
-                c.address = split.address;
-              }
-            });
-
-            if (!Array.isArray(parsed.packingTemplates) || parsed.packingTemplates.length === 0) {
-              parsed.packingTemplates = [
-                { id: 'tpl_base_wardrobe', name: '班底基礎裝備（全季通用）', seasonTag: '常駐班底', items: deepCloneWithoutSharedRef(BASE_WARDROBE_PACKING) },
-              ];
-            }
-
-            if (!parsed.cloudSettings) parsed.cloudSettings = { webhookUrl: '', lastSyncedAt: '' };
-            if (!parsed.activeViewMode) parsed.activeViewMode = 'overview';
-            if (!parsed.overviewTab) parsed.overviewTab = 'all';
-            parsed.trips.forEach(t => normalizeTrip(t));
-            return parsed;
-          }
-        }
+        raw = localStorage.getItem(STORAGE_KEY);
       } catch (err) {
-        console.error('Failed to load state:', err);
+        dataLoadStatus = 'unavailable';
+        dataLoadErrorMessage = err?.message || '無法讀取本機儲存空間';
+        console.error('LocalStorage unavailable:', err);
+        return buildDefaultState();
       }
-      return buildDefaultState();
+
+      if (raw === null) {
+        dataLoadStatus = 'empty';
+        return buildDefaultState();
+      }
+
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.trips) || parsed.trips.length === 0) {
+          throw new Error('資料格式不正確或找不到有效旅程');
+        }
+
+        // 保留原有資料相容處理，不刪除舊欄位。
+        if (!Array.isArray(parsed.masterShoppingVault)) parsed.masterShoppingVault = [];
+        if (!Array.isArray(parsed.luxuryVault)) parsed.luxuryVault = [];
+        if (!Array.isArray(parsed.hotelVault)) parsed.hotelVault = [];
+        if (!Array.isArray(parsed.candidateVault)) parsed.candidateVault = [];
+
+        parsed.candidateVault.forEach(c => {
+          if (!c || typeof c !== 'object') return;
+          const rawLoc = String(c.location || '').trim();
+          if (/^\d+\s*個連帶行程$/.test(rawLoc)) {
+            c.location = typeof resolveGroupRegionFromItems === 'function'
+              ? resolveGroupRegionFromItems(c.bundleEvents || c.groupItems || [])
+              : '';
+          }
+          if (typeof normalizeLocationAndAddress === 'function') {
+            const split = normalizeLocationAndAddress(c.location || '', c.address || '');
+            c.location = split.location;
+            c.address = split.address;
+          }
+        });
+
+        if (!Array.isArray(parsed.packingTemplates) || parsed.packingTemplates.length === 0) {
+          parsed.packingTemplates = [
+            { id: 'tpl_base_wardrobe', name: '班底基礎裝備（全季通用）', seasonTag: '常駐班底', items: deepCloneWithoutSharedRef(BASE_WARDROBE_PACKING) },
+          ];
+        }
+
+        if (!parsed.cloudSettings) parsed.cloudSettings = { webhookUrl: '', lastSyncedAt: '' };
+        if (!parsed.activeViewMode) parsed.activeViewMode = 'overview';
+        if (!parsed.overviewTab) parsed.overviewTab = 'all';
+        parsed.trips.forEach((t, index) => {
+          if (!t || typeof t !== 'object' || Array.isArray(t)) {
+            throw new Error(`第 ${index + 1} 趟旅程資料格式錯誤`);
+          }
+          normalizeTrip(t);
+        });
+
+        dataLoadStatus = 'ready';
+        return parsed;
+      } catch (err) {
+        dataLoadStatus = 'corrupt';
+        dataLoadErrorMessage = err?.message || '資料解析失敗';
+        console.error('Failed to load state; original data preserved:', err);
+        // 不刪除、不覆寫原始 localStorage；等待使用者匯出原始檔或還原有效備份。
+        return buildDefaultState();
+      }
     }
 
 
@@ -1348,13 +1393,20 @@
       return true;
     }
 
-    function saveState() {
+    function saveState({ allowRecovery = false } = {}) {
+      if (!allowRecovery && ['corrupt', 'unavailable'].includes(dataLoadStatus)) {
+        console.error('saveState blocked while local data is unsafe:', dataLoadStatus, dataLoadErrorMessage);
+        showToast('本機原始資料尚未確認安全，已暫停一般儲存');
+        return false;
+      }
+
       let serialized = '';
       try {
         serialized = JSON.stringify(appState);
         if (typeof serialized !== 'string') throw new Error('資料無法序列化');
         localStorage.setItem(STORAGE_KEY, serialized);
         _lastSavedStateJson = serialized;
+        if (dataLoadStatus === 'empty') dataLoadStatus = 'ready';
         return true;
       } catch (err) {
         console.error('saveState failed:', err);
@@ -18019,6 +18071,71 @@ function getTemplateBagGroupMap(bagName) {
       }
     }
 
+    function renderDataRecoveryNotice() {
+      const notice = document.getElementById('dataRecoveryNotice');
+      if (!notice) return;
+      const blocked = dataLoadStatus === 'corrupt' || dataLoadStatus === 'unavailable';
+      notice.classList.toggle('hidden', !blocked);
+      notice.style.display = blocked ? 'block' : 'none';
+      const saveLabel = document.getElementById('saveStatusLabel');
+      if (saveLabel) {
+        saveLabel.innerHTML = blocked
+          ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-600 inline-block"></span> 儲存暫停'
+          : '<span class="w-1.5 h-1.5 rounded-full bg-[#5E7867] inline-block"></span> 已儲存';
+        saveLabel.classList.toggle('text-[#5E7867]', !blocked);
+        saveLabel.classList.toggle('text-amber-700', blocked);
+      }
+      if (!blocked) return;
+
+      const isCorrupt = dataLoadStatus === 'corrupt';
+      notice.innerHTML = `
+        <div class="rounded-xl border border-amber-300 bg-amber-50 px-3 py-3 text-sm text-amber-950" role="alert">
+          <div class="font-semibold mb-1">${isCorrupt ? '本機資料讀取異常，已啟動資料保護' : '目前無法存取本機儲存空間'}</div>
+          <p class="text-xs leading-relaxed mb-3">${isCorrupt ? '原始資料尚未被覆寫。請先下載原始檔留存，再使用備份還原；目前一般新增、修改與刪除不會寫入本機。' : '一般儲存已暫停。請檢查瀏覽器隱私或儲存空間設定後重新載入。'}</p>
+          <div class="flex flex-wrap gap-2">
+            ${isCorrupt ? '<button type="button" onclick="exportRawLocalBackup()" class="rounded-lg bg-amber-900 px-3 py-2 text-xs font-semibold text-white">下載原始資料</button>' : ''}
+            <button type="button" onclick="openSyncModal()" class="rounded-lg border border-amber-500 bg-white px-3 py-2 text-xs font-semibold">開啟備份與還原</button>
+          </div>
+        </div>`;
+    }
+
+    function exportRawLocalBackup() {
+      let raw = null;
+      try {
+        raw = localStorage.getItem(STORAGE_KEY);
+      } catch (err) {
+        console.error('Raw backup read failed:', err);
+        showToast('無法讀取原始本機資料');
+        return false;
+      }
+      if (raw === null) {
+        showToast('找不到原始本機資料');
+        return false;
+      }
+
+      let url = '';
+      let anchor = null;
+      try {
+        const blob = new Blob([raw], { type: 'application/json;charset=utf-8' });
+        url = URL.createObjectURL(blob);
+        anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = `travel-raw-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        anchor.style.display = 'none';
+        document.body.appendChild(anchor);
+        anchor.click();
+        showToast('原始資料已匯出，請妥善保存');
+        return true;
+      } catch (err) {
+        console.error('Raw backup export failed:', err);
+        showToast('原始資料匯出失敗');
+        return false;
+      } finally {
+        if (anchor?.parentNode) anchor.parentNode.removeChild(anchor);
+        if (url) window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+    }
+
     function ensureStateCollections(state) {
       if (!state || typeof state !== 'object') return;
       if (!Array.isArray(state.trips)) state.trips = [];
@@ -18045,9 +18162,22 @@ function getTemplateBagGroupMap(bagName) {
       let candidate;
       try {
         candidate = JSON.parse(JSON.stringify(nextState));
-        if (!candidate.trips.every(t => t && typeof t === 'object' && Array.isArray(t.days))) {
+        if (!candidate.trips.every(t => t && typeof t === 'object' && !Array.isArray(t) && Array.isArray(t.days))) {
           throw new Error('旅程資料格式不完整');
         }
+        const tripIds = candidate.trips.map(t => String(t.id || '').trim());
+        if (tripIds.some(id => !id)) throw new Error('有旅程缺少 ID');
+        if (new Set(tripIds).size !== tripIds.length) throw new Error('備份內有重複的旅程 ID');
+        candidate.trips.forEach((trip, tripIndex) => {
+          trip.days.forEach((day, dayIndex) => {
+            if (!day || typeof day !== 'object' || Array.isArray(day)) {
+              throw new Error(`第 ${tripIndex + 1} 趟旅程的第 ${dayIndex + 1} 天格式錯誤`);
+            }
+            if (day.events !== undefined && !Array.isArray(day.events)) {
+              throw new Error(`第 ${tripIndex + 1} 趟旅程的第 ${dayIndex + 1} 天行程格式錯誤`);
+            }
+          });
+        });
         ensureStateCollections(candidate);
         candidate.trips.forEach(t => {
           if (typeof normalizeTrip === 'function') normalizeTrip(t);
@@ -18062,6 +18192,8 @@ function getTemplateBagGroupMap(bagName) {
       const prevWebhookUrl = appState?.cloudSettings?.webhookUrl || '';
       const prevLastSyncedAt = appState?.cloudSettings?.lastSyncedAt || '';
       const previousState = appState;
+      const previousLoadStatus = dataLoadStatus;
+      const previousLoadError = dataLoadErrorMessage;
       appState = candidate;
       appState.cloudSettings = {
         webhookUrl: String(webhookUrl || candidate.cloudSettings?.webhookUrl || prevWebhookUrl || '').trim(),
@@ -18071,14 +18203,19 @@ function getTemplateBagGroupMap(bagName) {
       };
 
       if (typeof applyAutoDateDetection === 'function') applyAutoDateDetection(appState);
-      if (!saveState()) {
+      if (!saveState({ allowRecovery: true })) {
         appState = previousState;
-        showToast('還原未完成：本機儲存失敗，原資料已保留');
+        dataLoadStatus = previousLoadStatus;
+        dataLoadErrorMessage = previousLoadError;
+        showToast('還原未完成：本機儲存失敗，原資料狀態已保留');
         return false;
       }
 
+      dataLoadStatus = 'ready';
+      dataLoadErrorMessage = '';
       closeModal();
       renderApp();
+      renderDataRecoveryNotice();
       if (toastMsg) showToast(toastMsg);
       return true;
     }
@@ -18161,6 +18298,10 @@ function getTemplateBagGroupMap(bagName) {
     }
 
     async function pushDataToGoogleSheet() {
+      if (['corrupt', 'unavailable'].includes(dataLoadStatus)) {
+        showToast('本機資料尚未恢復，為避免覆蓋雲端備份，已暫停上傳');
+        return;
+      }
       if (isPushingCloudBackup) {
         showToast('正在送出備份，請稍候...');
         return;
@@ -18710,5 +18851,6 @@ function getTemplateBagGroupMap(bagName) {
     // =========================================================================
     initApp();
   </script>
+  
 </body>
 </html>
