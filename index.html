@@ -300,9 +300,32 @@
     background-color: var(--muji-subtle);
   }
 
-  #mainContent {
-    overscroll-behavior-y: contain;
-    -webkit-overflow-scrolling: touch;
+  #stickyDayBarWrap {
+    position: sticky;
+    top: -14px; /* 抵銷 #mainContent 的 pt-3.5 */
+    z-index: 15;
+    height: 0;
+    overflow: visible;
+    margin-top: -1rem; /* 抵銷 space-y-4 的間距 */
+  }
+
+  #stickyDayBar {
+    background-color: rgba(247, 246, 242, 0.96);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--muji-border);
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  #stickyDayBar.is-hidden {
+    transform: translateY(-100%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  #stickyDayBar.is-visible {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
   }
 
   #modalBox {
@@ -1011,7 +1034,118 @@
         applyAutoDateDetection(appState);
       }
       renderApp();
+      initDayBarScrollListener();
     }
+
+    let _lastMainScrollTop = 0;
+    let _scrollDeltaAccum = 0;
+    let _programmaticScrollLockUntil = 0;
+    let _programmaticScrollReleaseTimer = null;
+
+    function lockProgrammaticScroll(durationMs = 520) {
+      _programmaticScrollLockUntil = Date.now() + durationMs;
+      _scrollDeltaAccum = 0;
+      if (_programmaticScrollReleaseTimer) {
+        clearTimeout(_programmaticScrollReleaseTimer);
+      }
+      _programmaticScrollReleaseTimer = setTimeout(() => {
+        const main = document.getElementById('mainContent');
+        if (main) _lastMainScrollTop = Math.max(0, main.scrollTop);
+        _scrollDeltaAccum = 0;
+        _programmaticScrollLockUntil = 0;
+      }, durationMs + 40);
+    }
+
+    function resetStickyDayBarState(resetScrollTop = false) {
+      _scrollDeltaAccum = 0;
+      _programmaticScrollLockUntil = 0;
+      if (_programmaticScrollReleaseTimer) {
+        clearTimeout(_programmaticScrollReleaseTimer);
+        _programmaticScrollReleaseTimer = null;
+      }
+
+      const main = document.getElementById('mainContent');
+      if (resetScrollTop && main) {
+        main.scrollTop = 0;
+      }
+      _lastMainScrollTop = main ? Math.max(0, main.scrollTop) : 0;
+
+      const bar = document.getElementById('stickyDayBar');
+      if (bar) {
+        bar.classList.remove('is-visible');
+        bar.classList.add('is-hidden');
+      }
+    }
+
+
+    function hasDayTabsLeftTop(mainEl, tabsEl) {
+      if (!mainEl || !tabsEl) return mainEl ? mainEl.scrollTop > 110 : false;
+
+      const mainRect = mainEl.getBoundingClientRect();
+      const headerEl = document.getElementById('appHeader');
+      const headerBottom = headerEl ? headerEl.getBoundingClientRect().bottom : mainRect.top;
+      const topBoundary = Math.max(mainRect.top, headerBottom);
+      const tabsRect = tabsEl.getBoundingClientRect();
+
+      // 主日期列底部已往上離開頂端邊界（留 8px 緩衝避免邊緣閃爍）
+      return tabsRect.bottom <= topBoundary + 8;
+    }
+
+    function initDayBarScrollListener() {
+      const main = document.getElementById('mainContent');
+      if (!main || main.dataset.dayBarBound === '1') return;
+      main.dataset.dayBarBound = '1';
+
+      main.addEventListener('scroll', () => {
+        const bar = document.getElementById('stickyDayBar');
+        const curr = Math.max(0, main.scrollTop);
+
+        // 程式觸發的 smooth 捲動期間，只同步基準高度，不誤判方向或浮現
+        if (Date.now() < _programmaticScrollLockUntil) {
+          _lastMainScrollTop = curr;
+          _scrollDeltaAccum = 0;
+          return;
+        }
+
+        const delta = curr - _lastMainScrollTop;
+        _lastMainScrollTop = curr;
+
+        if (!bar) return;
+
+        const tabs = document.getElementById('dayTabsContainer');
+        const leftTop = hasDayTabsLeftTop(main, tabs);
+
+        // 主日期列仍在頂端視野內：隱藏懸浮列，避免與主日期列重疊
+        if (!leftTop) {
+          bar.classList.remove('is-visible');
+          bar.classList.add('is-hidden');
+          _scrollDeltaAccum = 0;
+          return;
+        }
+
+        // 方向反轉時歸零累積距離，避免手指微抖或回彈閃爍
+        if ((delta > 0 && _scrollDeltaAccum < 0) || (delta < 0 && _scrollDeltaAccum > 0)) {
+          _scrollDeltaAccum = 0;
+        }
+        _scrollDeltaAccum += delta;
+
+        // 往下滑超過 18px -> 收合隱藏
+        if (_scrollDeltaAccum > 18) {
+          bar.classList.remove('is-visible');
+          bar.classList.add('is-hidden');
+        }
+        // 往上滑超過 24px -> 浮現並同步置中目前選中日期
+        else if (_scrollDeltaAccum < -24) {
+          const wasHidden = !bar.classList.contains('is-visible');
+          bar.classList.remove('is-hidden');
+          bar.classList.add('is-visible');
+          if (wasHidden && typeof centerActiveDayTab === 'function') {
+            centerActiveDayTab(true);
+          }
+        }
+      }, { passive: true });
+    }
+
 
     function normalizeTrip(trip) {
       if (typeof trip.isLocked !== 'boolean') trip.isLocked = false;
@@ -3584,9 +3718,19 @@
     function renderMainContent(preserveScroll = false) {
       const main = document.getElementById('mainContent');
       const prevScrollTop = preserveScroll && main ? main.scrollTop : 0;
+      const viewSignature = `${appState.activeViewMode || 'overview'}|${appState.overviewTab || ''}|${appState.activeTripId || ''}|${appState.activePerspective || ''}|${appState.intripSubView || ''}|${appState.prepSubView || ''}`;
+      const isViewChanged = main && main.dataset.lastViewSignature !== viewSignature;
+
       if (!preserveScroll && main) {
-        main.scrollTop = 0;
+        resetStickyDayBarState(true);
+      } else if (isViewChanged) {
+        resetStickyDayBarState(false);
       }
+
+      if (main) {
+        main.dataset.lastViewSignature = viewSignature;
+      }
+
       if ((appState.activeViewMode || 'overview') === 'overview') {
         renderOverviewHome(main);
       } else {
@@ -3595,10 +3739,23 @@
         else if (p === 'intrip') renderIntripPerspective(main);
         else if (p === 'posttrip') renderPosttripPerspective(main);
       }
-      if (preserveScroll && main) {
+
+      const isDailyTripView =
+        (appState.activeViewMode || 'overview') === 'trip' &&
+        (appState.activePerspective || 'intrip') === 'intrip' &&
+        (appState.intripSubView || 'daily') === 'daily';
+
+      if (preserveScroll && main && !isViewChanged) {
+        lockProgrammaticScroll(220);
         requestAnimationFrame(() => {
           main.scrollTop = prevScrollTop;
+          _lastMainScrollTop = Math.max(0, main.scrollTop);
+          if (isDailyTripView && typeof centerActiveDayTab === 'function') {
+            centerActiveDayTab(true);
+          }
         });
+      } else if (isDailyTripView && typeof centerActiveDayTab === 'function') {
+        requestAnimationFrame(() => centerActiveDayTab(true));
       }
     }
 
@@ -11937,6 +12094,8 @@ function getTemplateBagGroupMap(bagName) {
           const cardRect = cardEl.getBoundingClientRect();
           const targetTop = main.scrollTop + (cardRect.top - mainRect.top) - 110;
 
+          lockProgrammaticScroll(650);
+
           main.scrollTo({
             top: Math.max(0, targetTop),
             behavior: 'smooth'
@@ -12365,6 +12524,41 @@ function getTemplateBagGroupMap(bagName) {
       scrollToCurrentTimeEvent(day);
 
       return `
+        <div id="stickyDayBarWrap">
+          <div id="stickyDayBar" class="is-hidden -mx-3.5 sm:-mx-4 px-3.5 sm:px-4 py-1.5 flex gap-1.5 overflow-x-auto no-scrollbar">
+            ${trip.days.map((d, idx) => {
+              const active = idx === selectedDayIndex;
+              const isToday = d.date === todayStr;
+              const weekdayText = getWeekdayStr(d.date);
+              const tagText = (d.tag || '').trim();
+              const shortTag = tagText.length > 4 ? `${tagText.slice(0, 4)}…` : tagText;
+              const dateWithWeek = `${formatShortDate(d.date)}${weekdayText ? ` (${weekdayText})` : ''}`;
+              const titleText = [
+                `Day ${idx + 1} · ${dateWithWeek}`,
+                isToday ? '今天' : '',
+                tagText
+              ].filter(Boolean).join(' · ');
+
+              return `
+                <button type="button" id="stickyDayBtn_${idx}" onclick="selectDay(${idx})"
+                  title="${escapeAttr(titleText)}"
+                  class="shrink-0 h-7 px-2.5 rounded-full border text-[11px] font-medium tabular-nums cursor-pointer transition-colors inline-flex items-center gap-1 whitespace-nowrap ${
+                    active
+                      ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-semibold'
+                      : 'bg-white text-[#3A3734] border-[#EAE6DF] hover:border-[#8C7A6B]/60'
+                  }">
+                  ${isToday ? `
+                    <span aria-hidden="true" class="w-1.5 h-1.5 rounded-full shrink-0 ${
+                      active ? 'bg-white' : 'bg-[#5E7867]'
+                    }"></span>
+                  ` : ''}
+                  <span>${escapeHtml(dateWithWeek)}${shortTag ? `, ${escapeHtml(shortTag)}` : ''}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
         <section id="dayTabsContainer" class="flex gap-1.5 overflow-x-auto no-scrollbar pt-1 pb-0.5 px-0.5 relative">
           ${trip.days.map((d, idx) => {
             const active = idx === selectedDayIndex;
@@ -12393,6 +12587,8 @@ function getTemplateBagGroupMap(bagName) {
             `;
           }).join('')}
         </section>
+
+        
 
         <section class="muji-card px-3.5 py-2.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
@@ -13444,6 +13640,7 @@ function getTemplateBagGroupMap(bagName) {
           if (main && target) {
             const mainRect = main.getBoundingClientRect();
             const targetRect = target.getBoundingClientRect();
+            lockProgrammaticScroll(650);
             main.scrollTo({
               top: Math.max(0, main.scrollTop + (targetRect.top - mainRect.top) - 96),
               behavior: 'smooth'
@@ -14398,13 +14595,21 @@ function getTemplateBagGroupMap(bagName) {
                 ${!isGroupBundle && c.note ? `<p class="text-xs text-[#7D766D] leading-relaxed whitespace-pre-line">${escapeHtml(c.note)}</p>` : ''}
 
                 <div class="flex items-center gap-2 pt-1 flex-wrap">
-                  ${!locked ? `
-                    <button type="button" onclick="openTransferCandidateModal('${escapeAttr(c.id)}', '${escapeAttr(candidateViewMode)}')"
-                      class="h-7 px-2 rounded-lg text-[11px] text-[#7D766D] hover:text-[#5E7867] hover:bg-[#F7F6F2] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors">
-                      <i class="fa-solid fa-calendar-plus text-[10px] leading-none" aria-hidden="true"></i>
-                      <span class="leading-none">加入時間軸</span>
-                    </button>
-                  ` : ''}
+                  ${!locked ? (
+                    isVault ? `
+                      <button type="button" onclick="addVaultCandidateToTripPool('${escapeAttr(c.id)}')"
+                        class="h-7 px-2 rounded-lg text-[11px] text-[#7D766D] hover:text-[#5E7867] hover:bg-[#F7F6F2] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors">
+                        <i class="fa-solid fa-plus text-[10px] leading-none" aria-hidden="true"></i>
+                        <span class="leading-none">加入本趟口袋名單</span>
+                      </button>
+                    ` : `
+                      <button type="button" onclick="openTransferCandidateModal('${escapeAttr(c.id)}', 'trip')"
+                        class="h-7 px-2 rounded-lg text-[11px] text-[#7D766D] hover:text-[#5E7867] hover:bg-[#F7F6F2] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors">
+                        <i class="fa-solid fa-calendar-plus text-[10px] leading-none" aria-hidden="true"></i>
+                        <span class="leading-none">加入時間軸</span>
+                      </button>
+                    `
+                  ) : ''}
                   ${!isGroupBundle ? `
                     <button type="button" onclick="openPromoteCandidateToBookingModal('${escapeAttr(c.id)}', '${escapeAttr(candidateViewMode)}')"
                       class="h-7 px-2 rounded-lg text-[11px] text-[#8C7A6B] hover:text-[#3A3734] hover:bg-[#EFECE6] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors">
@@ -14657,6 +14862,50 @@ function getTemplateBagGroupMap(bagName) {
       `);
 
       syncTransferModalState();
+    }
+
+    function addVaultCandidateToTripPool(candId) {
+      const trip = getActiveTrip();
+      if (!guardTripUnlocked(trip)) return;
+
+      const cand = (appState.candidateVault || []).find(item => item && item.id === candId);
+      if (!cand) return;
+
+      const cleanName = stripLeadingVisualIcons(cand.name || '').trim();
+      if (!Array.isArray(trip.candidateEvents)) trip.candidateEvents = [];
+
+      const exists = trip.candidateEvents.some(
+        c => stripLeadingVisualIcons(c?.name || '').trim() === cleanName
+      );
+
+      if (exists) {
+        showToast(`「${cleanName}」已在本趟口袋名單中`);
+        return;
+      }
+
+      const cloned = deepCloneWithoutSharedRef(cand);
+      trip.candidateEvents.unshift({
+        ...cloned,
+        id: generateIndependentItemId('cand'),
+        sourceVaultId: cand.id,
+        name: cleanName,
+        location: (cloned.location || '').trim(),
+        address: (cloned.address || cloned.location || '').trim()
+      });
+
+      // 置頂愛店母檔受保護，僅非星號項目自靈感庫移出
+      if (!cand.starred) {
+        appState.candidateVault = (appState.candidateVault || []).filter(item => item.id !== candId);
+      }
+
+      saveState();
+      renderMainContent(true);
+      renderBottomNav();
+      showToast(
+        cand.starred
+          ? `已複製「${cleanName}」到本趟口袋名單（置頂保留於靈感庫）`
+          : `已加入「${cleanName}」到本趟口袋名單`
+      );
     }
 
     function syncTransferModalState() {
