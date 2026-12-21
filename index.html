@@ -4,7 +4,7 @@
   <link rel="apple-touch-icon" href="icon.png">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>旅行規劃code</title>
+  <title>旅行規劃7.3 </title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -80,10 +80,28 @@
       display: none !important;
     }
 
-    .app-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    /* 視覺維持 12px，但實際字級為 16px 以防止 iOS 聚焦時自動放大 */
+    .app-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
     .app-shell select,
     .app-shell textarea {
-      font-size: 12px !important;
+      font-size: 16px !important;
+      transform: scale(0.75);
+      transform-origin: left center;
+      width: 133.333% !important;
+      max-width: none !important;
+    }
+
+    /* 修正 scale(0.75) 後的高度與間距補償 */
+    .app-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not(.h-8),
+    .app-shell select:not(.h-8) {
+      height: 3rem !important; /* 48px * 0.75 = 視覺 36px (原本 h-9) */
+      margin-top: -6px;
+      margin-bottom: -6px;
+    }
+
+    .app-shell textarea {
+      transform-origin: left top;
+      margin-bottom: calc(-25%); /* 補償縮放後的底部空白 */
     }
   }
 
@@ -936,8 +954,23 @@
     flex-shrink: 0;
   }
   #mainContent .ui6-list-composer {
-    border-color: var(--ui-divider);
-    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  @media (max-width: 639px) {
+    #mainContent .ui6-list-composer input,
+    #mainContent .ui6-list-composer select {
+      margin-top: 0 !important;
+      margin-bottom: 0 !important;
+      transform: none !important;
+      width: 100% !important;
+      font-size: 16px !important; /* 若你仍要防 iOS 放大；若已用 viewport 鎖定可改回 12px */
+    }
+    #mainContent .ui6-list-composer #ovIdeaBrand {
+      width: clamp(76px, 25vw, 112px) !important;
+    }
   }
   #mainContent .ui6-list-composer :is(input,select):not(:focus):not([aria-invalid="true"]) {
     border-color: var(--ui-divider);
@@ -1360,6 +1393,286 @@
   @keyframes modalFadeIn {
     from { opacity: 0; }
     to { opacity: 1; }
+  }
+
+  /* Phase 6.5 — compact, consistent overview / inspiration / booking surfaces. */
+  #mainContent :is(.ui6-trip-card,.ui6-shop-group,.ui6-ticket) { min-width:0; }
+  #mainContent .ui6-trip-card > div:first-child > button,
+  #mainContent .ui6-shop-idea-row > div:first-child > div:first-child,
+  #mainContent .ui6-ticket-header > :first-child { min-width:0; }
+  #mainContent .ui6-trip-card h3 { white-space:normal; overflow-wrap:anywhere; line-height:1.45; }
+  #mainContent .ui6-shop-group-name { flex:0 1 auto; min-width:0; }
+  #mainContent .ui6-shop-idea-row .ui6-shop-name { flex:1 1 auto; min-width:0; line-height:1.45; }
+  #mainContent .ui6-shop-idea-row > div:first-child > div:last-child { align-self:flex-start; }
+  #mainContent .ui6-ticket-header { align-items:flex-start; }
+  #mainContent .ui6-ticket-actions { gap:4px; }
+  #mainContent .ui6-ticket-actions > [data-copy-val] { max-width:min(180px,100%); }
+  #mainContent .ui6-ticket-actions > :is(button,a),
+  #mainContent .ui6-shop-idea-row button[title="編輯"],
+  #mainContent .ui6-shop-idea-row button[title="刪除"] { min-width:28px; min-height:28px; }
+  @media (max-width:639px) {
+    #mainContent .ui6-trip-card { row-gap:8px; }
+    #mainContent .ui6-shop-group { padding:12px; }
+    #mainContent .ui6-shop-idea-row { padding:9px 10px; }
+    #mainContent .ui6-ticket-header > .ui6-ticket-actions { width:auto; max-width:100%; }
+    #mainContent .ui6-ticket-actions > [data-copy-val] { max-width:min(145px,100%); }
+  }
+  @media (max-width:360px) {
+    #mainContent .ui6-ticket-actions { justify-content:flex-start; }
+    #mainContent .ui6-shop-idea-row > div:first-child { align-items:flex-start; }
+  }
+
+  /* Phase 6.6 — shared compact editorial rhythm for the three primary views. */
+  #mainContent :is(.ui6-trip-card,.ui6-shop-group,.ui6-ticket) {
+    min-width:0; border-radius:12px; box-shadow:0 1px 2px rgba(58,55,52,.035);
+  }
+  #mainContent :is(.ui6-trip-card,.ui6-shop-group,.ui6-ticket) :is(h2,h3) {
+    min-width:0; overflow-wrap:anywhere; line-height:1.45;
+  }
+  #mainContent .ui6-trip-card :is(button,a),
+  #mainContent .ui6-shop-idea-row :is(button,a),
+  #mainContent .ui6-ticket :is(button,a) { flex-shrink:0; }
+  #mainContent .ui6-trip-card .ui6-trip-summary { align-items:center; gap:4px 8px; }
+  #mainContent .ui6-shop-idea-row { min-width:0; border-radius:10px; }
+  #mainContent .ui6-shop-idea-row .ui6-shop-name { min-width:0; overflow-wrap:anywhere; }
+  #mainContent .ui6-ticket-header { min-width:0; gap:6px 8px; }
+  #mainContent .ui6-ticket-actions { align-items:center; gap:4px; }
+  #mainContent .ui6-ticket-actions > [data-copy-val] { overflow-wrap:anywhere; }
+  #mainContent .ui6-ticket-facts { min-width:0; }
+  @media (max-width:639px) {
+    #mainContent :is(.ui6-trip-card,.ui6-shop-group,.ui6-ticket) { padding:12px; }
+    #mainContent .ui6-shop-idea-row { padding:8px 10px; }
+    #mainContent .ui6-ticket-actions > :is(button,a) { min-width:28px; min-height:28px; }
+  }
+  @media (max-width:360px) {
+    #mainContent .ui6-ticket-header { align-items:flex-start; }
+    #mainContent .ui6-ticket-actions { flex-wrap:wrap; max-width:100%; }
+  }
+
+  /* Phase 6.8 — presentation-only polish for the user-specified packing layout. */
+  #mainContent .ui6-prep-panel {
+    border: 1px solid #E6E1D8;
+    border-radius: 14px;
+    background: #FFFEFC;
+    box-shadow: 0 2px 9px rgba(58,55,52,.035);
+  }
+  #mainContent .ui6-prep-panel > div:first-child h2,
+  #mainContent .ui8-packing > summary h2 {
+    color: #383B35;
+    letter-spacing: .01em;
+    line-height: 1.45;
+  }
+  #mainContent .ui6-prep-panel button {
+    transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+  }
+  #mainContent .ui6-prep-panel button:focus-visible {
+    outline: 2px solid #496653;
+    outline-offset: 2px;
+  }
+  #mainContent .ui6-prep-panel input[type="checkbox"] {
+    accent-color: #587662;
+    flex-shrink: 0;
+  }
+  #mainContent .ui6-prep-panel input[type="checkbox"]:disabled {
+    opacity: .75;
+  }
+  #mainContent .ui6-prep-panel .rounded-xl.border.bg-\[\#FAF9F6\] {
+    border-color: #E8E3DA;
+    background-color: #F8F7F3;
+    border-radius: 11px;
+  }
+  #mainContent .ui6-prep-panel :is(input[type="number"],input[type="text"]) {
+    border-color: #DFDAD1;
+    background-color: #FFF;
+    font-variant-numeric: tabular-nums;
+  }
+  #mainContent .ui8-packing > summary { list-style: none; }
+  #mainContent .ui8-packing > summary::-webkit-details-marker { display: none; }
+  #mainContent .ui8-packing .ui8-packing-progress > div:first-child {
+    background-color: #ECEBE5;
+  }
+  #mainContent .ui8-packing .ui8-packing-progress > div:first-child > div {
+    background-color: #5E7867;
+  }
+  #mainContent .ui8-packing .ui8-pouch-count {
+    border-radius: 6px;
+    background: #F2F1EB;
+    padding: 2px 5px;
+  }
+  #mainContent .ui8-packing .divide-y > div { border-color: #EEEAE3; }
+  @media (max-width: 639px) {
+    #mainContent .ui6-prep-panel { border-radius: 12px; }
+    #mainContent .ui8-packing > summary > div:first-child { flex-wrap: wrap; row-gap: 7px; }
+    #mainContent .ui8-packing > summary > div:first-child > div:last-child { margin-left: auto; }
+    #mainContent .ui6-prep-panel > div:first-child { row-gap: 7px; }
+    #mainContent .ui6-prep-panel :is(.break-words,.truncate) { overflow-wrap: anywhere; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #mainContent .ui6-prep-panel button { transition: none; }
+  }
+
+
+  /* Phase 6.9: mobile ergonomics and status hierarchy; CSS-only behavior preservation. */
+  #mainContent .ui69-departure-rows > label { min-width: 0; min-height: 39px; }
+  #mainContent .ui69-departure-rows > label > div { flex: 1 1 auto; min-width: 0; }
+  #mainContent .ui69-departure-rows > label > div > span:last-child { min-width: 0; }
+  #mainContent .ui69-departure-rows > label > span:last-child {
+    flex: 0 0 auto; white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  #mainContent .ui69-departure-rows input[type="checkbox"] { width: 16px; height: 16px; }
+  #mainContent .ui69-departure-rows.ui69-readonly > label { cursor: default; }
+  #mainContent .ui69-departure-rows.ui69-readonly input[type="checkbox"] {
+    opacity: 1; cursor: default; filter: none;
+  }
+  #mainContent .ui69-packing .ui69-single-row > label,
+  #mainContent .ui69-packing .ui69-bag-head > label { min-width: 0; align-items: flex-start; }
+  #mainContent .ui69-packing .ui69-single-row > label > input,
+  #mainContent .ui69-packing .ui69-bag-head > label > input { margin-top: 1px; }
+  #mainContent .ui69-packing .ui69-single-row > label > span,
+  #mainContent .ui69-packing .ui69-bag-head > label > span:not(.ui8-pouch-count) {
+    min-width: 0; overflow-wrap: anywhere; line-height: 1.5;
+  }
+  #mainContent .ui69-packing .ui69-bag-head > label > .ui8-pouch-count {
+    margin-left: auto; align-self: flex-start; flex-shrink: 0; white-space: nowrap;
+  }
+  #mainContent .ui69-packing .ui69-bag-actions button { min-height: 30px; }
+  #mainContent .ui69-packing .ui69-single-row > button { min-width: 30px; min-height: 30px; }
+  #mainContent .ui69-packing .ui69-bag-row > div:last-child label { align-items: flex-start; }
+  #mainContent .ui69-packing .ui69-bag-row > div:last-child label > span { overflow-wrap: anywhere; }
+  #mainContent .ui69-packing input:focus-visible,
+  #mainContent .ui69-departure input:focus-visible {
+    outline: 2px solid #587662; outline-offset: 2px;
+  }
+  @media (max-width: 390px) {
+    #mainContent .ui69-departure-rows > label { gap: 7px; padding: 9px 10px; }
+    #mainContent .ui69-departure-rows > label > div { gap: 7px; flex-wrap: wrap; }
+    #mainContent .ui69-departure-rows > label > div > input { align-self: center; }
+    #mainContent .ui69-departure-rows > label > div > span:nth-of-type(1) { white-space: nowrap; }
+    #mainContent .ui69-departure-rows > label > div > span:last-child {
+      flex: 1 1 100%; margin-left: 23px; white-space: normal;
+      overflow: visible; text-overflow: clip; overflow-wrap: anywhere;
+    }
+    #mainContent .ui69-packing .ui69-bag-head { align-items: flex-start; gap: 5px; }
+    #mainContent .ui69-packing .ui69-bag-head > label { flex-wrap: wrap; column-gap: 7px; }
+    #mainContent .ui69-packing .ui69-bag-head > label > span:not(.ui8-pouch-count) { flex: 1 1 95px; }
+    #mainContent .ui69-packing .ui69-bag-actions button { padding-inline: 7px; }
+    #mainContent .ui69-packing > summary > div:first-child > div:last-child { gap: 4px; }
+    #mainContent .ui69-packing > summary > div:first-child > div:last-child > button { padding-inline: 7px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #mainContent .ui69-departure-rows > label { transition: none; }
+  }
+
+
+  /* Phase 7.0 — daily timeline card typography and compact mobile action hierarchy. */
+  #mainContent .daily-event-card .daily-event-title-row,
+  #mainContent .daily-event-card .daily-event-title-main { min-width: 0; }
+  #mainContent .daily-event-card .daily-event-title-main > div,
+  #mainContent .daily-event-card .daily-event-title-main > button {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-height: 1.5;
+  }
+  #mainContent .daily-event-card .daily-event-header { row-gap: .4rem; }
+  #mainContent .daily-event-card .daily-event-actions { min-width: 0; gap: .2rem; }
+  #mainContent .daily-event-card .daily-event-actions [data-copy-val] {
+    max-width: min(100%, 18rem);
+    min-width: 0;
+  }
+  #mainContent .daily-event-card .daily-event-actions [data-copy-val] span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #mainContent .daily-event-card .event-action-row { row-gap: .25rem; }
+  @media (max-width: 390px) {
+    #mainContent .daily-event-card { padding: .75rem; }
+    #mainContent .daily-event-card .daily-event-actions { row-gap: .25rem; }
+    #mainContent .daily-event-card .daily-event-actions [data-copy-val] { max-width: 100%; }
+  }
+
+  /* Phase 7.1 — compact flight notes and small-screen event controls. */
+  #mainContent .daily-event-card .daily-event-title-main { flex: 1 1 auto; min-width: 0; }
+  #mainContent .daily-event-card .daily-event-title-main * { overflow-wrap: anywhere; }
+  #mainContent .daily-event-card .daily-event-actions button,
+  #mainContent .daily-event-card .daily-event-actions a { flex-shrink: 0; }
+  @media (max-width: 390px) {
+    #mainContent .daily-event-card .daily-event-header { flex-wrap: wrap; }
+    #mainContent .daily-event-card .daily-event-actions { max-width: 100%; flex-wrap: wrap; justify-content: flex-end; }
+    #mainContent .ui69-packing > summary > div:first-child { row-gap: .5rem; }
+  }
+
+  /* Phase 7.2 — consistent reservation surfaces and readable mobile controls. */
+  #mainContent .daily-event-card,
+  #mainContent .ui6-ticket {
+    background: #fff;
+    border-color: #eae6df;
+  }
+  #mainContent .daily-event-card .daily-event-header > :first-child { flex: 0 1 auto; }
+  #mainContent .daily-event-card .daily-event-actions { flex: 0 1 auto; max-width: 100%; }
+  #mainContent .daily-event-card .daily-event-booking-code { min-width: 0; max-width: min(100%, 15rem); }
+  #mainContent .daily-event-card .daily-event-booking-code span { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+  #mainContent .daily-event-card .daily-hotel-room-row { margin-top: .1rem; }
+  #mainContent .daily-event-card .daily-hotel-room-row:empty { display: none; }
+  #mainContent .ui6-ticket .ui6-ticket-header > :first-child { min-width: 0; max-width: 100%; }
+  #mainContent .ui6-ticket .ui6-ticket-actions { margin-left: auto; max-width: 100%; }
+  #mainContent .ui6-ticket .ui6-ticket-actions [data-copy-val] { min-width: 0; max-width: min(100%, 16rem); }
+  #mainContent .ui6-ticket .ui6-ticket-actions [data-copy-val] span { min-width: 0; overflow-wrap: anywhere; white-space: normal; text-align: left; }
+  #mainContent .ui6-ticket h3,
+  #mainContent .ui6-ticket .whitespace-pre-line { overflow-wrap: anywhere; }
+  #mainContent .daily-event-card button:focus-visible,
+  #mainContent .daily-event-card a:focus-visible,
+  #mainContent .ui6-ticket button:focus-visible,
+  #mainContent .ui6-ticket a:focus-visible {
+    outline: 2px solid #5e7867; outline-offset: 2px;
+  }
+  #mainContent .daily-event-card button:disabled { cursor: default; }
+  @media (max-width: 390px) {
+    #mainContent .daily-event-card .daily-event-actions { row-gap: .35rem; }
+    #mainContent .ui6-ticket .ui6-ticket-actions { row-gap: .35rem; }
+    #mainContent .ui6-ticket .ui6-ticket-header { row-gap: .5rem; }
+  }
+
+  /* Phase 7.3 — conservative interaction and accessibility consistency.
+     Keep the existing card layout, markup, and persistence untouched. */
+  #mainContent .daily-event-card,
+  #mainContent .ui6-ticket,
+  #mainContent .ui6-prep-panel {
+    overflow-wrap: break-word;
+  }
+  #mainContent .daily-event-card :is(button, a, input):focus-visible,
+  #mainContent .ui6-ticket :is(button, a, input):focus-visible,
+  #mainContent .ui6-prep-panel :is(button, a, input, summary):focus-visible {
+    outline: 2px solid #5e7867;
+    outline-offset: 2px;
+  }
+  #mainContent .daily-event-card :is(button, a),
+  #mainContent .ui6-ticket :is(button, a),
+  #mainContent .ui6-prep-panel :is(button, a) {
+    -webkit-tap-highlight-color: transparent;
+  }
+  #mainContent .ui6-prep-panel input[type="checkbox"]:disabled {
+    opacity: .85;
+    cursor: default;
+  }
+  @media (max-width: 390px) {
+    #mainContent .daily-event-card .daily-event-booking-code,
+    #mainContent .ui6-ticket .ui6-ticket-actions [data-copy-val] {
+      max-width: 100%;
+    }
+    #mainContent .daily-event-card .daily-event-actions,
+    #mainContent .ui6-ticket .ui6-ticket-actions {
+      min-width: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #mainContent .daily-event-card *,
+    #mainContent .ui6-ticket *,
+    #mainContent .ui6-prep-panel * {
+      scroll-behavior: auto;
+      transition-duration: .01ms;
+      animation-duration: .01ms;
+    }
   }
 </style>
 </head>
@@ -2265,7 +2578,8 @@
       trip.prepChecklistState = {
         cash: Boolean(trip.prepChecklistState.cash),
         esim: Boolean(trip.prepChecklistState.esim),
-        temp: Boolean(trip.prepChecklistState.temp)
+        temp: Boolean(trip.prepChecklistState.temp),
+        vjwSubmitted: Boolean(trip.prepChecklistState.vjwSubmitted)
       };
 
       const inferKey = typeof inferPrepLinkedKey === 'function' ? inferPrepLinkedKey : () => '';
@@ -4709,9 +5023,9 @@
           const ev = {
             id: `ev_auto_fl_chk_${fl.id}`,
             time: outsideDay ? '' : checkIn.time,
-            title: `起飛前${leadLabel}抵達${depPort}報到`,
+            title: `機場報到｜${depPort}`,
             type: 'flight', hours: '', address: '', mapUrl: '',
-            note: `${checkIn.date || ''} ${checkIn.time} 報到；${day.date} ${depTime} 起飛${outsideDay ? '（報到日期不在此天）' : ''}${flightLabel ? `（${flightLabel}）` : ''}`,
+            note: `起飛前 ${leadLabel}抵達機場${outsideDay ? '（請確認報到日期）' : ''}`,
             autoFlightId: fl.id,
             reservationCode: fl.bookingCode || '',
             shopExpanded: false, shoppingItems: []
@@ -4726,7 +5040,7 @@
             time: depTime,
             title: `${fl.direction ? `${fl.direction}：` : ''}${flightLabel || '航班起飛'}`,
             type: 'flight', hours: '', address: '', mapUrl: '',
-            note: `${depPort} ${depTime} → ${arrPort}${arrTime ? ` ${arrTime}` : ''}（${flightArrivalLabel(fl)}；時間以當地為準）`,
+            note: `${depPort} ${depTime} → ${arrPort}${arrTime ? ` ${arrTime}` : ''}${isValidISODateString(fl?.arrivalDate) && fl.arrivalDate !== day.date ? `（抵達 ${fl.arrivalDate}）` : ''}`,
             autoFlightId: fl.id,
             reservationCode: fl.bookingCode || '',
             shopExpanded: false, shoppingItems: []
@@ -6051,20 +6365,20 @@
 
         ${composerMode === 'inline' ? `
           <form onsubmit="addOverviewIdeaQuick(event)" class="ui6-list-composer muji-card p-3 space-y-2 text-xs">
-            <div class="flex gap-1.5">
+            <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5">
               <input type="text" id="ovIdeaBrand" placeholder="品牌（選填，如 DIOR）"
-                class="w-32 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-2.5 h-9 text-[11px] shrink-0">
+                class="w-32 h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-2.5 text-[11px]">
               <input type="text" id="ovIdeaName" required placeholder="想買的商品名稱 *"
-                class="flex-1 min-w-0 h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-3 font-medium">
-              <button type="submit" class="muji-btn bg-[#3A3734] hover:bg-[#5B4F46] text-white px-3.5 py-2 text-xs font-medium shrink-0">
+                class="w-full min-w-0 h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-3 font-medium">
+              <button type="submit" class="muji-btn bg-[#3A3734] hover:bg-[#5B4F46] text-white h-9 px-3.5 text-xs font-medium whitespace-nowrap">
                 加入
               </button>
             </div>
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-2 items-center gap-2">
               <input type="text" id="ovIdeaLoc" placeholder="預設地點（如：藥妝店、銀座）"
-                class="h-8 bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl px-2.5 text-[11px]">
+                class="w-full min-w-0 h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-2.5 text-[11px]">
               <input type="text" id="ovIdeaNote" placeholder="規格、顏色或備註"
-                class="h-8 bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl px-2.5 text-[11px]">
+                class="w-full min-w-0 h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-2.5 text-[11px]">
             </div>
           </form>
         ` : ''}
@@ -6133,24 +6447,23 @@
                           </div>
 
                           <div class="flex items-center gap-0.5 shrink-0">
-                            <button type="button" onclick="openEditVaultItemModal('${escapeJsAttr(m.id)}')" title="編輯"
+                            <button type="button" onclick="openEditVaultItemModal('${escapeJsAttr(m.id)}')" title="編輯" aria-label="編輯購物靈感"
                               class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" onclick="deleteVaultShopItem('${escapeJsAttr(m.id)}'); renderBottomNav();" title="刪除"
+                            <button type="button" onclick="deleteVaultShopItem('${escapeJsAttr(m.id)}'); renderBottomNav();" title="刪除" aria-label="刪除購物靈感"
                               class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center justify-center text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
                           </div>
                         </div>
 
-                        ${(!permanent || m.category || m.defaultLocation || m.lastBoughtInfo || m.note) ? `
-                          <div class="pl-7 mt-1 space-y-0.5 text-[11px] text-[#7D766D]">
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                              ${!permanent ? `<span class="ui8-remove-note text-[10px]" title="點勾選或品名即視為買完並移出靈感庫">勾選即移出</span>` : ''}
-                              ${m.category ? `<span class="bg-[#F2EFEA] text-[#6E6257] px-2 py-0.5 rounded-md">${escapeHtml(m.category)}</span>` : ''}
-                              ${m.defaultLocation ? `<span class="bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md font-medium">${escapeHtml(m.defaultLocation)}</span>` : ''}
-                              ${m.lastBoughtInfo ? `<span class="text-[#5E7867]">上次紀錄：${escapeHtml(m.lastBoughtInfo)}</span>` : ''}
-                            </div>
-                            ${m.note ? `<div class="whitespace-pre-line">${escapeHtml(m.note)}</div>` : ''}
+                        ${(m.category || m.defaultLocation || m.lastBoughtInfo || m.note) ? `
+                        <div class="pl-7 mt-1 space-y-0.5 text-[11px] text-[#7D766D]">
+                          <div class="flex items-center gap-1.5 flex-wrap">
+                            ${m.category ? `<span class="bg-[#F2EFEA] text-[#6E6257] px-2 py-0.5 rounded-md">${escapeHtml(m.category)}</span>` : ''}
+                            ${m.defaultLocation ? `<span class="bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md font-medium">${escapeHtml(m.defaultLocation)}</span>` : ''}
+                            ${m.lastBoughtInfo ? `<span class="text-[#5E7867]">上次紀錄：${escapeHtml(m.lastBoughtInfo)}</span>` : ''}
                           </div>
-                        ` : ''}
+                          ${m.note ? `<div class="whitespace-pre-line">${escapeHtml(m.note)}</div>` : ''}
+                        </div>
+                      ` : ''}
 
                         ${allowAddToTrip ? `
                           <div class="pl-7 mt-1.5">
@@ -7498,7 +7811,7 @@
       const cleanCode = String(code || '').trim();
 
       return `
-        <div class="ui6-ticket-actions flex items-center gap-0.5 shrink-0">
+        <div class="ui6-ticket-actions flex items-center gap-1 flex-wrap justify-end min-w-0">
           ${cleanCode ? `
             <button type="button" data-copy-val="${escapeHtml(cleanCode)}"
               onclick="copyText(this.dataset.copyVal, '${escapeJsAttr(codeCopyLabel)}')"
@@ -7710,7 +8023,7 @@
           ` : [...reservations].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)).map(res => {
             return `
               <div class="ui6-ticket ui6-ticket-reservation muji-card p-3.5 space-y-2">
-                <div class="ui6-ticket-header flex items-center justify-between gap-1.5">
+                <div class="ui6-ticket-header flex items-start justify-between gap-2 flex-wrap">
                   <span class="ui6-ticket-date text-xs font-semibold text-[#3A3734] bg-[#F7F6F2] border border-[#EAE6DF] px-2 py-0.5 rounded-md tabular-nums">
                     ${formatShortDate(res.date)} (${getWeekdayStr(res.date)}) ${escapeHtml(res.time || '')}
                   </span>
@@ -7770,7 +8083,7 @@
             const priceBadgeText = formatHotelPriceBadgeText(ht);
             return `
               <div class="ui6-ticket ui6-ticket-hotel muji-card p-3.5 space-y-2">
-                <div class="ui6-ticket-header flex items-center justify-between gap-1.5">
+                <div class="ui6-ticket-header flex items-start justify-between gap-2 flex-wrap">
                   <div class="flex items-center gap-1.5 flex-wrap min-w-0">
                     <span class="inline-flex items-center text-[10px] font-medium bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md">飯店 #${idx + 1}</span>
                     ${roomBadgeText ? (
@@ -7871,7 +8184,7 @@
                     <span class="text-xs font-semibold text-[#3A3734]">${escapeHtml(fl.airline || '')} ${escapeHtml(fl.flightNo || '')}</span>
                   </div>
 
-                  <div class="ui6-ticket-actions flex items-center gap-0.5 shrink-0">
+                  <div class="ui6-ticket-actions flex items-center gap-1 flex-wrap justify-end min-w-0">
                     ${fl.bookingCode ? `
                       <button type="button" data-copy-val="${escapeHtml(fl.bookingCode)}" onclick="copyText(this.dataset.copyVal, '已複製訂位代號')" title="點擊複製訂位代號 (PNR)"
                         class="bg-[#F7F6F2] hover:bg-[#EFECE6] border border-[#EAE6DF] px-2 py-0.5 rounded-lg text-[11px] text-[#7D766D] flex items-center gap-1 cursor-pointer max-w-[125px] mr-0.5">
@@ -7939,7 +8252,7 @@
               : '';
             return `
               <div class="ui6-ticket ui6-ticket-transit muji-card p-3.5 space-y-2">
-                <div class="ui6-ticket-header flex items-center justify-between gap-1.5">
+                <div class="ui6-ticket-header flex items-start justify-between gap-2 flex-wrap">
                   <span class="ui6-ticket-date text-xs font-semibold text-[#3A3734] bg-[#F7F6F2] border border-[#EAE6DF] px-2 py-0.5 rounded-md tabular-nums">
                     ${formatShortDate(tb.date)} (${getWeekdayStr(tb.date)}) ${escapeHtml(tb.depTime || '')}${tb.arrTime ? ` – ${escapeHtml(tb.arrTime)}` : ''}
                   </span>
@@ -11887,6 +12200,7 @@
       const t = String(text || '');
       if (/網卡|eSIM|電話網路卡/i.test(t)) return 'esim';
       if (/外幣|日幣現金|準備日幣/i.test(t)) return 'cash';
+      if (/簽證/i.test(t)) return 'visa';
       if (/切信用卡|信用卡切換/i.test(t)) return 'credit_card';
       return '';
     }
@@ -11902,6 +12216,8 @@
         key === 'cash' || inferKey(text) === 'cash' || String(text).trim() === '外幣';
       const matchEsim = (text = '', key = '') =>
         key === 'esim' || inferKey(text) === 'esim';
+      const matchVisa = (text = '', key = '') =>
+        key === 'visa' || inferKey(text) === 'visa' || String(text).trim() === '簽證';
 
       const collectTargets = (matcher) => {
         const targets = [];
@@ -11918,6 +12234,7 @@
 
       const cashTargets = collectTargets(matchCash);
       const esimTargets = collectTargets(matchEsim);
+      const visaTargets = collectTargets(matchVisa);
 
       const cashDone = cashTargets.length > 0
         ? cashTargets.every(t => Boolean(t.done))
@@ -11926,6 +12243,10 @@
       const esimDone = esimTargets.length > 0
         ? esimTargets.every(t => Boolean(t.done))
         : Boolean(saved.esim);
+
+      const vjwDone = visaTargets.length > 0
+        ? visaTargets.every(t => Boolean(t.done))
+        : Boolean(saved.vjwSubmitted);
 
       const tempSubs = [];
       let clothingBag = null;
@@ -11946,10 +12267,10 @@
       return {
         cash: { exists: cashTargets.length > 0, done: cashDone },
         esim: { exists: esimTargets.length > 0, done: esimDone },
-        temp: { exists: tempImported, done: tempDone, bagId: clothingBag?.id || '' }
+        temp: { exists: tempImported, done: tempDone, bagId: clothingBag?.id || '' },
+        vjw: { exists: visaTargets.length > 0, done: vjwDone }
       };
     }
-
 
     function syncLinkedPrepStatus(trip, linkedKey, nextDone) {
       if (!trip || !linkedKey || !Array.isArray(trip.prepChecklist)) return;
@@ -12225,7 +12546,7 @@
       if (!trip || !guardTripUnlocked(trip)) return;
       if (!Array.isArray(trip.prepChecklist)) trip.prepChecklist = [];
       if (!trip.prepChecklistState || typeof trip.prepChecklistState !== 'object') {
-        trip.prepChecklistState = { cash: false, esim: false, temp: false };
+        trip.prepChecklistState = { cash: false, esim: false, temp: false, vjwSubmitted: false };
       }
 
       const state = getPreDepartureChecklistState(trip);
@@ -12265,10 +12586,12 @@
       }
 
       const checked = Boolean(nextChecked);
-      trip.prepChecklistState[kind] = checked;
+      const stateField = kind === 'vjw' ? 'vjwSubmitted' : kind;
+      const linkedKey = kind === 'vjw' ? 'visa' : kind;
+      trip.prepChecklistState[stateField] = checked;
 
       if (typeof syncLinkedPrepStatus === 'function') {
-        syncLinkedPrepStatus(trip, kind, checked);
+        syncLinkedPrepStatus(trip, linkedKey, checked);
       }
       trip.prepChecklist.forEach((p) => {
         if (!Array.isArray(p.subItems)) return;
@@ -12276,7 +12599,11 @@
         p.subItems.forEach((s) => {
           const txt = String(s?.text || '').trim();
           const sKey = s?.linkedKey || inferKey(txt);
-          const isMatch = kind === 'cash' ? (txt === '外幣' || sKey === 'cash') : (sKey === 'esim');
+          const isMatch = kind === 'cash'
+            ? (txt === '外幣' || sKey === 'cash')
+            : kind === 'vjw'
+              ? (txt === '簽證' || sKey === 'visa')
+              : (sKey === 'esim');
           if (isMatch) {
             s.done = checked;
             touched = true;
@@ -12289,10 +12616,14 @@
       renderMainContent(true);
     }
 
-
     function renderPreDepartureChecklistRows(trip, { recommendedJpy, recommendedGb, tripDaysCount, effectiveTemp, clothingRule }) {
       const st = getPreDepartureChecklistState(trip);
       const locked = isTripLocked(trip);
+      const vjwData = typeof getResolvedVjwData === 'function' ? getResolvedVjwData(trip) : null;
+      const vjwMissingHints = vjwData ? [
+        !vjwData.depDate || !vjwData.flightNo ? '航班' : '',
+        !vjwData.postalCode || !vjwData.hotelName || vjwData.hasNonAsciiHotelName ? '飯店' : ''
+      ].filter(Boolean) : [];
 
       const cashStatus = !st.cash.exists
         ? { text: '未匯入', cls: 'text-[#B8B0A4]' }
@@ -12312,12 +12643,30 @@
           ? { text: '已收完', cls: 'text-[#5E7867] font-semibold' }
           : { text: '待收完', cls: 'text-[#9C4646] font-medium' };
 
+      const vjwStatus = st.vjw.done
+        ? { text: '已送出', cls: 'text-[#5E7867] font-semibold' }
+        : { text: '待確認', cls: 'text-[#8C7A6B] font-medium' };
+
       const tempSub = effectiveTemp !== ''
         ? `${effectiveTemp}°C・${(clothingRule.suggestedItems || []).slice(0, 2).join('、') || '依預報'}`
         : '尚未填寫氣溫';
 
+      const vjwSub = vjwMissingHints.length > 0
+        ? `待補${vjwMissingHints.join('、')}欄位參考`
+        : '入境／海關填寫確認';
+
       return `
-        <div class="rounded-xl border border-[#EAE6DF] bg-[#FAF9F6] divide-y divide-[#EAE6DF] overflow-hidden">
+        <div class="ui69-departure-rows ${locked ? 'ui69-readonly' : ''} rounded-xl border border-[#EAE6DF] bg-[#FAF9F6] divide-y divide-[#EAE6DF] overflow-hidden">
+          <label class="flex items-center justify-between gap-3 px-3 py-2 ${locked ? 'cursor-default' : 'cursor-pointer hover:bg-[#F4F2EC]'} transition-colors">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <input type="checkbox" ${st.temp.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="event.stopPropagation(); togglePreDepartureRow('temp', this.checked)"`}
+                class="w-4 h-4 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
+              <span class="text-xs font-medium text-[#3A3734] shrink-0">氣溫穿搭</span>
+              <span class="text-[11px] text-[#7D766D] truncate">${escapeHtml(tempSub)}</span>
+            </div>
+            <span class="text-[11px] shrink-0 ${tempStatus.cls}">${tempStatus.text}</span>
+          </label>
+
           <label class="flex items-center justify-between gap-3 px-3 py-2 ${locked ? 'cursor-default' : 'cursor-pointer hover:bg-[#F4F2EC]'} transition-colors">
             <div class="flex items-center gap-2.5 min-w-0">
               <input type="checkbox" ${st.cash.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="event.stopPropagation(); togglePreDepartureRow('cash', this.checked)"`}
@@ -12340,17 +12689,18 @@
 
           <label class="flex items-center justify-between gap-3 px-3 py-2 ${locked ? 'cursor-default' : 'cursor-pointer hover:bg-[#F4F2EC]'} transition-colors">
             <div class="flex items-center gap-2.5 min-w-0">
-              <input type="checkbox" ${st.temp.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="event.stopPropagation(); togglePreDepartureRow('temp', this.checked)"`}
+              <input type="checkbox" ${st.vjw.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="event.stopPropagation(); togglePreDepartureRow('vjw', this.checked)"`}
                 class="w-4 h-4 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
-              <span class="text-xs font-medium text-[#3A3734] shrink-0">氣溫穿搭</span>
-              <span class="text-[11px] text-[#7D766D] truncate">${escapeHtml(tempSub)}</span>
+              <span class="text-xs font-medium ${st.vjw.done ? 'line-through text-[#7D766D]' : 'text-[#3A3734]'} shrink-0">申請 VJW</span>
+              <span class="text-[11px] text-[#7D766D] truncate">${escapeHtml(vjwSub)}</span>
             </div>
-            <span class="text-[11px] shrink-0 ${tempStatus.cls}">${tempStatus.text}</span>
+            <span class="text-[11px] shrink-0 ${vjwStatus.cls}">${vjwStatus.text}</span>
           </label>
         </div>
       `;
     }
-    
+
+
     function applyPackingTemplateToTrip(tplId, { replaceSameBag = true } = {}) {
       const tpl = (appState.packingTemplates || []).find(t => t.id === tplId);
       const trip = getActiveTrip();
@@ -12401,16 +12751,20 @@
 
       const syncPreStateToChecklist = () => {
         const preState = trip.prepChecklistState || {};
-        ['cash', 'esim'].forEach((key) => {
+        ['cash', 'esim', 'vjwSubmitted'].forEach((key) => {
           if (!preState[key]) return;
-          if (typeof syncLinkedPrepStatus === 'function') syncLinkedPrepStatus(trip, key, true);
+          if (typeof syncLinkedPrepStatus === 'function') syncLinkedPrepStatus(trip, key === 'vjwSubmitted' ? 'visa' : key, true);
           trip.prepChecklist.forEach((p) => {
             if (!Array.isArray(p.subItems)) return;
             let touched = false;
             p.subItems.forEach((s) => {
               const txt = String(s?.text || '').trim();
               const sKey = s?.linkedKey || inferKey(txt);
-              const isMatch = key === 'cash' ? (txt === '外幣' || sKey === 'cash') : (sKey === 'esim');
+              const isMatch = key === 'cash'
+                ? (txt === '外幣' || sKey === 'cash')
+                : key === 'vjwSubmitted'
+                  ? (txt === '簽證' || sKey === 'visa')
+                  : (sKey === 'esim');
               if (isMatch) {
                 s.done = true;
                 touched = true;
@@ -12743,10 +13097,10 @@
       };
     }
 
-    function renderVjwAndVisaCard(trip) {
-      const vjw = getResolvedVjwData(trip);
 
-      const copyFields = [
+    function getVjwCopyFields(trip) {
+      const vjw = getResolvedVjwData(trip);
+      const fields = [
         { label: '出發日期', val: vjw.depDate, source: 'flight' },
         { label: '出發地', val: vjw.depOrigin, source: 'flight' },
         { label: '航空公司名稱', val: vjw.airline, source: 'flight', warnNonAscii: vjw.hasNonAsciiAirline },
@@ -12756,111 +13110,92 @@
         { label: '飯店電話（日本國內聯絡電話）', val: vjw.hotelPhone, source: 'hotel', fullWidth: true },
         { label: '飯店名稱', val: vjw.hotelName, source: 'hotel', warnNonAscii: vjw.hasNonAsciiHotelName, fullWidth: true }
       ];
-
-      const filledCount = copyFields.filter(f => Boolean(f.val) && !f.warnNonAscii).length;
-      const isAllReady = filledCount === copyFields.length;
-
-      const stateKey = `vjw_${trip.id}`;
-      const isOpen = Object.prototype.hasOwnProperty.call(prepSectionToggleState, stateKey)
-        ? prepSectionToggleState[stateKey]
-        : !isAllReady;
-
-      return `
-        <details id="prepSection_${escapeAttr(stateKey)}" ${isOpen ? 'open' : ''}
-          ontoggle="prepSectionToggleState['${escapeJsAttr(stateKey)}'] = this.open"
-          class="ui6-prep-panel muji-card p-3.5 group border-[#8C7A6B]/30">
-          <summary class="flex items-center justify-between gap-2 cursor-pointer list-none select-none">
-            <div class="flex items-center gap-2 min-w-0">
-              <i class="fa-solid fa-passport text-[#8C7A6B] text-xs shrink-0" aria-hidden="true"></i>
-              <h2 class="text-sm font-semibold text-[#3A3734] truncate">Visit Japan Web</h2>
-              ${isAllReady ? `
-                <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#E9EFEA] text-[#5E7867] shrink-0">
-                  已完成
-                </span>
-              ` : `
-                <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#EFECE6] text-[#8C7A6B] shrink-0">
-                  待補
-                </span>
-              `}
-            </div>
-
-            <div class="flex items-center gap-1.5 shrink-0">
-              <a href="https://services.digital.go.jp/zh-cmn-hant/visit-japan-web/" target="_blank" rel="noopener noreferrer"
-                onclick="event.stopPropagation()"
-                class="h-7 bg-[#E9EFEA] text-[#5E7867] hover:bg-[#DCE6DF] px-2.5 rounded-lg text-[11px] font-medium leading-none whitespace-nowrap inline-flex items-center gap-1 transition-colors">
-                <i class="fa-solid fa-arrow-up-right-from-square text-[9px]" aria-hidden="true"></i>
-                <span>VJW</span>
-              </a>
-              <span aria-hidden="true"
-                class="w-7 h-7 rounded-lg border border-[#EAE6DF] bg-[#F7F6F2] text-[#7D766D] inline-flex items-center justify-center shrink-0">
-                <i class="fa-solid fa-chevron-down text-[10px] transition-transform duration-150 group-open:rotate-180"></i>
-              </span>
-            </div>
-          </summary>
-
-          <div class="pt-3 mt-2.5 border-t border-[#EAE6DF] space-y-2.5 text-xs">
-            <div class="flex items-center justify-end">
-              <button type="button" onclick="copyVjwFullSummary('${escapeJsAttr(trip.id)}')"
-                title="複製全部 VJW 登錄欄位摘要"
-                class="h-7 px-2.5 rounded-lg border border-[#EAE6DF] bg-[#F7F6F2] hover:bg-[#EFECE6] text-[11px] font-medium leading-none text-[#7D766D] hover:text-[#3A3734] inline-flex items-center gap-1 cursor-pointer">
-                <i class="fa-regular fa-copy text-[10px] text-[#8C7A6B]" aria-hidden="true"></i>
-                <span>複製全部</span>
-              </button>
-            </div>
-
-            ${vjw.hasNonAsciiAirline ? `
-              <div class="bg-[#FDF8EE] border border-[#E6D4AA] rounded-xl px-2.5 py-1.5 text-[11px] text-[#7D663E]">
-                航空公司名稱需為<strong>英文代碼/名稱</strong>（目前航班資料為「${escapeHtml(vjw.airline)}」，請至航班分頁補充）
-              </div>
-            ` : ''}
-
-            ${vjw.hasNonAsciiHotelName ? `
-              <div class="bg-[#FDF8EE] border border-[#E6D4AA] rounded-xl px-2.5 py-1.5 text-[11px] text-[#7D663E]">
-                飯店名稱需填寫<strong>全大寫英文</strong>（目前住宿資料僅有「${escapeHtml(vjw.hotelName)}」，請至住宿分頁補充英文名）
-              </div>
-            ` : ''}
-
-            <div class="grid grid-cols-2 gap-1.5">
-              ${copyFields.map(f => {
-                const canCopy = Boolean(f.val) && !f.warnNonAscii;
-
-                return canCopy ? `
-                  <button type="button"
-                    data-copy-val="${escapeHtml(f.val)}"
-                    onclick="copySingleVjwField(this, '${escapeJsAttr(f.label)}')"
-                    class="text-left bg-[#F7F6F2] hover:bg-[#EFECE6] active:scale-[0.99] border border-[#EAE6DF] rounded-xl px-2.5 py-2 transition-all cursor-pointer ${
-                      f.fullWidth ? 'col-span-2' : ''
-                    }">
-                    <div class="flex items-center justify-between text-[10px] text-[#7D766D]">
-                      <span>${escapeHtml(f.label)}</span>
-                      <span class="vjw-copy-badge inline-flex items-center gap-1">
-                        <i class="fa-regular fa-copy text-[#8C7A6B] text-[9px]"></i>
-                      </span>
-                    </div>
-                    <div class="text-xs font-semibold text-[#3A3734] truncate mt-0.5 tabular-nums">
-                      ${escapeHtml(f.val)}
-                    </div>
-                  </button>
-                ` : `
-                  <div class="text-left ${f.warnNonAscii ? 'bg-[#FDF8EE] border-[#E6D4AA]' : 'bg-[#F7F6F2]/70 border-[#EAE6DF]/80'} border rounded-xl px-2.5 py-2 ${
-                    f.fullWidth ? 'col-span-2' : ''
-                  }">
-                    <div class="flex items-center justify-between text-[10px] text-[#7D766D]">
-                      <span>${escapeHtml(f.label)}</span>
-                      <span class="text-[9px] text-[#B8B0A4]">${f.source === 'flight' ? '待補航班' : '待補住宿'}</span>
-                    </div>
-                    <div class="text-xs font-semibold ${f.warnNonAscii ? 'text-[#8A5A18]' : 'text-[#B8B0A4] italic'} truncate mt-0.5">
-                      ${f.warnNonAscii ? `${escapeHtml(f.val)}（需英文）` : '尚未填寫'}
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        </details>
-      `;
+      const filledCount = fields.filter(f => Boolean(f.val) && !f.warnNonAscii).length;
+      return { vjw, fields, filledCount, isAllReady: filledCount === fields.length };
     }
 
+    function openVjwCheatSheetModal(tripId = '') {
+      const trip = tripId
+        ? ((appState.trips || []).find(t => t.id === tripId) || getActiveTrip())
+        : getActiveTrip();
+      if (!trip) return;
+
+      const { vjw, fields, isAllReady } = getVjwCopyFields(trip);
+
+      openModal(`
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="min-w-0 pr-1">
+            <h3 class="text-sm font-semibold text-[#3A3734] truncate">Visit Japan Web 填寫欄</h3>
+            <p class="text-[10px] text-[#7D766D] mt-0.5">${isAllReady ? '欄位已齊全，點按即可複製' : '部分欄位待補充（來自航班與住宿）'}</p>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <a href="https://services.digital.go.jp/zh-cmn-hant/visit-japan-web/" target="_blank" rel="noopener noreferrer"
+              class="h-7 px-2.5 rounded-lg bg-[#E9EFEA] text-[#5E7867] hover:bg-[#DCE6DF] text-[11px] font-medium leading-none whitespace-nowrap inline-flex items-center gap-1 transition-colors">
+              <i class="fa-solid fa-arrow-up-right-from-square text-[9px]" aria-hidden="true"></i>
+              <span>VJW 官網</span>
+            </a>
+            <button type="button" onclick="copyVjwFullSummary('${escapeJsAttr(trip.id)}')"
+              class="h-7 px-2.5 rounded-lg border border-[#EAE6DF] bg-white hover:bg-[#EFECE6] text-[11px] font-medium leading-none text-[#3A3734] inline-flex items-center gap-1 cursor-pointer">
+              <i class="fa-regular fa-copy text-[10px] text-[#8C7A6B]" aria-hidden="true"></i>
+              <span>複製全部</span>
+            </button>
+            <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 text-xs">
+          ${vjw.hasNonAsciiAirline ? `
+            <div class="bg-[#FDF8EE] border border-[#E6D4AA] rounded-xl px-2.5 py-1.5 text-[11px] text-[#7D663E]">
+              航空公司名稱需為<strong>英文代碼/名稱</strong>（目前為「${escapeHtml(vjw.airline)}」，請至航班分頁補充）
+            </div>
+          ` : ''}
+
+          ${vjw.hasNonAsciiHotelName ? `
+            <div class="bg-[#FDF8EE] border border-[#E6D4AA] rounded-xl px-2.5 py-1.5 text-[11px] text-[#7D663E]">
+              飯店名稱需填寫<strong>全大寫英文</strong>（目前為「${escapeHtml(vjw.hotelName)}」，請至住宿分頁補充英文名）
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-2 gap-1.5">
+            ${fields.map(f => {
+              const canCopy = Boolean(f.val) && !f.warnNonAscii;
+              return canCopy ? `
+                <button type="button"
+                  data-copy-val="${escapeHtml(f.val)}"
+                  onclick="copySingleVjwField(this, '${escapeJsAttr(f.label)}')"
+                  class="text-left bg-white hover:bg-[#EFECE6] active:scale-[0.99] border border-[#EAE6DF] rounded-xl px-2.5 py-2 transition-all cursor-pointer ${
+                    f.fullWidth ? 'col-span-2' : ''
+                  }">
+                  <div class="flex items-center justify-between text-[10px] text-[#7D766D]">
+                    <span>${escapeHtml(f.label)}</span>
+                    <span class="vjw-copy-badge inline-flex items-center gap-1">
+                      <i class="fa-regular fa-copy text-[#8C7A6B] text-[9px]"></i>
+                    </span>
+                  </div>
+                  <div class="text-xs font-semibold text-[#3A3734] truncate mt-0.5 tabular-nums">
+                    ${escapeHtml(f.val)}
+                  </div>
+                </button>
+              ` : `
+                <div class="text-left ${f.warnNonAscii ? 'bg-[#FDF8EE] border-[#E6D4AA]' : 'bg-white/70 border-[#EAE6DF]/80'} border rounded-xl px-2.5 py-2 ${
+                  f.fullWidth ? 'col-span-2' : ''
+                }">
+                  <div class="flex items-center justify-between text-[10px] text-[#7D766D]">
+                    <span>${escapeHtml(f.label)}</span>
+                    <span class="text-[9px] text-[#B8B0A4]">${f.source === 'flight' ? '待補航班' : '待補住宿'}</span>
+                  </div>
+                  <div class="text-xs font-semibold ${f.warnNonAscii ? 'text-[#8A5A18]' : 'text-[#B8B0A4] italic'} truncate mt-0.5">
+                    ${f.warnNonAscii ? `${escapeHtml(f.val)}（需英文）` : '尚未填寫'}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `);
+    }
 
     function copySingleVjwField(btnEl, label) {
       const val = btnEl?.dataset?.copyVal || '';
@@ -12939,28 +13274,27 @@
       showToast('已重設日幣現金估算基準（¥15,000／天、¥5,000／神社）');
     }
 
-function getTemplateBagGroupMap(bagName) {
-      const tpls = Array.isArray(appState?.packingTemplates) ? appState.packingTemplates : [];
-      const tpl = tpls.find(t => t?.id === 'tpl_base_wardrobe') || tpls[0];
-      const bag = (tpl?.items || []).find(b => b && b.name === bagName);
-      const map = new Map();
-      if (bag && Array.isArray(bag.groups)) {
-        bag.groups.forEach((g) => {
-          const lbl = String(g?.label || '').trim();
-          (g?.items || []).forEach((txt) => {
-            const key = String(txt || '').trim();
-            if (key && !map.has(key)) map.set(key, lbl);
-          });
-        });
-      }
-      return map;
-    }
+    function getTemplateBagGroupMap(bagName) {
+          const tpls = Array.isArray(appState?.packingTemplates) ? appState.packingTemplates : [];
+          const tpl = tpls.find(t => t?.id === 'tpl_base_wardrobe') || tpls[0];
+          const bag = (tpl?.items || []).find(b => b && b.name === bagName);
+          const map = new Map();
+          if (bag && Array.isArray(bag.groups)) {
+            bag.groups.forEach((g) => {
+              const lbl = String(g?.label || '').trim();
+              (g?.items || []).forEach((txt) => {
+                const key = String(txt || '').trim();
+                if (key && !map.has(key)) map.set(key, lbl);
+              });
+            });
+          }
+          return map;
+        }
 
     function renderPrepPackingSection(trip) {
       const locked = isTripLocked(trip);
       const rawChecklist = Array.isArray(trip?.prepChecklist) ? trip.prepChecklist : [];
 
-      // 1. 進度與排序計算
       const sortedChecklist = [
         ...rawChecklist.filter(item => !item.done),
         ...rawChecklist.filter(item => item.done)
@@ -12969,7 +13303,6 @@ function getTemplateBagGroupMap(bagName) {
       const progressSingleItems = rawChecklist.filter(item => !isPrepBagItem(item));
       const progressBagItems = rawChecklist.filter(isPrepBagItem);
 
-      // 總進度以實際要準備的物品為單位；空收納包則以收納包本身計一項。
       const totalCount = progressSingleItems.length + progressBagItems.reduce((sum, bag) => {
         const subs = Array.isArray(bag.subItems) ? bag.subItems : [];
         return sum + Math.max(1, subs.length);
@@ -12989,7 +13322,6 @@ function getTemplateBagGroupMap(bagName) {
       const pouchItems = rawChecklist.filter(isPrepBagItem);
       const anyPouchExpanded = pouchItems.some(i => isPrepItemExpanded(i));
 
-      // 2. 氣溫、網卡與日幣現金估算
       const detectedMinTemp = extractLowestForecastTemp(trip);
       const effectiveTemp = (trip.advisorMinTemp !== undefined && trip.advisorMinTemp !== '')
         ? trip.advisorMinTemp
@@ -13009,14 +13341,13 @@ function getTemplateBagGroupMap(bagName) {
       const isCustomCashCfg = dailyBaseJpy !== 15000 || perShrineJpy !== 5000;
 
       const cashCfgStateKey = `cash_cfg_${trip.id}`;
-      const isCashCfgOpen = Boolean(prepSectionToggleState[cashCfgStateKey]);
+      const isCashCfgOpen = !locked && Boolean(prepSectionToggleState[cashCfgStateKey]);
 
       const singleItems = sortedChecklist.filter(item => !isPrepBagItem(item));
       const bagItems = sortedChecklist.filter(isPrepBagItem);
       const singleDoneCount = singleItems.filter(i => i.done).length;
       const bagDoneCount = bagItems.filter(i => i.done).length;
 
-      // 3. 子列渲染器（一般待辦／收納包）
       const renderSingleRow = (item) => {
         const displayText = typeof formatPrepItemDisplayText === 'function'
           ? formatPrepItemDisplayText(trip, item)
@@ -13030,7 +13361,7 @@ function getTemplateBagGroupMap(bagName) {
         const labelText = (isAdvisor && !item.done) ? `＊${displayText}` : displayText;
 
         return `
-          <div class="py-2 flex items-center justify-between gap-2 transition-opacity ${item.done ? 'opacity-65' : ''}">
+          <div class="ui69-single-row py-2 flex items-center justify-between gap-2 transition-opacity ${item.done ? 'opacity-65' : ''}">
             <label class="flex items-center gap-2.5 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'} text-xs">
               <input type="checkbox" ${item.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="togglePrepItem('${escapeJsAttr(item.id)}')"`}
                 class="w-4 h-4 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
@@ -13118,8 +13449,8 @@ function getTemplateBagGroupMap(bagName) {
         }).join('');
 
         return `
-          <div class="py-2.5 space-y-2 transition-opacity ${item.done ? 'opacity-65' : ''}">
-            <div class="flex items-center justify-between gap-2">
+          <div class="ui69-bag-row py-2.5 space-y-2 transition-opacity ${item.done ? 'opacity-65' : ''}">
+            <div class="ui69-bag-head flex items-center justify-between gap-2">
               <label class="flex items-center gap-2.5 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'} text-xs">
                 <input type="checkbox" ${item.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="togglePrepItem('${escapeJsAttr(item.id)}')"`}
                   class="w-4 h-4 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
@@ -13127,7 +13458,7 @@ function getTemplateBagGroupMap(bagName) {
                 <span class="ui8-pouch-count text-[10px] shrink-0 tabular-nums ${item.done ? 'text-[#5E7867]' : 'text-[#7D766D]'}" title="包內已完成／總小項數">${subItems.length ? `${subDoneCount}/${subItems.length}` : '空包'}</span>
               </label>
 
-              <div class="flex items-center gap-1 shrink-0">
+              <div class="ui69-bag-actions flex items-center gap-1 shrink-0">
                 <button type="button" onclick="togglePrepExpand('${escapeJsAttr(item.id)}')" aria-expanded="${isExpanded}"
                   class="h-7 px-2 rounded-md text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] text-[11px] font-medium leading-none cursor-pointer inline-flex items-center gap-1 shrink-0 transition-colors">
                   <i class="fa-solid ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px] text-[#8C7A6B]" aria-hidden="true"></i>
@@ -13163,199 +13494,193 @@ function getTemplateBagGroupMap(bagName) {
           })
         : '';
 
-      // 4. 區塊輸出：VJW -> 出發前清單 -> Packing
       return `
-        ${renderVjwAndVisaCard(trip)}
-
-        <div class="ui6-prep-panel muji-card p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
+        <section class="ui6-prep-panel ui69-departure muji-card p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between flex-wrap gap-2">
             <div class="flex items-center gap-2 min-w-0">
               <i class="fa-solid fa-list-check text-[#8C7A6B] text-xs shrink-0" aria-hidden="true"></i>
               <h2 class="text-sm font-semibold text-[#3A3734] truncate">出發前清單</h2>
             </div>
 
-            <button type="button"
-              onclick="prepSectionToggleState['${escapeJsAttr(cashCfgStateKey)}'] = !Boolean(prepSectionToggleState['${escapeJsAttr(cashCfgStateKey)}']); renderMainContent(true);"
-              class="h-7 px-2 rounded-lg border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] text-[11px] font-medium text-[#7D766D] inline-flex items-center gap-1 cursor-pointer shrink-0">
-              <span>${isCashCfgOpen ? '收合設定' : '基準與氣溫'}</span>
-              <i class="fa-solid ${isCashCfgOpen ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px] text-[#8C7A6B]" aria-hidden="true"></i>
-            </button>
+            ${!locked ? `
+              <div class="flex items-center gap-1.5 shrink-0 ml-auto">
+                <button type="button" onclick="openVjwCheatSheetModal('${escapeJsAttr(trip.id)}')"
+                  class="h-7 px-2 rounded-lg border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] text-[#3A3734] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer shrink-0">
+                  <i class="fa-regular fa-copy text-[10px] text-[#8C7A6B]" aria-hidden="true"></i>
+                  <span>VJW 欄</span>
+                </button>
+                <button type="button"
+                  onclick="prepSectionToggleState['${escapeJsAttr(cashCfgStateKey)}'] = !Boolean(prepSectionToggleState['${escapeJsAttr(cashCfgStateKey)}']); renderMainContent(true);"
+                  aria-expanded="${isCashCfgOpen}"
+                  class="h-7 px-2 rounded-lg border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] text-[11px] font-medium text-[#7D766D] inline-flex items-center gap-1 cursor-pointer shrink-0">
+                  <span>${isCashCfgOpen ? '收合設定' : '氣溫與現金設定'}</span>
+                  <i class="fa-solid ${isCashCfgOpen ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px] text-[#8C7A6B]" aria-hidden="true"></i>
+                </button>
+              </div>
+            ` : ''}
           </div>
 
           ${preDepartureRowsHtml}
 
           ${isCashCfgOpen ? `
-            <div class="pt-2.5 border-t border-[#EAE6DF] space-y-3 text-xs">
-              <div class="space-y-2">
+            <div class="pt-3 border-t border-[#EAE6DF] space-y-3.5 text-xs">
+              <div class="rounded-xl border border-[#EAE6DF] bg-[#FAF9F6] p-3 space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
-                  <div class="text-[11px] text-[#7D766D] leading-relaxed tabular-nums min-w-0">
-                    ¥${dailyBaseJpy.toLocaleString()} × ${tripDaysCount} 天（¥${baseJpy.toLocaleString()}）＋ ${shrineStats.count} 間神社（¥${shrineJpy.toLocaleString()}）
-                    ${shrineStats.names.length > 0 ? `<div class="text-[10px] text-[#5E7867] truncate mt-0.5">偵測：${escapeHtml(shrineStats.names.join('、'))}</div>` : ''}
-                  </div>
-                  ${!locked && isCustomCashCfg ? `
+                  <span class="font-semibold text-[#3A3734]">現金基準調整</span>
+                  ${isCustomCashCfg ? `
                     <button type="button" onclick="resetTripCashEstimateConfig()"
                       class="text-[11px] text-[#5E7867] hover:underline font-medium cursor-pointer shrink-0">
                       重設預設
                     </button>
                   ` : ''}
                 </div>
-
-                ${!locked ? `
-                  <div class="grid grid-cols-2 gap-2 text-[11px]">
-                    <label class="space-y-1">
-                      <span class="block text-[#7D766D]">每日基準（¥）</span>
-                      <input type="number" step="500" min="0" value="${escapeAttr(String(dailyBaseJpy))}"
-                        onchange="updateTripCashEstimateConfig('dailyBaseJpy', this.value)"
-                        class="w-full h-8 bg-[#FAF9F6] border border-[#EAE6DF] focus:border-[#5E7867] focus:outline-none rounded-lg px-2.5 font-medium text-[#3A3734] tabular-nums">
-                    </label>
-                    <label class="space-y-1">
-                      <span class="block text-[#7D766D]">每間神社（¥）</span>
-                      <input type="number" step="500" min="0" value="${escapeAttr(String(perShrineJpy))}"
-                        onchange="updateTripCashEstimateConfig('perShrineJpy', this.value)"
-                        class="w-full h-8 bg-[#FAF9F6] border border-[#EAE6DF] focus:border-[#5E7867] focus:outline-none rounded-lg px-2.5 font-medium text-[#3A3734] tabular-nums">
-                    </label>
-                  </div>
-                ` : ''}
+                <div class="text-[11px] text-[#7D766D] leading-relaxed tabular-nums">
+                  ¥${dailyBaseJpy.toLocaleString()} × ${tripDaysCount} 天（¥${baseJpy.toLocaleString()}）＋ ${shrineStats.count} 間神社（¥${shrineJpy.toLocaleString()}）
+                  ${shrineStats.names.length > 0 ? `<div class="text-[10px] text-[#5E7867] truncate mt-0.5">偵測：${escapeHtml(shrineStats.names.join('、'))}</div>` : ''}
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                  <label class="space-y-1">
+                    <span class="block text-[#7D766D]">每日基準（¥）</span>
+                    <input type="number" step="500" min="0" value="${escapeAttr(String(dailyBaseJpy))}"
+                      onchange="updateTripCashEstimateConfig('dailyBaseJpy', this.value)"
+                      class="w-full h-8 bg-white border border-[#EAE6DF] focus:border-[#5E7867] focus:outline-none rounded-lg px-2.5 font-medium text-[#3A3734] tabular-nums">
+                  </label>
+                  <label class="space-y-1">
+                    <span class="block text-[#7D766D]">每間神社（¥）</span>
+                    <input type="number" step="500" min="0" value="${escapeAttr(String(perShrineJpy))}"
+                      onchange="updateTripCashEstimateConfig('perShrineJpy', this.value)"
+                      class="w-full h-8 bg-white border border-[#EAE6DF] focus:border-[#5E7867] focus:outline-none rounded-lg px-2.5 font-medium text-[#3A3734] tabular-nums">
+                  </label>
+                </div>
               </div>
 
-              <div class="pt-2.5 border-t border-[#EAE6DF] space-y-2">
+              <div class="rounded-xl border border-[#EAE6DF] bg-[#FAF9F6] p-3 space-y-2">
                 <div class="flex items-center justify-between gap-2">
                   <div class="min-w-0">
-                    <div class="font-medium text-[#3A3734]">穿搭與氣溫</div>
+                    <div class="font-semibold text-[#3A3734]">穿搭與氣溫</div>
                     <div class="text-[10px] text-[#7D766D]">
                       ${detectedMinTemp !== null ? `已自動抓預報最低 ${detectedMinTemp}°C` : '輸入最低溫或開啟整趟氣溫預報'}
                     </div>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
                     <input type="number" step="1" min="-20" max="40" value="${escapeAttr(String(effectiveTemp ?? ''))}"
-                      ${locked ? 'disabled' : 'onchange="updateTripAdvisorTemp(this.value)"'} placeholder="°C"
-                      class="w-16 h-8 bg-[#FAF9F6] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-lg px-2 text-center font-medium text-[#3A3734] tabular-nums disabled:opacity-60">
-                    ${!locked ? `
-                      <button type="button" onclick="openBatchForecastModal()"
-                        class="h-8 px-2.5 rounded-lg border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] text-[#5E7867] text-[11px] font-medium cursor-pointer">
-                        預報
-                      </button>
-                      <button type="button" onclick="applyAdvisorClothingToChecklist()"
-                        class="h-8 px-2.5 rounded-lg bg-[#8C7A6B] text-white text-[11px] font-medium cursor-pointer">
-                        帶入
-                      </button>
-                    ` : ''}
+                      onchange="updateTripAdvisorTemp(this.value)" placeholder="°C"
+                      class="w-16 h-8 bg-white border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-lg px-2 text-center font-medium text-[#3A3734] tabular-nums">
+                    <button type="button" onclick="openBatchForecastModal()"
+                      class="h-8 px-2.5 rounded-lg border border-[#EAE6DF] bg-white hover:bg-[#EFECE6] text-[#5E7867] text-[11px] font-medium cursor-pointer">
+                      預報
+                    </button>
+                    <button type="button" onclick="applyAdvisorClothingToChecklist()"
+                      class="h-8 px-2.5 rounded-lg bg-[#8C7A6B] text-white text-[11px] font-medium cursor-pointer">
+                      帶入
+                    </button>
                   </div>
                 </div>
-
                 <p class="text-[11px] text-[#7D766D] leading-relaxed">
                   ${escapeHtml(clothingRule.advice)}
                 </p>
               </div>
             </div>
           ` : ''}
-        </div>
+        </section>
 
-        <details id="prepSection_${escapeAttr(checklistStateKey)}" ${isChecklistOpen ? 'open' : ''}
-          ontoggle="prepSectionToggleState['${escapeJsAttr(checklistStateKey)}'] = this.open"
-          class="ui6-prep-panel ui8-packing muji-card p-3.5 group">
-          <summary class="cursor-pointer list-none select-none space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <h2 class="text-sm font-semibold text-[#3A3734] truncate">Packing</h2>
-                ${totalCount > 0 ? `
-                  <span class="text-[10px] font-medium text-[#7D766D] tabular-nums shrink-0">
-                    ${doneCount} / ${totalCount}
-                  </span>
-                ` : ''}
-              </div>
+        ${locked ? '' : `
+          <details id="prepSection_${escapeAttr(checklistStateKey)}" ${isChecklistOpen ? 'open' : ''}
+            ontoggle="prepSectionToggleState['${escapeJsAttr(checklistStateKey)}'] = this.open"
+            class="ui6-prep-panel ui8-packing ui69-packing muji-card p-3.5 group">
+            <summary class="cursor-pointer list-none select-none space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <h2 class="text-sm font-semibold text-[#3A3734] truncate">Packing</h2>
+                  ${totalCount > 0 ? `
+                    <span class="text-[10px] font-medium text-[#7D766D] tabular-nums shrink-0">
+                      ${doneCount} / ${totalCount}
+                    </span>
+                  ` : ''}
+                </div>
 
-              <div class="flex items-center gap-1.5 shrink-0">
-                ${pouchItems.length > 0 ? `
-                  <button type="button" onclick="event.preventDefault(); event.stopPropagation(); toggleAllPrepPouches(${!anyPouchExpanded})"
-                    class="h-7 px-2 rounded-lg border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] text-[11px] font-medium leading-none text-[#7D766D] hover:text-[#3A3734] inline-flex items-center justify-center cursor-pointer">
-                    ${anyPouchExpanded ? '包內收合' : '包內展開'}
-                  </button>
-                ` : ''}
-                ${!locked ? `
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${pouchItems.length > 0 ? `
+                    <button type="button" onclick="event.preventDefault(); event.stopPropagation(); toggleAllPrepPouches(${!anyPouchExpanded})"
+                      class="h-7 px-2 rounded-lg border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] text-[11px] font-medium leading-none text-[#7D766D] hover:text-[#3A3734] inline-flex items-center justify-center cursor-pointer">
+                      ${anyPouchExpanded ? '包內收合' : '包內展開'}
+                    </button>
+                  ` : ''}
                   <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openApplyTemplateDrawerModal()"
                     class="muji-btn h-7 bg-[#5E7867] text-white px-2.5 text-[11px] font-medium leading-none inline-flex items-center gap-1">
                     <i class="fa-solid fa-suitcase-rolling text-[10px]" aria-hidden="true"></i>
                     <span>管理模板</span>
                   </button>
-                ` : ''}
-                <span aria-hidden="true"
-                  class="w-7 h-7 rounded-lg border border-[#EAE6DF] bg-[#F7F6F2] text-[#7D766D] inline-flex items-center justify-center shrink-0">
-                  <i class="fa-solid fa-chevron-down text-[10px] transition-transform duration-150 group-open:rotate-180"></i>
-                </span>
-              </div>
-            </div>
-
-            ${totalCount > 0 ? `
-              <div class="ui8-packing-progress flex items-center gap-2.5">
-                <div class="flex-1 min-w-0 h-1.5 bg-[#EFECE6] rounded-full overflow-hidden" role="progressbar" aria-label="打包進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progressPct}" aria-valuetext="已完成 ${doneCount}／${totalCount} 項">
-                  <div class="h-full bg-[#5E7867] transition-all duration-300 rounded-full" style="width: ${progressPct}%"></div>
+                  <span aria-hidden="true"
+                    class="w-7 h-7 rounded-lg border border-[#EAE6DF] bg-[#F7F6F2] text-[#7D766D] inline-flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-chevron-down text-[10px] transition-transform duration-150 group-open:rotate-180"></i>
+                  </span>
                 </div>
-                <span class="text-[11px] font-medium tabular-nums shrink-0 ${isChecklistAllDone ? 'text-[#5E7867]' : 'text-[#7D766D]'}">${isChecklistAllDone ? '全部完成' : `剩餘 ${totalCount - doneCount} 項`}</span>
               </div>
-            ` : ''}
-          </summary>
 
-          <div class="pt-3 mt-2.5 border-t border-[#EAE6DF] space-y-3">
-            ${!locked ? `
-              <div class="space-y-2 text-xs">
-                <form onsubmit="addPrepItem(event)" class="flex items-center gap-1.5">
-                  <input type="text" id="newPrepText" required maxlength="120" placeholder="新增本趟旅行的一般待辦"
-                    class="flex-1 min-w-0 h-8 bg-[#FAF9F6] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-lg px-3">
-                  <button type="submit" class="muji-btn h-8 bg-[#8C7A6B] text-white px-3 text-xs font-medium shrink-0">加入</button>
-                </form>
-              </div>
-            ` : ''}
+              ${totalCount > 0 ? `
+                <div class="ui8-packing-progress flex items-center gap-2.5">
+                  <div class="flex-1 min-w-0 h-1.5 bg-[#EFECE6] rounded-full overflow-hidden" role="progressbar" aria-label="打包進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progressPct}" aria-valuetext="已完成 ${doneCount}／${totalCount} 項">
+                    <div class="h-full bg-[#5E7867] transition-all duration-300 rounded-full" style="width: ${progressPct}%"></div>
+                  </div>
+                  <span class="text-[11px] font-medium tabular-nums shrink-0 ${isChecklistAllDone ? 'text-[#5E7867]' : 'text-[#7D766D]'}">${isChecklistAllDone ? '全部完成' : `剩餘 ${totalCount - doneCount} 項`}</span>
+                </div>
+              ` : ''}
+            </summary>
 
-            ${sortedChecklist.length === 0 ? `
-              <div class="border-t border-dashed border-[#EAE6DF] py-5 text-center text-xs text-[#7D766D] space-y-2">
-                <p>尚無行前清單項目</p>
-                ${!locked ? `
+            <div class="pt-3 mt-2.5 border-t border-[#EAE6DF] space-y-3">
+              <form onsubmit="addPrepItem(event)" class="flex items-center gap-1.5 text-xs">
+                <input type="text" id="newPrepText" required maxlength="120" placeholder="新增本趟旅行的一般待辦"
+                  class="flex-1 min-w-0 h-8 bg-[#FAF9F6] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-lg px-3">
+                <button type="submit" class="muji-btn h-8 bg-[#8C7A6B] text-white px-3 text-xs font-medium shrink-0">加入</button>
+              </form>
+
+              ${sortedChecklist.length === 0 ? `
+                <div class="border-t border-dashed border-[#EAE6DF] py-5 text-center text-xs text-[#7D766D] space-y-2">
+                  <p>尚無行前清單項目</p>
                   <button type="button" onclick="applyPackingTemplateToTrip('tpl_base_wardrobe')"
                     class="inline-flex items-center gap-1 border border-[#EAE6DF] bg-[#FAF9F6] hover:border-[#5E7867] text-[#5E7867] px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
                     <i class="fa-solid fa-suitcase-rolling text-[11px]" aria-hidden="true"></i>
                     <span>從行前模板一鍵匯入</span>
                   </button>
-                ` : ''}
-              </div>
-            ` : `
-              <div class="space-y-3">
-                ${singleItems.length > 0 ? `
-                  <div>
-                    <div class="flex items-center justify-between pb-1.5 border-b border-[#EAE6DF]">
-                      <span class="text-[11px] font-semibold text-[#8C7A6B]">一般待辦</span>
-                      <span class="text-[10px] text-[#7D766D] tabular-nums">已完成 ${singleDoneCount}/${singleItems.length}</span>
-                    </div>
-                    <div class="divide-y divide-[#EAE6DF]">
-                      ${singleItems.map(renderSingleRow).join('')}
-                    </div>
-                  </div>
-                ` : ''}
-
-                ${bagItems.length > 0 ? `
-                  <div class="${singleItems.length > 0 ? 'pt-1' : ''}">
-                    <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[#EAE6DF]">
-                      <div class="flex items-center gap-2 min-w-0">
-                        <span class="text-[11px] font-semibold text-[#5E7867]">收納包打包</span>
-                        <span class="text-[10px] text-[#7D766D] tabular-nums">已完成 ${bagDoneCount}/${bagItems.length} 包</span>
+                </div>
+              ` : `
+                <div class="space-y-3">
+                  ${singleItems.length > 0 ? `
+                    <div>
+                      <div class="flex items-center justify-between pb-1.5 border-b border-[#EAE6DF]">
+                        <span class="text-[11px] font-semibold text-[#8C7A6B]">一般待辦</span>
+                        <span class="text-[10px] text-[#7D766D] tabular-nums">已完成 ${singleDoneCount}/${singleItems.length}</span>
                       </div>
-                      ${!locked ? `
+                      <div class="divide-y divide-[#EAE6DF]">
+                        ${singleItems.map(renderSingleRow).join('')}
+                      </div>
+                    </div>
+                  ` : ''}
+
+                  ${bagItems.length > 0 ? `
+                    <div class="${singleItems.length > 0 ? 'pt-1' : ''}">
+                      <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[#EAE6DF]">
+                        <div class="flex items-center gap-2 min-w-0">
+                          <span class="text-[11px] font-semibold text-[#5E7867]">收納包打包</span>
+                          <span class="text-[10px] text-[#7D766D] tabular-nums">已完成 ${bagDoneCount}/${bagItems.length} 包</span>
+                        </div>
                         <button type="button" onclick="openAddPrepBagModal()"
                           class="h-7 px-2.5 rounded-lg border border-[#D9E0D9] bg-[#F7F8F5] hover:bg-[#EEF1EC] text-[#5E7867] text-[11px] font-medium inline-flex items-center gap-1 shrink-0 cursor-pointer">
                           <i class="fa-solid fa-plus text-[9px]" aria-hidden="true"></i>
                           <span>新增收納包</span>
                         </button>
-                      ` : ''}
+                      </div>
+                      <div class="divide-y divide-[#EAE6DF]">
+                        ${bagItems.map(renderBagRow).join('')}
+                      </div>
                     </div>
-                    <div class="divide-y divide-[#EAE6DF]">
-                      ${bagItems.map(renderBagRow).join('')}
-                    </div>
-                  </div>
-                ` : ''}
-              </div>
-            `}
-          </div>
-        </details>
+                  ` : ''}
+                </div>
+              `}
+            </div>
+          </details>
+        `}
       `;
     }
     function toggleAllPrepPouches(expandState) {
@@ -14806,6 +15131,7 @@ function getTemplateBagGroupMap(bagName) {
       const hotelActionMatch = isHotel ? (ev.title || '').match(/^(入住|退房)：(.*)$/) : null;
       const hotelActionLabel = hotelActionMatch ? hotelActionMatch[1] : '';
       const cleanTitle = hotelActionMatch ? hotelActionMatch[2].trim() : (ev.title || '');
+      const visibleTitle = hotelActionLabel ? `${hotelActionLabel}：${cleanTitle}` : cleanTitle;
       const roomNumRaw = (ev.hotelRoomNumber || '').trim();
       const formattedRoomNum = roomNumRaw ? `${roomNumRaw}${/房$/.test(roomNumRaw) ? '' : '房'}` : '';
       const safeWebUrl = sanitizeUrl(ev.webUrl);
@@ -14824,8 +15150,8 @@ function getTemplateBagGroupMap(bagName) {
           ondrop="onDropOnItem(event, ${dayIdx}, '${escapeJsAttr(ev.id)}')"
         >
           <span class="w-2.5 h-2.5 rounded-full ${isAuto ? 'bg-[#B93838]' : 'bg-[#8C7A6B]'} ring-4 ring-[#F7F6F2] absolute -left-[21.5px] top-4"></span>
-          <div class="daily-event-card muji-card ${isHotel ? 'bg-[#FCFBF9]' : ''} p-3.5 space-y-2">
-            <div class="daily-event-header flex items-center justify-between gap-2">
+          <div class="daily-event-card muji-card p-3.5 space-y-2">
+            <div class="daily-event-header flex items-start justify-between gap-2 flex-wrap">
               <div class="flex items-center gap-1.5 flex-wrap min-w-0">
                 ${ev.time ? `
                   <span class="event-time inline-flex items-center h-6 text-[11px] font-semibold ${isAuto ? 'text-[#B93838] bg-[#FDF4F4] border-[#E8C5C5]' : 'text-[#3A3734] bg-[#F7F6F2] border-[#EAE6DF]'} border px-2 rounded-md tabular-nums leading-none">
@@ -14837,31 +15163,6 @@ function getTemplateBagGroupMap(bagName) {
                   </span>
                 `}
 
-                ${hotelActionLabel ? `
-                  <span class="inline-flex items-center h-6 text-[11px] font-semibold px-2 rounded-md border leading-none ${
-                    hotelActionLabel === '入住'
-                      ? 'bg-[#F5EFEA] text-[#8C654B] border-[#E5D7CB]'
-                      : 'bg-[#F7F6F2] text-[#7D766D] border-[#EAE6DF]'
-                  }">
-                    ${hotelActionLabel}
-                  </span>
-                ` : ''}
-
-                ${isHotel && formattedRoomNum ? `
-                  <button type="button" ${!locked ? `onclick="openQuickHotelRoomModal('${escapeJsAttr(ev.autoHotelId)}')"` : ''}
-                    title="${!locked ? '點擊修改房號' : ''}"
-                    class="inline-flex items-center gap-1 h-6 text-[11px] font-bold bg-[#E9EFEA] text-[#5E7867] border border-[#5E7867]/30 px-2 rounded-md leading-none ${!locked ? 'cursor-pointer hover:bg-[#DCE6DF] transition-colors' : ''}">
-                    <i class="fa-solid fa-key text-[9px] leading-none" aria-hidden="true"></i>
-                    <span class="leading-none">${escapeHtml(formattedRoomNum)}</span>
-                  </button>
-                ` : (isHotel && !locked ? `
-                  <button type="button" onclick="openQuickHotelRoomModal('${escapeJsAttr(ev.autoHotelId)}')"
-                    class="inline-flex items-center gap-1 h-6 text-[11px] font-medium bg-[#F7F6F2] hover:bg-[#EFECE6] text-[#7D766D] hover:text-[#3A3734] border border-[#EAE6DF] px-2 rounded-md leading-none cursor-pointer transition-colors">
-                    <i class="fa-solid fa-key text-[9px] leading-none opacity-75" aria-hidden="true"></i>
-                    <span class="leading-none">填房號</span>
-                  </button>
-                ` : '')}
-
                 ${ev.groupName ? `
                   <span class="inline-flex items-center gap-1 h-6 text-[11px] font-semibold px-2 rounded-md bg-[#E9EFEA] text-[#5E7867] border border-[#5E7867]/30 leading-none">
                     <i class="fa-solid fa-layer-group text-[9px] leading-none" aria-hidden="true"></i>
@@ -14870,14 +15171,14 @@ function getTemplateBagGroupMap(bagName) {
                 ` : ''}
               </div>
 
-              <div class="daily-event-actions flex items-center gap-1 shrink-0">
+              <div class="daily-event-actions flex items-center gap-1 flex-wrap justify-end min-w-0 ml-auto">
                 ${canDrag && idx > 0 ? `<button type="button" onclick="nudgeEventOrder(${dayIdx}, '${escapeJsAttr(ev.id)}', -1)" title="上移" aria-label="上移行程" class="inline-flex items-center justify-center w-6 h-6 rounded-md text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] text-[11px] leading-none cursor-pointer">↑</button>` : ''}
                 ${canDrag && idx < total - 1 ? `<button type="button" onclick="nudgeEventOrder(${dayIdx}, '${escapeJsAttr(ev.id)}', 1)" title="下移" aria-label="下移行程" class="inline-flex items-center justify-center w-6 h-6 rounded-md text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] text-[11px] leading-none cursor-pointer">↓</button>` : ''}
                 ${ev.reservationCode ? `
                   <button type="button" data-copy-val="${escapeHtml(ev.reservationCode)}" onclick="copyText(this.dataset.copyVal, '已複製預約編號')" title="複製預約編號"
-                    class="inline-flex items-center gap-1 h-6 bg-[#EFECE6] border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#3A3734] px-2 rounded-md text-[11px] font-medium leading-none cursor-pointer">
+                    class="daily-event-booking-code inline-flex items-center gap-1 h-6 bg-[#EFECE6] border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#3A3734] px-2 rounded-md text-[11px] font-medium leading-none cursor-pointer">
                     <i class="fa-regular fa-copy text-[#8C7A6B] text-[10px] leading-none" aria-hidden="true"></i>
-                    <span class="leading-none">${escapeHtml(ev.reservationCode)}</span>
+                    <span class="leading-none break-all">${escapeHtml(ev.reservationCode)}</span>
                   </button>
                 ` : ''}
                 ${safeWebUrl ? `
@@ -14911,24 +15212,44 @@ function getTemplateBagGroupMap(bagName) {
               </div>
             </div>
 
-            <div class="daily-event-title-row flex items-center gap-1.5 min-w-0">
-              <div class="daily-event-title-main flex items-center gap-1.5 min-w-0 flex-1">
-                <span class="inline-flex items-center justify-center leading-none shrink-0">
+            ${isHotel ? `
+              <div class="daily-hotel-room-row flex items-center gap-1.5 flex-wrap min-w-0">
+                ${isHotel && formattedRoomNum ? `
+                  <button type="button" ${!locked ? `onclick="openQuickHotelRoomModal('${escapeJsAttr(ev.autoHotelId)}')"` : 'disabled aria-label="房號"'}
+                    title="${!locked ? '點擊修改房號' : '房號'}"
+                    class="inline-flex items-center gap-1 h-6 text-[11px] font-bold bg-[#E9EFEA] text-[#5E7867] border border-[#5E7867]/30 px-2 rounded-md leading-none ${!locked ? 'cursor-pointer hover:bg-[#DCE6DF] transition-colors' : ''}">
+                    <i class="fa-solid fa-key text-[9px] leading-none" aria-hidden="true"></i>
+                    <span class="leading-none">${escapeHtml(formattedRoomNum)}</span>
+                  </button>
+                ` : (isHotel && !locked ? `
+                  <button type="button" onclick="openQuickHotelRoomModal('${escapeJsAttr(ev.autoHotelId)}')"
+                    class="inline-flex items-center gap-1 h-6 text-[11px] font-medium bg-[#F7F6F2] hover:bg-[#EFECE6] text-[#7D766D] hover:text-[#3A3734] border border-[#EAE6DF] px-2 rounded-md leading-none cursor-pointer transition-colors">
+                    <i class="fa-solid fa-key text-[9px] leading-none opacity-75" aria-hidden="true"></i>
+                    <span class="leading-none">填房號</span>
+                  </button>
+                ` : '')}
+
+              </div>
+            ` : ''}
+
+            <div class="daily-event-title-row flex items-start gap-1.5 min-w-0">
+              <div class="daily-event-title-main flex items-start gap-1.5 min-w-0 flex-1">
+                <span class="inline-flex items-center justify-center leading-none shrink-0 mt-0.5">
                   ${getCategoryVisualIcon(ev.type, '', `${cleanTitle} ${ev.note || ''}`)}
                 </span>
                 ${isAuto ? `
                   <div onclick="showToast('由「預訂與票券」自動同步，請至預訂與票券修改')"
                     title="由「預訂與票券」自動同步產生，請至預訂與票券修改"
                     class="${titleTextClass} cursor-default">
-                    ${escapeHtml(stripLeadingVisualIcons(cleanTitle))}
+                    ${escapeHtml(stripLeadingVisualIcons(visibleTitle))}
                   </div>
                 ` : (locked ? `
-                  <div class="${titleTextClass}">${escapeHtml(stripLeadingVisualIcons(cleanTitle))}</div>
+                  <div class="${titleTextClass}">${escapeHtml(stripLeadingVisualIcons(visibleTitle))}</div>
                 ` : `
                   <button type="button" onclick="handleEventTitleClick(${dayIdx}, '${escapeJsAttr(ev.id)}')"
                     title="編輯行程"
                     class="${titleTextClass} hover:underline cursor-pointer">
-                    ${escapeHtml(stripLeadingVisualIcons(cleanTitle))}
+                    ${escapeHtml(stripLeadingVisualIcons(visibleTitle))}
                   </button>
                 `)}
               </div>
@@ -14942,8 +15263,8 @@ function getTemplateBagGroupMap(bagName) {
             ` : ''}
 
             ${ev.address ? `
-              <div class="text-[11px] text-[#7D766D] flex items-center gap-1.5 leading-snug">
-                <i class="fa-solid fa-map-pin text-[#8C7A6B] text-[10px] leading-none shrink-0" aria-hidden="true"></i>
+              <div class="text-[11px] text-[#7D766D] flex items-start gap-1.5 leading-snug">
+                <i class="fa-solid fa-map-pin text-[#8C7A6B] text-[10px] leading-none shrink-0 mt-0.5" aria-hidden="true"></i>
                 <span class="break-words min-w-0">${escapeHtml(ev.address)}</span>
               </div>
             ` : ''}
@@ -15350,14 +15671,14 @@ function getTemplateBagGroupMap(bagName) {
         </div>
         <form onsubmit="saveNestedShopItem(event, ${dayIdx}, '${escapeJsAttr(eventId)}')" class="space-y-3 text-xs">
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">購買項目 *</label>
+            <label for="nestedShopName" class="block font-medium text-[#7D766D] mb-1">購買項目 *</label>
             <input type="text" id="nestedShopName" required placeholder="例如：洗髮乳"
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
+              class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium">
           </div>
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">備註</label>
+            <label for="nestedShopNote" class="block font-medium text-[#7D766D] mb-1">備註</label>
             <input type="text" id="nestedShopNote" placeholder="例如：幫家人買、確認款式..."
-              class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
+              class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3">
           </div>
           <label class="flex items-center gap-2 bg-[#EFECE6] p-2.5 rounded-xl cursor-pointer">
             <input type="checkbox" id="nestedShopSaveNextBuy" class="w-4 h-4 accent-[#8C7A6B]">
