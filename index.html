@@ -1593,8 +1593,24 @@
   .app-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
   .app-shell textarea,
   .app-shell select {
-    font-size: 16px ;
+    font-size: 16px !important;
     zoom: 1 !important;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    color: #4A4540;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  /* 彈窗裡偏高的欄位稍微收一點，視覺上比較不會像大塊白框 */
+  #modalBox .app-shell input[type="text"],
+  #modalBox input[type="text"],
+  #modalBox input[type="url"],
+  #modalBox input[type="number"],
+  #modalBox input[type="date"],
+  #modalBox select {
+    height: 2.35rem;
+    border-radius: 10px;
   }
 }
 
