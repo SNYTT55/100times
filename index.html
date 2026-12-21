@@ -1588,6 +1588,16 @@
     accent-color: #5E7867;
     flex-shrink: 0;
   }
+
+  @media (max-width: 639px) {
+  .app-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
+  .app-shell textarea,
+  .app-shell select {
+    font-size: 16px ;
+    zoom: 1 !important;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -1664,6 +1674,7 @@
   </div>
 
   <script>
+    
     // =========================================================================
     // BLOCK 1. 全域常數與靜態字典（打包模板、分類定義、日本地區、航空公司）
     // =========================================================================
