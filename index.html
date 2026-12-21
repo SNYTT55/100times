@@ -26,6 +26,17 @@
     --ui-muted: var(--muji-muted);
     --ui-divider: #E3DED5;
     --ui-tap: 36px;
+    /* Phase 5 — stronger foregrounds and soft selection surfaces. */
+    --ui-brown-strong: #756254;
+    --ui-sage-strong: #496653;
+    --ui-gold-strong: #8A6720;
+    --ui-sage-soft: #E8EEE9;
+    --ui-segment: #EEEAE3;
+    /* Phase 6 — paper surfaces and subtle semantic ticket edges. */
+    --ui-paper: #F8F6F1;
+    --ui-ticket-brown: #C4B5A7;
+    --ui-ticket-sage: #AEC1B1;
+    --ui6-compact-pad: 12px;
   }
 
   *,
@@ -54,6 +65,8 @@
   @media (max-width: 639px) {
     .app-shell {
       width: 100%;
+      height: 100vh; /* fallback for older browsers */
+      max-height: 100vh;
       height: 100dvh;
       max-height: 100dvh;
     }
@@ -439,7 +452,14 @@
   .daily-event-actions [data-copy-val] { max-width: 100%; white-space: normal; overflow-wrap: anywhere; height: auto; padding-top: 4px; padding-bottom: 4px; }
   .daily-event-actions [data-copy-val] span { line-height: 1.25; overflow-wrap: anywhere; }
   .daily-event-card .event-note { font-size: 12px; line-height: 1.65; }
-  .daily-event-card .event-action-row { border-top: 1px solid #F0ECE6; padding-top: 6px; }
+  /* Daily event card — icon actions stay in the top toolbar; no redundant footer divider. */
+  .daily-event-card .event-action-row { padding-top: 0; }
+  #mainContent .daily-event-title-main {
+    max-width: 100%;
+    min-width: 0;
+  }
+  #mainContent .daily-event-title-main > div,
+  #mainContent .daily-event-title-main > button { overflow-wrap: anywhere; }
   #toast {
     width: max-content;
     max-width: min(90vw, 540px);
@@ -505,6 +525,833 @@
     #appHeader .header-meta > div:first-child { flex-basis: 100%; }
     #appHeader .header-status-actions { margin-left: 0; }
   }
+  /* Phase 5 — compact editorial UI: shared visual states, no navigation or data changes. */
+  /* Use the existing 28px action rhythm on phones; desktop sizing stays in Phase 4. */
+  #appHeader .header-top-actions > button,
+  #homeBackBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* Do not override the hidden state used for the overview/read-only quick tax button. */
+  #appHeader .header-top-actions > button.hidden { display: none; }
+  #tripSelector { text-overflow: ellipsis; }
+  #appHeader .header-top-actions > button { white-space: nowrap; }
+  #tripDateRangeBadge { font-variant-numeric: tabular-nums; line-height: 1.35; }
+  #saveStatusLabel { align-items: center; white-space: nowrap; }
+  #saveStatusLabel > span { flex-shrink: 0; }
+
+  /* Quiet surfaces; keep the existing beige/sage palette and category-specific fills. */
+  #mainContent .muji-card {
+    box-shadow: 0 1px 2px rgba(58, 55, 52, .045);
+  }
+  #mainContent h2, #mainContent h3, #modalBox h3 {
+    letter-spacing: .005em;
+  }
+  #mainContent h2.truncate,
+  #mainContent h3.truncate,
+  #mainContent h2 > .truncate,
+  #modalBox h3.truncate {
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    line-height: 1.4;
+  }
+  #mainContent .muji-card h2 > i,
+  #mainContent h2 > i { flex-shrink: 0; }
+  #mainContent :is(h2,h3,p,span,small)[class~="text-[#7D766D]"],
+  #modalBox :is(p,span,small,label)[class~="text-[#7D766D]"] {
+    color: var(--muji-muted);
+  }
+
+  /* Solid actions and selected filter chips need readable white labels. */
+  #app button[class~="bg-[#8C7A6B]"][class~="text-white"],
+  #app a[class~="bg-[#8C7A6B]"][class~="text-white"] {
+    background-color: var(--ui-brown-strong);
+  }
+  #app button[class~="bg-[#5E7867]"][class~="text-white"],
+  #app a[class~="bg-[#5E7867]"][class~="text-white"] {
+    background-color: var(--ui-sage-strong);
+  }
+  #app button[class~="bg-[#C99A3B]"][class~="text-white"] {
+    background-color: var(--ui-gold-strong);
+    border-color: var(--ui-gold-strong);
+  }
+  #app button[class~="bg-[#8C7A6B]"][class~="border-[#8C7A6B]"][class~="text-white"] {
+    border-color: var(--ui-brown-strong);
+  }
+  #app button[class~="bg-[#5E7867]"][class~="border-[#5E7867]"][class~="text-white"] {
+    border-color: var(--ui-sage-strong);
+  }
+
+  /* Segmented navigation: distinguish active by fill, text weight, and edge, not size. */
+  #app .perspective-tabs {
+    background-color: var(--ui-segment);
+  }
+  #app .perspective-tabs > button[aria-pressed="true"] {
+    background-color: var(--muji-card);
+    color: var(--ui-focus);
+    font-weight: 700;
+    box-shadow: inset 0 0 0 1px var(--ui-divider), 0 1px 2px rgba(58,55,52,.06);
+  }
+  #app .perspective-tabs > button[aria-pressed="false"] {
+    color: var(--muji-muted);
+  }
+  #bottomNav > .nav-item[aria-pressed="true"] {
+    color: var(--ui-focus);
+    background-color: var(--ui-sage-soft);
+    box-shadow: inset 0 0 0 1px #D8E1D8;
+  }
+  #bottomNav > .nav-item[aria-pressed="true"] > span:not(#intripBadge) {
+    font-weight: 700;
+  }
+  #bottomNav > button > span:not(#intripBadge) {
+    line-height: 1.35;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    text-align: center;
+  }
+  /* Overview keeps its dark nav and cream selected surface. */
+  #bottomNav > button:not(.nav-item)[aria-pressed="true"] {
+    box-shadow: 0 1px 3px rgba(0,0,0,.12);
+  }
+
+  /* Dates: separate "selected" from "today", preserving both existing states. */
+  #dayTabsContainer > button,
+  #stickyDayBar > button[id^="stickyDayBtn_"] {
+    font-variant-numeric: tabular-nums;
+  }
+  #dayTabsContainer > button[aria-pressed="true"],
+  #stickyDayBar > button[id^="stickyDayBtn_"][aria-pressed="true"] {
+    background-color: var(--ui-brown-strong);
+    border-color: var(--ui-brown-strong);
+    color: #fff;
+  }
+  #dayTabsContainer > button[aria-current="date"][aria-pressed="false"],
+  #stickyDayBar > button[id^="stickyDayBtn_"][aria-current="date"][aria-pressed="false"] {
+    border-color: var(--muji-sage);
+    box-shadow: inset 0 0 0 1px rgba(94,120,103,.13);
+  }
+  #dayTabsContainer > button[aria-current="date"][aria-pressed="true"] > span {
+    color: var(--ui-brown-strong);
+  }
+  #mainContent .daily-date-heading h2 > span:last-child {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .daily-shortcut { border-color: #C8D6CC; color: var(--ui-focus); }
+  #app .no-scrollbar button:focus-visible { outline-offset: -2px; }
+  #app .no-scrollbar button[class~="text-white"]:focus-visible { outline-color: white; }
+
+  /* Time labels, group cards and long actions retain their semantic colors. */
+  #mainContent .daily-event-card .event-time {
+    letter-spacing: .015em;
+    font-variant-numeric: tabular-nums;
+  }
+  #mainContent .daily-event-card .event-time:not([class~="text-[#B93838]"]) {
+    background-color: #F2EFE9;
+    border-color: var(--ui-divider);
+  }
+  #mainContent .daily-event-header > div:first-child {
+    flex: 1 1 auto;
+    max-width: 100%;
+  }
+  #mainContent .daily-event-actions {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  #mainContent .daily-event-card .event-note { overflow-wrap: anywhere; }
+  #mainContent [id^="dailyGroupCard_"] > div:nth-child(2) {
+    box-shadow: 0 1px 2px rgba(58,55,52,.035);
+  }
+  #mainContent .timeline-current-target {
+    outline-color: var(--muji-sage);
+  }
+
+  /* Form and sheet rhythm: no global font-size or height increase. */
+  #app input::placeholder, #app textarea::placeholder { color: #736B62; opacity: 1; }
+  #app input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not(:disabled):not([aria-invalid="true"]):focus,
+  #app select:not(:disabled):not([aria-invalid="true"]):focus,
+  #app textarea:not(:disabled):not([aria-invalid="true"]):focus {
+    border-color: var(--muji-accent);
+    box-shadow: 0 0 0 2px rgba(140,122,107,.13);
+  }
+  #app [aria-invalid="true"]:focus {
+    border-color: #9C4646;
+    box-shadow: 0 0 0 2px rgba(156,70,70,.15);
+  }
+  #modalBox .modal-titlebar {
+    gap: .5rem;
+    padding-bottom: .375rem;
+    border-bottom: 1px solid var(--ui-divider);
+  }
+  #modalBox .modal-titlebar > button { flex-shrink: 0; }
+  #modalBox .modal-actions { flex-wrap: wrap; }
+  #modalBox .modal-actions > button { overflow-wrap: anywhere; }
+  #toast > span, #toastMsg {
+    min-width: 0;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+  }
+  #toast > span > span { overflow-wrap: anywhere; }
+
+  @media (hover: hover) and (pointer: fine) {
+    #app button[class~="bg-[#8C7A6B]"][class~="text-white"]:not(:disabled):hover,
+    #app a[class~="bg-[#8C7A6B]"][class~="text-white"]:hover {
+      background-color: #69574A;
+    }
+    #app button[class~="bg-[#5E7867]"][class~="text-white"]:not(:disabled):hover,
+    #app a[class~="bg-[#5E7867]"][class~="text-white"]:hover {
+      background-color: #3F5D4A;
+    }
+    #app button[class~="bg-[#C99A3B]"][class~="text-white"]:not(:disabled):hover {
+      background-color: #765719;
+    }
+    #bottomNav > .nav-item[aria-pressed="false"]:hover,
+    #app .perspective-tabs > button[aria-pressed="false"]:hover {
+      background-color: rgba(94,120,103,.07);
+    }
+  }
+
+  @media (max-width: 639px) {
+    /* Same compact phone layout; align the existing small controls without enlarging the whole UI. */
+    #appHeader #tripSelector { height: 2rem; border-radius: 10px; }
+    #appHeader .header-top-actions > button:not(.hidden) { height: 1.75rem; min-height: 1.75rem; }
+    #appHeader .header-top-actions > button:last-child { padding-inline: .5rem; }
+    #appHeader #headerQuickTaxBtn { padding-inline: .5rem; }
+    #appHeader .header-meta { row-gap: .25rem; }
+    #appHeader .header-status-actions { column-gap: .375rem; }
+    #mainContent .inline-grid.grid-cols-3 > button { padding-inline: .625rem; }
+    /* A narrower brand field gives the required product name space to type. */
+    #mainContent #ovIdeaBrand { width: clamp(76px, 25vw, 112px); }
+    #modalBox .modal-titlebar > button { min-width: 28px; min-height: 28px; }
+    #modalBox .modal-titlebar h3 { line-height: 1.4; }
+  }
+  @media (max-width: 360px) {
+    #mainContent .inline-grid.grid-cols-3 > button { padding-inline: .4rem; }
+    #mainContent div:has(> .inline-grid.grid-cols-3) { flex-wrap: wrap; row-gap: .375rem; }
+    #mainContent div:has(> h3.inline-flex) { flex-wrap: wrap; }
+    #mainContent div:has(> .daily-event-actions) { row-gap: .375rem; }
+    #postTripTaxSummaryHeader { flex-wrap: wrap; }
+  }
+
+  /* Phase 6 — view-specific refinement. ui6-* classes are styling hooks only. */
+  /* The compact mobile rhythm is deliberately separate from the desktop frame. */
+  #mainContent :is(.ui6-booking-section,.ui6-vault-section,.ui6-timeline-section) > div:first-child {
+    gap: .5rem;
+    min-width: 0;
+  }
+
+  /* OVERVIEW — collection cards stay compact, including unusually long trip titles. */
+  #mainContent .ui6-trip-card {
+    overflow-wrap: anywhere;
+  }
+  #mainContent .ui6-trip-favorites {
+    border-radius: 10px;
+  }
+  #mainContent .ui6-trip-pick-name {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #mainContent .ui6-trip-favorites span.truncate {
+    min-width: 0;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+  }
+  #mainContent .ui6-trip-summary {
+    flex-wrap: wrap;
+    row-gap: .25rem;
+  }
+  #mainContent .ui6-trip-summary > .inline-grid { margin-left: auto; }
+
+  /* DAILY — travel diary: a slim, aligned timeline, comfortably readable entries. */
+  #mainContent .ui6-day-context {
+    border-color: var(--ui-divider);
+    background-color: var(--muji-card);
+  }
+  #mainContent .ui6-day-context .truncate,
+  #mainContent .ui6-day-tag,
+  #mainContent .ui6-day-tag > span {
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+  }
+  #mainContent .ui6-day-tag {
+    max-width: 100%;
+    min-height: 20px;
+    height: auto;
+    padding-block: 2px;
+    line-height: 1.35;
+    color: var(--ui-brown-strong);
+  }
+  #mainContent .ui6-timeline-section > div:first-child { flex-wrap: wrap; }
+  #mainContent .ui6-timeline-section > div:first-child > div:last-child:not(:first-child) { margin-left: auto; }
+  #mainContent .daily-timeline {
+    border-left-color: var(--ui-divider);
+  }
+  #mainContent .daily-event-card {
+    border-color: var(--ui-divider);
+    box-shadow: 0 1px 3px rgba(58,55,52,.035);
+  }
+  #mainContent .daily-event-card .event-time { border-radius: 6px; }
+  #mainContent .ui6-day-group {
+    background-color: #F2F6F2;
+    border-radius: 12px;
+  }
+  #mainContent .ui6-day-pending {
+    border-radius: 12px;
+    background-color: #FDF8EE;
+  }
+  #mainContent .ui6-day-group :is(.whitespace-pre-line,.break-words),
+  #mainContent .ui6-day-pending :is(.whitespace-pre-line,.break-words) {
+    overflow-wrap: anywhere;
+  }
+  #mainContent .ui6-board-day > div:first-child {
+    border-color: var(--ui-divider);
+    flex-wrap: wrap;
+  }
+
+  /* BOOKINGS — restrained ticket surfaces; route/time and booking code are easy to scan. */
+  #mainContent .ui6-pending-section { border-radius: 12px; }
+  #mainContent .ui6-pending-ticket { border-radius: 10px; }
+  #mainContent .ui6-pending-ticket > div:first-child {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  #mainContent .ui6-pending-ticket > div:first-child > div:first-child { flex: 1 1 150px; }
+  #mainContent .ui6-pending-ticket > div:first-child > div:last-child:not(:first-child) {
+    margin-left: auto;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  #mainContent .ui6-ticket {
+    border-color: var(--ui-divider);
+    border-left: 2px solid var(--ui-ticket-brown);
+  }
+  #mainContent :is(.ui6-ticket-flight,.ui6-ticket-hotel,.ui6-ticket-transit) {
+    border-left-color: var(--ui-ticket-sage);
+  }
+  #mainContent .ui6-ticket-header {
+    flex-wrap: wrap;
+    gap: .25rem .5rem;
+    align-items: center;
+  }
+  #mainContent .ui6-ticket-header > :first-child {
+    min-width: 0;
+    max-width: 100%;
+  }
+  #mainContent .ui6-ticket-actions {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    margin-left: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  #mainContent .ui6-ticket-actions > :is(button,a):not([data-copy-val]) { flex-shrink: 0; }
+  #mainContent .ui6-ticket-actions > [data-copy-val] {
+    min-width: 0;
+    max-width: min(152px, 100%);
+    min-height: 24px;
+    height: auto;
+    white-space: normal;
+  }
+  #mainContent .ui6-ticket-actions > [data-copy-val] > .truncate {
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    line-height: 1.3;
+  }
+  #mainContent .ui6-ticket-date {
+    background-color: #F2EFE9;
+    border-color: var(--ui-divider);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  #mainContent .ui6-ticket :is(h3,.whitespace-pre-line),
+  #mainContent .ui6-ticket > div[class~="text-xs"],
+  #mainContent .ui6-ticket > div[class~="text-[11px]"] { overflow-wrap: anywhere; }
+  #mainContent .ui6-ticket-facts {
+    background-color: var(--ui-paper);
+    border-color: var(--ui-divider);
+    border-radius: 9px;
+    overflow-wrap: anywhere;
+  }
+  #mainContent .ui6-flight-route {
+    grid-template-columns: minmax(0,1fr) minmax(34px,.55fr) minmax(0,1fr);
+    align-items: start;
+    padding: .5rem;
+    border: 1px solid #DEE7DF;
+    border-radius: 10px;
+    background-color: #F3F7F3;
+    overflow-wrap: anywhere;
+  }
+  #mainContent .ui6-flight-route > :nth-child(2) {
+    align-self: center;
+    padding-inline: .375rem;
+  }
+  #mainContent .ui6-flight-route > div:not(:nth-child(2)) > div:first-child {
+    font-weight: 700;
+    line-height: 1.45;
+    color: var(--ui-focus);
+  }
+  #mainContent .ui6-flight-route > div:not(:nth-child(2)) > div:nth-child(2) { line-height: 1.4; }
+  #mainContent .ui6-flight-stub {
+    border-top-color: var(--ui-ticket-sage);
+    flex-wrap: wrap;
+    gap: .375rem .5rem;
+    align-items: center;
+  }
+  #mainContent .ui6-flight-stub > span { flex: 1 1 135px; overflow-wrap: anywhere; }
+  #mainContent .ui6-flight-stub > button { margin-left: auto; flex-shrink: 0; }
+
+  /* VAULTS / SHOPPING — preserve all filter & item states; let names take their space. */
+  #mainContent .ui6-list-subtabs {
+    border-bottom-color: var(--ui-divider);
+  }
+  #mainContent .ui6-list-subtabs > button {
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    line-height: 1.4;
+  }
+  #mainContent .ui6-list-subtabs > [class~="border-[#5E7867]"] {
+    color: var(--ui-focus);
+    font-weight: 700;
+  }
+  #mainContent .ui6-filter-row { scroll-padding-inline: .25rem; }
+  #mainContent .ui6-filter-row > button {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  #mainContent .ui6-list-composer {
+    border-color: var(--ui-divider);
+    border-radius: 12px;
+  }
+  #mainContent .ui6-list-composer :is(input,select):not(:focus):not([aria-invalid="true"]) {
+    border-color: var(--ui-divider);
+  }
+  #mainContent .ui6-vault-card > div:first-child {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  #mainContent .ui6-vault-card > div:first-child > :is(div,h3):first-child {
+    flex: 1 1 128px;
+    min-width: 0;
+  }
+  #mainContent .ui6-vault-card > div:first-child > div:last-child:not(:first-child) {
+    margin-left: auto;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  #mainContent .ui6-vault-card :is(h3,.whitespace-pre-line,.break-words) { overflow-wrap: anywhere; }
+  #mainContent .ui6-vault-subitems {
+    background-color: var(--ui-paper);
+    border-radius: 10px;
+  }
+  #mainContent .ui6-vault-subitems > div > div:first-child {
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+  #mainContent .ui6-vault-subitems > div > div:first-child > span:nth-child(2) {
+    flex: 1 1 88px;
+    min-width: 0;
+  }
+  #mainContent .ui6-vault-subitems > div > div:first-child > span:not(:first-child),
+  #mainContent :is(.ui6-shop-name,.ui6-shop-group-name) {
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    line-height: 1.4;
+  }
+  #mainContent .ui6-vault-subitems > div > div:first-child > span:not(:first-child) { flex-shrink: 1; }
+  #mainContent .ui6-shop-group {
+    border-radius: 12px;
+    background-color: #F5F2EC;
+    border-color: var(--ui-divider);
+  }
+  #mainContent .ui6-shop-group > div:first-child > div:first-child { flex-wrap: wrap; }
+  #mainContent .ui6-shop-idea-row {
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+  }
+  #mainContent .ui6-shop-idea-row > div:first-child > div:first-child {
+    align-items: flex-start;
+  }
+  #mainContent .ui6-shop-idea-row > div:first-child > div:first-child > button[aria-pressed] { margin-top: 2px; }
+  #mainContent .ui6-trip-shop-row {
+    border-color: var(--ui-divider);
+    flex-wrap: wrap;
+  }
+  #mainContent .ui6-trip-shop-row > label { flex: 1 1 150px; }
+  #mainContent .ui6-trip-shop-row > div:last-child { margin-left: auto; }
+  #mainContent .ui6-trip-shop-row[class~="opacity-60"] {
+    opacity: 1;
+    background-color: #F4F6F2;
+    border-color: #E0E5DE;
+  }
+  #mainContent .ui6-trip-shop-row .ui6-shop-name,
+  #mainContent .ui6-trip-shop-row [data-jump-day-idx],
+  #mainContent .ui6-trip-shop-row .whitespace-pre-line { overflow-wrap: anywhere; }
+
+  /* PACKING / BOARD — same compact visual system, existing progress and drag affordances. */
+  #mainContent .ui6-prep-panel { border-color: var(--ui-divider); }
+  #mainContent .ui6-prep-panel > summary { min-width: 0; }
+  #mainContent .ui6-prep-panel > summary > div:first-child { flex-wrap: wrap; }
+  #mainContent .ui6-prep-panel > summary > div:first-child > div:last-child:not(:first-child) { margin-left: auto; }
+  #mainContent .ui6-prep-panel > summary [class~="bg-[#5E7867]"][style^="width:"] {
+    background-color: var(--ui-sage-strong);
+  }
+
+  /* POST-TRIP — a quiet notebook feel for memories; totals remain clearly distinguished. */
+  #mainContent .ui6-journal-section {
+    border-color: #DDD6CB;
+    background-color: #FFFEFB;
+  }
+  #mainContent .ui6-journal-section > div:first-child { flex-wrap: wrap; }
+  #mainContent .ui6-journal-section > div:first-child > div:last-child:not(:first-child) { margin-left: auto; }
+  #mainContent #postSummaryTextarea {
+    background-color: var(--ui-paper);
+    border-color: var(--ui-divider);
+    border-radius: 10px;
+    line-height: 1.75;
+  }
+  #mainContent .ui6-pick-list { padding-top: .125rem; }
+  #mainContent .ui6-pick-row {
+    background-color: var(--ui-paper);
+    border-color: var(--ui-divider);
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+  }
+  #mainContent .ui6-pick-row > div:first-child {
+    flex-wrap: wrap;
+  }
+  #mainContent .ui6-pick-row > div:first-child > div:first-child { flex: 1 1 132px; }
+  #mainContent .ui6-pick-row > div:first-child > div:last-child:not(:first-child) {
+    margin-left: auto;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  #mainContent .ui6-pick-row > div:first-child > div:first-child > span[class~="bg-[#8C7A6B]"] { background-color: var(--ui-brown-strong); }
+  #mainContent .ui6-pick-row > div:first-child > div:first-child > span[class~="bg-[#5E7867]"] { background-color: var(--ui-sage-strong); }
+  #mainContent .ui6-tax-method {
+    border-color: var(--ui-divider);
+    border-radius: 10px;
+  }
+  #mainContent .ui6-tax-method > div:first-child > button:first-child > span.truncate,
+  #mainContent .ui6-tax-method > div[class~="tabular-nums"] > span.truncate {
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+  }
+  #mainContent .ui6-tax-metrics > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+  }
+  #mainContent .ui6-tax-metrics > div > div:nth-child(2) {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+  #mainContent .ui6-tax-company { overflow-wrap: anywhere; }
+
+  /* SHEETS — consistent compact shell, title, fields and footer without moving controls. */
+  #modalBox {
+    background-color: #FAF8F4;
+  }
+  #modalBox .modal-titlebar {
+    border-bottom-color: var(--ui-divider);
+  }
+  #taxRefundModal > div:first-child {
+    gap: .5rem;
+    padding-bottom: .375rem;
+    border-bottom: 1px solid var(--ui-divider);
+  }
+  #taxRefundModal > div:first-child > button { flex-shrink: 0; }
+
+  #modalBox .modal-titlebar > :first-child { min-width: 0; }
+  #modalBox .modal-titlebar h3 { overflow-wrap: anywhere; }
+  #modalBox .modal-titlebar > button { align-self: flex-start; }
+  #modalBox .modal-form > :is(label,div) { min-width: 0; }
+  #modalBox .modal-form :is(input,select,textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not(:focus):not([aria-invalid="true"]) {
+    border-color: var(--ui-divider);
+  }
+  #modalBox .modal-form textarea { line-height: 1.6; }
+  #modalBox .modal-actions > button {
+    line-height: 1.35;
+  }
+
+  @media (max-width: 639px) {
+    /* 12px type, existing action heights and the 86px day tabs are untouched. */
+    #mainContent .daily-timeline { padding-left: 12px; }
+    #mainContent .daily-timeline > div[id^="daily"] > span:first-child { left: -17.5px; }
+    #mainContent .daily-timeline > :not([hidden]) ~ :not([hidden]) { margin-top: 10px; }
+    #mainContent :is(.daily-event-card,.ui6-day-group,.ui6-ticket,.ui6-vault-card,.ui6-shop-group,.ui6-trip-card,
+      .ui6-journal-section,.ui6-post-section,.ui6-prep-panel) {
+      padding: var(--ui6-compact-pad);
+    }
+    #mainContent .ui6-day-context { padding-inline: var(--ui6-compact-pad); }
+    #mainContent .ui6-pending-section { padding: var(--ui6-compact-pad); }
+    #mainContent .ui6-pending-ticket { padding: 10px; }
+    #mainContent .ui6-shop-idea-row { padding: .5rem .625rem; }
+    #mainContent .ui6-ticket-facts { padding: .5rem .625rem; }
+    #mainContent .ui6-tax-metrics > div { padding-inline: .375rem; }
+    #mainContent #postSummaryTextarea { padding: .625rem .75rem; }
+    #modalBox {
+      padding-inline: 1rem;
+      padding-top: 1rem;
+    }
+  }
+  @media (max-width: 360px) {
+    #mainContent .ui6-ticket-header > .ui6-ticket-actions { gap: 2px; }
+    #mainContent .ui6-pick-row > div:first-child { gap: .25rem; }
+    #mainContent .ui6-tax-metrics { gap: .25rem; }
+    #mainContent .ui6-tax-metrics > div { padding-inline: .25rem; }
+  }
+
+  /* Daily / booking action bars: align icons without increasing the overall phone UI scale. */
+  #mainContent .daily-event-card .daily-event-header > div:first-child {
+    flex: 0 1 auto;
+  }
+  #mainContent .daily-event-actions > :is(button,a):not([data-copy-val]) {
+    flex-shrink: 0;
+  }
+  #mainContent .daily-event-card .daily-event-actions > [data-copy-val] {
+    flex: 0 1 auto;
+    max-width: min(200px, 100%);
+    font-variant-numeric: tabular-nums;
+    min-height: 24px;
+  }
+  #mainContent .daily-event-actions > [data-copy-val] > i { flex-shrink: 0; }
+  #mainContent .daily-event-actions > [data-copy-val] > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #mainContent .daily-event-actions .daily-booking-link {
+    flex: 0 0 auto;
+    color: var(--ui-focus);
+  }
+  #mainContent .daily-event-actions .daily-booking-link:hover {
+    background-color: var(--ui-sage-soft);
+  }
+  #mainContent .ui6-ticket-actions > [data-copy-val] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Grouped cards: keep the location name and the action cluster readable together. */
+  #mainContent .ui7-day-subcard .daily-event-header > div:first-child {
+    flex: 1 1 120px;
+  }
+  #mainContent .ui7-day-subcard .daily-event-header .truncate {
+    min-width: 0;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+  }
+
+  /* Full itinerary: normally one compact row; long names may wrap rather than disappear. */
+  #mainContent :is(.ui7-board-row,.ui7-board-group-head) {
+    flex-wrap: wrap;
+    row-gap: .25rem;
+  }
+  #mainContent .ui7-board-main { flex: 1 1 128px; min-width: 0; }
+  #mainContent :is(.ui7-board-row,.ui7-board-group-head) > :last-child:not(:first-child) {
+    margin-left: auto;
+    flex-shrink: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  #mainContent .ui7-board-pending-main { flex-wrap: wrap; }
+  #mainContent .ui7-board-pending-name { flex: 1 1 80px; }
+  #mainContent .ui7-board-group-name { min-height: 20px; height: auto; line-height: 1.35; }
+  #mainContent :is(.ui7-board-title,.ui7-board-group-name) .truncate,
+  #mainContent :is(.ui7-board-pending-name,.ui7-board-group-name) {
+    min-width: 0;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+  }
+  #mainContent .ui7-board-title > span { align-items: flex-start; }
+  #mainContent .ui7-board-title > span > span:first-child { padding-top: 2px; }
+
+  /* Vault regions: preserve the compact label width, but show long area names by wrapping. */
+  #mainContent .ui6-vault-card [class~="max-w-[160px]"][class~="truncate"] {
+    max-width: min(160px, 100%);
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    line-height: 1.35;
+  }
+
+  /* Icon-only close buttons have a consistent target size even in nested confirmation sheets. */
+  #modalBox .ui7-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+    border-radius: 8px;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  #modalBox .ui7-close:hover { background-color: var(--muji-subtle); color: var(--muji-text); }
+  @media (min-width: 640px) {
+    #modalBox .ui7-close { width: 34px; height: 34px; }
+  }
+
+
+  /* Phase 6.3: compact everyday workflows; presentation only */
+  #mainContent .ui8-packing label { min-width: 0; }
+  #mainContent .ui8-packing label > span:first-of-type { overflow-wrap: anywhere; }
+  #mainContent .ui8-packing label > input[type="checkbox"] { flex-shrink: 0; }
+  #mainContent .ui8-packing label:has(> input[type="checkbox"]) { min-height: 26px; }
+  #mainContent .ui8-pouch-count {
+    padding: 2px 5px; border-radius: 5px; background: #F2EFEA;
+    white-space: nowrap;
+  }
+  #mainContent .ui8-shop-toolbar { flex-wrap: wrap; row-gap: 5px; }
+  #mainContent .ui8-shop-toolbar > [role="group"] { flex-wrap: wrap; gap: 4px; }
+  #mainContent .ui8-shop-toolbar > [role="group"] > button { padding-inline: 8px; gap: 4px; white-space: nowrap; }
+  #mainContent .ui8-shop-toolbar > button { margin-left: auto; }
+  #mainContent .ui8-filter-count { font-size: 10px; font-variant-numeric: tabular-nums; opacity: .9; }
+  #mainContent .ui8-remove-note { color: #8A5A18; overflow-wrap: anywhere; }
+  #mainContent .ui8-tax-header { flex-wrap: wrap; row-gap: 5px; }
+  #mainContent .ui8-tax-header > div { margin-left: auto; max-width: 100%; }
+  #mainContent .ui6-tax-company .truncate {
+    white-space: normal; overflow: visible; text-overflow: clip;
+    overflow-wrap: anywhere; min-width: 0;
+  }
+  #mainContent .ui6-tax-company > div:first-child { flex-wrap: wrap; row-gap: 4px; }
+  #mainContent .ui6-tax-company > div:first-child > div:last-child { margin-left: auto; max-width: 100%; }
+  #mainContent .ui8-tax-settle > div { flex-wrap: wrap; row-gap: 4px; }
+  #mainContent .ui8-tax-settle > div:first-child > div:first-child { flex-wrap: wrap; max-width: 100%; }
+  #mainContent .ui8-tax-settle > div:first-child > div:last-child { margin-left: auto; max-width: 100%; flex-shrink: 1; }
+  #mainContent .ui8-tax-settle > div:first-child input { max-width: 100%; min-width: 0; }
+  #modalBox #taxRefundModal input, #modalBox #taxRefundModal select { min-width: 0; }
+  #modalBox #taxRefundModal #trRateGroup { flex-shrink: 0; }
+  #modalBox #taxRefundModal :has(> #trRateGroup) { flex-wrap: wrap; row-gap: 4px; }
+  #modalBox #taxRefundModal #trBatchSection > div:first-child { gap: 6px; }
+  #modalBox #taxRefundModal #trBatchSection > div:first-child > button { flex-shrink: 0; }
+
+
+  /* Phase 6.4 — compact form and sheet refinement; all original actions remain in place. */
+  #modalBox .ui9-titlebar {
+    min-height: 28px;
+    gap: 8px;
+    padding-bottom: 0;
+    border-bottom: 0;
+    align-items: center;
+  }
+  #modalBox > .ui9-titlebar { margin-bottom: 10px; }
+  #modalBox #taxRefundModal > .ui9-titlebar { border-bottom: 0; padding-bottom: 0; }
+  #modalBox .ui9-titlebar h3 {
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    line-height: 1.4;
+  }
+  #modalBox .ui9-titlebar > :first-child { min-width: 0; }
+  #modalBox .ui9-titlebar > .ui7-close { flex-shrink: 0; align-self: center; }
+  #modalBox .ui9-field-label {
+    color: var(--muji-muted);
+    font-weight: 500;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  #modalBox .ui9-field-label.ui9-required { color: var(--muji-text); font-weight: 600; }
+  #modalBox .ui9-required-mark::after { content: " *"; color: #9C4646; }
+  #modalBox .ui9-field-head { flex-wrap: wrap; gap: 2px 8px; align-items: center; }
+  #modalBox .ui9-field-head > .ui9-field-label { flex: 1 1 auto; }
+  #modalBox .ui9-field-action,
+  #modalBox .ui9-paste { flex-shrink: 0; display: inline-flex; align-items: center; min-height: 22px; }
+  #modalBox .ui9-field-control { min-width: 0; max-width: 100%; }
+  #modalBox .ui9-field-control.w-full { box-sizing: border-box; }
+  #modalBox .grid > .ui9-field-block { align-self: end; }
+  #modalBox :is(.modal-form,#taxRefundModal) :is(.grid > div,.grid > label) { min-width: 0; }
+  #modalBox .ui9-core-form :is(input,select,textarea) { max-width: 100%; }
+  #modalBox .ui9-field-control:is(input[type="date"],input[type="number"],input[inputmode="numeric"],input[inputmode="decimal"]) {
+    font-variant-numeric: tabular-nums;
+  }
+  #modalBox .ui9-core-form input[type="tel"].ui9-field-control {
+    height: 2.25rem;
+    border-radius: .75rem;
+  }
+  #modalBox .ui9-core-form input[type="file"] { min-width: 0; white-space: normal; }
+  #modalBox .ui9-core-form input[type="file"]::file-selector-button {
+    color: var(--muji-text); background: var(--muji-subtle);
+    border: 1px solid var(--ui-divider); border-radius: 5px;
+    padding: 4px 7px; margin-right: 6px; cursor: pointer;
+    font: inherit;
+  }
+  #modalBox .ui9-core-form textarea { resize: vertical; }
+  #modalBox .modal-form > button[type="submit"],
+  #modalBox .modal-actions > button[type="submit"],
+  #modalBox .modal-actions > button.muji-btn,
+  #modalBox .ui9-tax-primary,
+  #modalBox .ui9-confirm-actions > button {
+    min-height: 34px;
+    border-radius: 10px;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #modalBox .ui9-confirm-actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #modalBox .ui9-flight-mode { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #modalBox .ui9-flight-mode > button { min-height: 28px; }
+  #modalBox .ui9-flight-form { min-width: 0; }
+  #modalBox .ui9-hotel-form label,
+  #modalBox .ui9-hotel-form label + span { overflow-wrap: anywhere; }
+  #modalBox .ui9-hotel-form .flex:has(> span):has(> span + span) {
+    flex-wrap: wrap; row-gap: 3px; column-gap: 6px;
+  }
+  #modalBox #trBatchRows input, #modalBox #trBatchRows select { min-width: 0; }
+  #modalBox #trBatchRows button { flex-shrink: 0; }
+  #modalBox #trBatchRows [data-b-rate] { flex-shrink: 0; max-width: 105px; }
+  #modalBox #trBatchRows [data-b-merchant] { flex: 1 1 0; }
+  @media (max-width: 639px) {
+    #modalBox .ui9-core-form .ui9-field-control.w-full:is(input,select):not([type="file"]) {
+      height: 34px; border-radius: 9px;
+    }
+    #modalBox .ui9-core-form { --ui9-section-gap: 10px; }
+    #modalBox .ui9-core-form > :not([hidden]) ~ :not([hidden]) { margin-top: var(--ui9-section-gap); }
+    #modalBox .ui9-core-form > .hidden { margin-top: 0; }
+    #modalBox .ui9-transit-schedule { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    #modalBox .ui9-transit-schedule > :first-child { grid-column: 1 / -1; }
+  }
+  @media (min-width: 375px) and (max-width: 639px) {
+    #modalBox .ui9-flight-pair,
+    #modalBox .ui9-flight-triplet { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    #modalBox .ui9-flight-triplet > :first-child { grid-column: 1 / -1; }
+  }
+  @media (min-width: 640px) {
+    #modalBox .ui9-titlebar { min-height: 34px; }
+    #modalBox .modal-form > button[type="submit"],
+    #modalBox .modal-actions > button[type="submit"],
+    #modalBox .modal-actions > button.muji-btn,
+    #modalBox .ui9-tax-primary,
+    #modalBox .ui9-confirm-actions > button { min-height: 40px; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
     .muji-btn:active { transform: none; }
@@ -2548,23 +3395,72 @@
       const modalHeading = box.querySelector('h1, h2, h3, [role="heading"]');
       if (modalHeading) box.setAttribute('aria-label', modalHeading.textContent.trim() || '對話視窗');
       else box.removeAttribute('aria-label');
-      // 共用視窗標記：讓新增／編輯視窗沿用一致的標題、欄位與操作區規則。
+      decorateModalPresentation(box);
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      // 新視窗從標題開始；確認視窗取消時仍由 closeModal 還原原本捲動位置。
+      box.scrollTop = 0;
+      requestAnimationFrame(() => box.focus({ preventScroll: true }));
+    }
+
+    // Phase 6.4: presentation/accessibility only. Do not rewrite form fields, values,
+    // handlers, required rules, existing label bindings, or confirmation return nodes.
+    function decorateModalPresentation(box) {
       box.querySelectorAll('form').forEach(form => {
         form.classList.add('modal-form');
         const last = form.lastElementChild;
         if (last && last.tagName === 'DIV' && last.querySelector('button')) last.classList.add('modal-actions');
       });
-      const titlebar = box.firstElementChild;
-      if (titlebar && titlebar.children.length <= 2 && titlebar.querySelector('h1, h2, h3') && titlebar.querySelector('button')) {
-        titlebar.classList.add('modal-titlebar');
-        const closeButton = Array.from(titlebar.children).reverse().find(child => child.tagName === 'BUTTON');
-        if (closeButton && !closeButton.hasAttribute('aria-label') && !closeButton.hasAttribute('title')) {
-          closeButton.setAttribute('aria-label', '關閉視窗');
+
+      // Find only a real close action next to the primary heading (including nested sheets).
+      const heading = box.querySelector('h1, h2, h3');
+      box.querySelectorAll('button.ui7-close').forEach(btn => {
+        const bar = btn.parentElement;
+        if (bar && heading && bar.contains(heading)) {
+          bar.classList.add('modal-titlebar', 'ui9-titlebar');
+          if (!btn.hasAttribute('aria-label') && !btn.hasAttribute('title')) btn.setAttribute('aria-label', '關閉視窗');
         }
-      }
-      overlay.classList.remove('hidden');
-      overlay.classList.add('flex');
-      requestAnimationFrame(() => box.focus({ preventScroll: true }));
+      });
+
+      const fieldSelector = 'input[id]:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]), select[id], textarea[id]';
+      const directFields = parent => parent ? Array.from(parent.children).filter(el => el.matches(fieldSelector)) : [];
+      box.querySelectorAll('label').forEach(label => {
+        // Preserve native wrapping labels, explicit bindings and multi-control/group labels.
+        let field = label.control;
+        if (!field && !label.hasAttribute('for') && !label.querySelector('input,select,textarea,button')) {
+          const parent = label.parentElement;
+          const own = directFields(parent);
+          const grand = parent?.parentElement;
+          if (parent?.querySelectorAll('label').length === 1 && own.length === 1) {
+            field = own[0];
+          } else if (parent?.querySelectorAll('label').length === 1 && own.length === 0 &&
+                     grand?.querySelectorAll('label').length === 1 &&
+                     parent?.tagName === 'DIV' && parent.nextElementSibling?.matches(fieldSelector)) {
+            const siblings = directFields(grand);
+            if (siblings.length === 1) field = siblings[0];
+          }
+          if (field && field.id && box.contains(field)) label.htmlFor = field.id;
+        }
+        if (!field || !box.contains(field) || !field.matches(fieldSelector)) return;
+        label.classList.add('ui9-field-label');
+        field.classList.add('ui9-field-control');
+        if (field.parentElement && (label.parentElement === field.parentElement ||
+            label.parentElement?.parentElement === field.parentElement)) {
+          field.parentElement.classList.add('ui9-field-block');
+        }
+        if (field.required) {
+          label.classList.add('ui9-required');
+          if (!/[*＊]/.test(label.textContent)) label.classList.add('ui9-required-mark');
+        }
+        if (label.parentElement !== field.parentElement &&
+            label.parentElement?.parentElement === field.parentElement) {
+          const head = label.parentElement;
+          if (Array.from(head.children).some(el => el.tagName === 'BUTTON')) {
+            head.classList.add('ui9-field-head');
+            Array.from(head.children).filter(el => el.tagName === 'BUTTON').forEach(btn => btn.classList.add('ui9-field-action'));
+          }
+        }
+      });
     }
 
     function closeModal() {
@@ -2638,14 +3534,14 @@
               </span>
               <h3 class="text-sm font-semibold text-[#3A3734]">${escapeHtml(title)}</h3>
             </div>
-            <button type="button" onclick="closeModal()" class="text-[#7D766D] hover:text-[#3A3734] p-1 cursor-pointer">
+            <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] hover:text-[#3A3734] p-1 cursor-pointer" aria-label="關閉視窗">
               <i class="fa-solid fa-xmark"></i>
             </button>
           </div>
 
           <p class="text-xs text-[#7D766D] leading-relaxed whitespace-pre-line bg-white border border-[#EAE6DF] rounded-xl p-3">${escapeHtml(cleanMessage)}</p>
 
-          <div class="grid grid-cols-2 gap-2 pt-1">
+          <div class="ui9-confirm-actions grid grid-cols-2 gap-2 pt-1">
             <button type="button" onclick="closeModal()"
               class="muji-btn bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#3A3734] py-2.5 font-medium">
               ${escapeHtml(cancelText)}
@@ -2779,7 +3675,7 @@
       const padClass = compactPadding ? 'px-2.5 py-2' : 'px-3 py-2';
       return `
         <div>
-          <label class="block font-medium text-[#7D766D] mb-1">${escapeHtml(label)}</label>
+          <label for="${escapeAttr(id)}" class="block font-medium text-[#7D766D] mb-1">${escapeHtml(label)}</label>
           <input type="text" id="${escapeAttr(id)}" ${required ? 'required' : ''}
             inputmode="numeric" maxlength="5" placeholder="${escapeAttr(placeholder)}"
             oninput="handle24hTimeTyping(this)" onblur="format24hTimeOnBlur(this)"
@@ -2800,9 +3696,9 @@
       const buildUrlBlock = (id, label, val, placeholder) => `
         <div>
           <div class="flex items-center justify-between mb-1">
-            <label class="font-medium text-[#7D766D]">${escapeHtml(label)}</label>
+            <label for="${escapeAttr(id)}" class="font-medium text-[#7D766D]">${escapeHtml(label)}</label>
             <button type="button" onclick="pasteClipboardToInput('${escapeJsAttr(id)}')"
-              class="text-[10px] text-[#5E7867] hover:underline inline-flex items-center gap-1 cursor-pointer">
+              class="ui9-paste text-[10px] text-[#5E7867] hover:underline inline-flex items-center gap-1 cursor-pointer">
               <i class="fa-regular fa-paste"></i>貼上
             </button>
           </div>
@@ -2827,7 +3723,7 @@
       if (rows > 1) {
         return `
           <div>
-            <label class="block font-medium text-[#7D766D] mb-1">${escapeHtml(label)}</label>
+            <label for="${escapeAttr(id)}" class="block font-medium text-[#7D766D] mb-1">${escapeHtml(label)}</label>
             <textarea id="${escapeAttr(id)}" rows="${rows}" placeholder="${escapeAttr(placeholder)}"
               class="w-full bg-white border border-[#EAE6DF] rounded-xl p-2.5">${escapeHtml(value)}</textarea>
           </div>
@@ -2835,7 +3731,7 @@
       }
       return `
         <div>
-          <label class="block font-medium text-[#7D766D] mb-1">${escapeHtml(label)}</label>
+          <label for="${escapeAttr(id)}" class="block font-medium text-[#7D766D] mb-1">${escapeHtml(label)}</label>
           <input type="text" id="${escapeAttr(id)}" value="${escapeHtml(value)}" placeholder="${escapeAttr(placeholder)}"
             class="w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
         </div>
@@ -3301,7 +4197,7 @@
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">${actionVerb}至旅程</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="confirmSendToTrip(event, '${escapeJsAttr(sourceKind)}', ${dayIdx}, '${escapeJsAttr(itemId)}')" class="space-y-3 text-xs">
           <input type="hidden" id="sendSourceTripId" value="${escapeAttr(currentTrip?.id || '')}" />
@@ -4601,7 +5497,7 @@
               : `尚未設定日期 · ${(t.days || []).length} 天`;
 
             return `
-              <div class="${cardAppearanceClass} p-3.5 space-y-2.5 transition-all">
+              <div class="ui6-trip-card ${cardAppearanceClass} p-3.5 space-y-2.5 transition-all">
                 <div class="flex items-start justify-between gap-2">
                   <button type="button" onclick="enterTrip('${escapeJsAttr(t.id)}', '${statusCfg.defaultP}')"
                     class="text-left min-w-0 flex-1 cursor-pointer">
@@ -4627,7 +5523,7 @@
                 ${topPicks.length > 0 ? `
                   <div onclick="enterTrip('${escapeJsAttr(t.id)}', 'posttrip')"
                     title="點擊前往此趟的「旅途完成」查看完整 Top 5 與心得"
-                    class="rounded-xl px-2.5 py-2 space-y-1 cursor-pointer transition-colors ${
+                    class="ui6-trip-favorites rounded-xl px-2.5 py-2 space-y-1 cursor-pointer transition-colors ${
                       isPast ? 'bg-[#EAE6DF]/75 hover:bg-[#E3DDD2]' : 'bg-[#F7F6F2] hover:bg-[#EFECE6]'
                     }">
                     <div class="flex items-center justify-between text-[10px] font-semibold text-[#8C7A6B]">
@@ -4647,7 +5543,7 @@
                         return `
                           <div class="flex items-baseline gap-1.5 min-w-0 leading-snug">
                             <span class="font-bold text-[#8C7A6B] shrink-0">${idx + 1}.</span>
-                            <span class="shrink-0">${renderEventTitleWithCategoryIcon(cleanTitle, p.type, true)}</span>
+                            <span class="ui6-trip-pick-name shrink-0">${renderEventTitleWithCategoryIcon(cleanTitle, p.type, true)}</span>
                             ${cleanReason ? `
                               <span class="text-[10px] text-[#7D766D] truncate min-w-0">· ${escapeHtml(cleanReason)}</span>
                             ` : ''}
@@ -4658,7 +5554,7 @@
                   </div>
                 ` : ''}
 
-                <div class="pt-2.5 border-t ${subDividerClass} flex items-center justify-between gap-2 text-[11px]">
+                <div class="ui6-trip-summary pt-2.5 border-t ${subDividerClass} flex items-center justify-between gap-2 text-[11px]">
                   <span class="text-[#7D766D] shrink-0">採買 ${shopBought}/${shopTotal} 項</span>
                   <div class="inline-grid grid-cols-3 p-0.5 rounded-xl border ${segmentBarClass} shrink-0">
                     <button type="button" onclick="enterTrip('${escapeJsAttr(t.id)}', 'prep')"
@@ -4698,7 +5594,7 @@
       const filtered = getSortedFilteredCandidateVault(candVault);
 
       return `
-        <section class="space-y-2.5">
+        <section class="ui6-vault-section space-y-2.5">
           <div class="flex items-center justify-between gap-2 px-0.5">
             <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5 min-w-0">
               <i class="fa-solid fa-bookmark text-[#8C7A6B] text-xs shrink-0" aria-hidden="true"></i>
@@ -4718,7 +5614,7 @@
             </div>
           </div>
 
-          <form onsubmit="addOverviewCandidateQuick(event)" class="muji-card p-3 space-y-2 text-xs">
+          <form onsubmit="addOverviewCandidateQuick(event)" class="ui6-list-composer muji-card p-3 space-y-2 text-xs">
             <div class="flex gap-1.5">
               <select id="ovCandCat"
                 class="h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-2 font-medium text-[#3A3734] shrink-0">
@@ -4745,7 +5641,7 @@
           </form>
 
           ${availableCities.length > 0 ? `
-            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <div class="ui6-filter-row flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
               <button type="button" onclick="overviewCandidateCityFilter='all'; renderMainContent(true);"
                 class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${
                   overviewCandidateCityFilter === 'all' ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
@@ -4759,7 +5655,7 @@
             </div>
           ` : ''}
 
-          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <div class="ui6-filter-row flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             <button type="button" onclick="overviewCandidateStarredOnly=!overviewCandidateStarredOnly; renderMainContent(true);"
               class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center gap-1 cursor-pointer transition-colors ${
                 overviewCandidateStarredOnly
@@ -4797,7 +5693,7 @@
             const safeMapUrl = sanitizeUrl(c.mapUrl);
 
             return `
-              <div class="muji-card p-3.5 space-y-2 ${isStarred ? 'border-[#E6D4AA] bg-[#FFFEFA]' : ''}">
+              <div class="ui6-vault-card muji-card p-3.5 space-y-2 ${isStarred ? 'border-[#E6D4AA] bg-[#FFFEFA]' : ''}">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0 flex-1 space-y-1">
                     <div class="flex items-center gap-1.5 flex-wrap">
@@ -4864,7 +5760,7 @@
                 </div>
 
                 ${isGroupBundle && bundleList.length > 0 ? `
-                  <div class="bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl px-2.5 py-2 space-y-1.5 text-xs">
+                  <div class="ui6-vault-subitems bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl px-2.5 py-2 space-y-1.5 text-xs">
                     ${bundleList.map((be, bIdx) => {
                       const subTitle = stripLeadingVisualIcons(be?.title || be?.name || '').trim();
                       const subHours = String(be?.hours || '').trim();
@@ -5154,7 +6050,7 @@
         </div>
 
         ${composerMode === 'inline' ? `
-          <form onsubmit="addOverviewIdeaQuick(event)" class="muji-card p-3 space-y-2 text-xs">
+          <form onsubmit="addOverviewIdeaQuick(event)" class="ui6-list-composer muji-card p-3 space-y-2 text-xs">
             <div class="flex gap-1.5">
               <input type="text" id="ovIdeaBrand" placeholder="品牌（選填，如 DIOR）"
                 class="w-32 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-2.5 h-9 text-[11px] shrink-0">
@@ -5174,7 +6070,7 @@
         ` : ''}
 
         ${(locTabs.length > 0 || unlocatedCount > 0) ? `
-          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <div class="ui6-filter-row flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             <button type="button" onclick="shoppingIdeaLocationFilter='all'; renderMainContent(true);"
               class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${activeLocFilter === 'all' ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">全部地點 (${brandScopedVault.length})</button>
             ${locTabs.map(([loc, count]) => `
@@ -5188,7 +6084,7 @@
           </div>
         ` : ''}
 
-        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <div class="ui6-filter-row flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           <button type="button" onclick="shoppingIdeaBrandFilter='all'; shoppingIdeaLocationFilter='all'; renderMainContent(true);"
             class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${activeBrandFilter === 'all' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">全部品牌 (${vault.length})</button>
           ${unbrandedCount > 0 ? `
@@ -5207,10 +6103,10 @@
           ` : groups.map(group => {
             const boughtCount = group.items.filter(i => i.status === 'bought').length;
             return `
-              <div class="rounded-2xl border border-[#EAE6DF] bg-[#FAF8F4] p-3.5 space-y-2.5">
+              <div class="ui6-shop-group rounded-2xl border border-[#EAE6DF] bg-[#FAF8F4] p-3.5 space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2 min-w-0">
-                    <span class="text-sm font-semibold text-[#3A3734] truncate">${escapeHtml(group.groupKey)}</span>
+                    <span class="ui6-shop-group-name text-sm font-semibold text-[#3A3734] truncate">${escapeHtml(group.groupKey)}</span>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#E9EFEA] text-[#5E7867] tabular-nums shrink-0">
                       ${boughtCount > 0 ? `已買 ${boughtCount}/${group.items.length}` : `${group.items.length} 項`}
                     </span>
@@ -5220,17 +6116,18 @@
                 <div class="space-y-2">
                   ${group.items.map(m => {
                     const st = m.status || 'watching';
+                    const permanent = isPermanentShoppingIdea(m);
                     const inTripItem = tripShopList.find(s => s.masterId === m.id || s.name === m.name);
                     const alreadyInTrip = Boolean(inTripItem);
                     const boughtInThisTrip = Boolean(inTripItem && inTripItem.bought);
 
                     return `
-                      <div class="rounded-xl border border-[#E6E1D8] px-3 py-2.5 transition-colors ${st === 'bought' ? 'bg-[#F5F7F4]/90' : 'bg-white'}">
+                      <div class="ui6-shop-idea-row rounded-xl border border-[#E6E1D8] px-3 py-2.5 transition-colors ${st === 'bought' ? 'bg-[#F5F7F4]/90' : 'bg-white'}">
                         <div class="flex items-center justify-between gap-2">
                           <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                            ${renderLuxuryCheckButton(st, m.id, 'cycleShoppingIdeaStatus')}
-                            <button type="button" onclick="cycleShoppingIdeaStatus('${escapeJsAttr(m.id)}')"
-                              class="text-sm font-medium truncate text-left cursor-pointer ${
+                            ${renderLuxuryCheckButton(st, m.id, 'cycleShoppingIdeaStatus', permanent)}
+                            <button type="button" onclick="cycleShoppingIdeaStatus('${escapeJsAttr(m.id)}')" title="${permanent ? '切換購買狀態' : '勾選或點品名後會移出靈感庫'}"
+                              class="ui6-shop-name text-sm font-medium truncate text-left cursor-pointer ${
                                 st === 'skipped' ? 'line-through text-[#9A9288]' : st === 'bought' ? 'text-[#6E6A63]' : 'text-[#3A3734]'
                               }">${escapeHtml(m.name || '')}</button>
                           </div>
@@ -5243,9 +6140,10 @@
                           </div>
                         </div>
 
-                        ${(m.category || m.defaultLocation || m.lastBoughtInfo || m.note) ? `
+                        ${(!permanent || m.category || m.defaultLocation || m.lastBoughtInfo || m.note) ? `
                           <div class="pl-7 mt-1 space-y-0.5 text-[11px] text-[#7D766D]">
                             <div class="flex items-center gap-1.5 flex-wrap">
+                              ${!permanent ? `<span class="ui8-remove-note text-[10px]" title="點勾選或品名即視為買完並移出靈感庫">勾選即移出</span>` : ''}
                               ${m.category ? `<span class="bg-[#F2EFEA] text-[#6E6257] px-2 py-0.5 rounded-md">${escapeHtml(m.category)}</span>` : ''}
                               ${m.defaultLocation ? `<span class="bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md font-medium">${escapeHtml(m.defaultLocation)}</span>` : ''}
                               ${m.lastBoughtInfo ? `<span class="text-[#5E7867]">上次紀錄：${escapeHtml(m.lastBoughtInfo)}</span>` : ''}
@@ -5331,13 +6229,18 @@
         filtered = filtered.filter(i => (i.location || '') === shopLocationFilter);
       }
 
+      // Counts follow the existing location filter; the top tab remains trip-wide.
+      const locationScoped = shopLocationFilter === 'all'
+        ? shoppingList : shoppingList.filter(i => (i.location || '') === shopLocationFilter);
+      const scopedBought = locationScoped.filter(i => i.bought).length;
+
       const sortedFiltered = [
         ...filtered.filter(i => !i.bought),
         ...filtered.filter(i => i.bought)
       ];
 
       return `
-        <section class="grid grid-cols-2 border-b border-[#EAE6DF] text-xs">
+        <section class="ui6-list-subtabs grid grid-cols-2 border-b border-[#EAE6DF] text-xs">
           <button type="button" onclick="shopViewMode='trip'; renderMainContent(true); updateBadges();"
             class="py-2 px-1 border-b-2 transition-colors cursor-pointer truncate ${
               activeSubTab === 'trip'
@@ -5357,14 +6260,14 @@
         </section>
 
         ${activeSubTab === 'trip' ? `
-          <div class="flex items-center justify-between gap-2 px-0.5">
-            <div class="flex items-center gap-1.5 text-xs">
-              <button type="button" onclick="shopStatusFilter='all'; renderMainContent(true);"
-                class="h-7 px-2.5 rounded-lg border leading-none inline-flex items-center cursor-pointer ${shopStatusFilter === 'all' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">全部</button>
-              <button type="button" onclick="shopStatusFilter='unbought'; renderMainContent(true);"
-                class="h-7 px-2.5 rounded-lg border leading-none inline-flex items-center cursor-pointer ${shopStatusFilter === 'unbought' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">未買</button>
-              <button type="button" onclick="shopStatusFilter='bought'; renderMainContent(true);"
-                class="h-7 px-2.5 rounded-lg border leading-none inline-flex items-center cursor-pointer ${shopStatusFilter === 'bought' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">已買</button>
+          <div class="ui8-shop-toolbar flex items-center justify-between gap-2 px-0.5">
+            <div class="flex items-center gap-1.5 text-xs" role="group" aria-label="依目前地點篩選購買狀態">
+              <button type="button" onclick="shopStatusFilter='all'; renderMainContent(true);" aria-pressed="${shopStatusFilter === 'all'}"
+                class="h-7 px-2.5 rounded-lg border leading-none inline-flex items-center cursor-pointer ${shopStatusFilter === 'all' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">全部 <span class="ui8-filter-count">${locationScoped.length}</span></button>
+              <button type="button" onclick="shopStatusFilter='unbought'; renderMainContent(true);" aria-pressed="${shopStatusFilter === 'unbought'}"
+                class="h-7 px-2.5 rounded-lg border leading-none inline-flex items-center cursor-pointer ${shopStatusFilter === 'unbought' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">未買 <span class="ui8-filter-count">${locationScoped.length - scopedBought}</span></button>
+              <button type="button" onclick="shopStatusFilter='bought'; renderMainContent(true);" aria-pressed="${shopStatusFilter === 'bought'}"
+                class="h-7 px-2.5 rounded-lg border leading-none inline-flex items-center cursor-pointer ${shopStatusFilter === 'bought' ? 'bg-[#8C7A6B] text-white border-[#8C7A6B] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'}">已買 <span class="ui8-filter-count">${scopedBought}</span></button>
             </div>
 
             ${!locked ? `
@@ -5377,13 +6280,13 @@
           </div>
 
           ${locations.length > 0 ? `
-            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              <button type="button" onclick="shopLocationFilter='all'; renderMainContent(true);"
+            <div class="ui6-filter-row flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              <button type="button" onclick="shopLocationFilter='all'; renderMainContent(true);" aria-pressed="${shopLocationFilter === 'all'}"
                 class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${
                   shopLocationFilter === 'all' ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
                 }">全部地點</button>
               ${locations.map(loc => `
-                <button type="button" data-loc="${escapeHtml(loc)}" onclick="shopLocationFilter=this.dataset.loc; renderMainContent(true);"
+                <button type="button" data-loc="${escapeHtml(loc)}" onclick="shopLocationFilter=this.dataset.loc; renderMainContent(true);" aria-pressed="${shopLocationFilter === loc}"
                   class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${
                     shopLocationFilter === loc ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
                   }">${escapeHtml(loc)}</button>
@@ -5393,17 +6296,17 @@
 
           <div class="space-y-2">
             ${sortedFiltered.length === 0 ? `
-              <div class="muji-card p-6 text-center text-xs text-[#7D766D]">此篩選條件下尚無購物項目。</div>
+              <div class="muji-card p-6 text-center text-xs text-[#7D766D]">${total === 0 ? '本趟尚無購物項目。' : '此篩選條件下尚無購物項目。'}</div>
             ` : sortedFiltered.map(item => `
-              <div class="muji-card p-3 flex items-start justify-between gap-2.5 transition-opacity ${item.bought ? 'opacity-60' : ''}">
+              <div class="ui6-trip-shop-row muji-card p-3 flex items-start justify-between gap-2.5 transition-opacity ${item.bought ? 'opacity-60' : ''}">
                 <label class="flex items-start gap-2.5 flex-1 min-w-0 ${locked ? 'cursor-default' : 'cursor-pointer'}">
                   <input type="checkbox" ${item.bought ? 'checked' : ''} ${locked ? 'disabled' : `onchange="toggleTripShopItem('${escapeJsAttr(item.id)}')"`}
                     class="w-4 h-4 mt-0.5 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
                   <div class="min-w-0 flex-1">
-                    <div class="text-sm font-medium ${item.bought ? 'line-through text-[#7D766D]' : 'text-[#3A3734]'}">${escapeHtml(item.name)}</div>
+                    <div class="ui6-shop-name text-sm font-medium ${item.bought ? 'line-through text-[#7D766D]' : 'text-[#3A3734]'}">${escapeHtml(item.name)}</div>
                     <div class="flex items-center gap-1.5 flex-wrap mt-1 text-[11px] text-[#7D766D]">
                       ${item.location ? `<span class="bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md font-medium">${escapeHtml(item.location)}</span>` : ''}
-                      ${item.dueDate ? `<span class="bg-[#FDF4F4] text-[#9C4646] px-2 py-0.5 rounded-md font-medium">死線 ${formatShortDate(item.dueDate)}</span>` : ''}
+                      ${item.dueDate ? `<span class="${item.bought ? 'bg-[#F2EFEA] text-[#7D766D]' : 'bg-[#FDF4F4] text-[#9C4646]'} px-2 py-0.5 rounded-md font-medium">死線 ${formatShortDate(item.dueDate)}</span>` : ''}
                       ${item.eventTitle ? `
                         <button type="button"
                           data-jump-day-idx="${Number.isInteger(item.dayIdx) ? item.dayIdx : 0}"
@@ -5480,7 +6383,7 @@
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">建立新旅程</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="createNewTrip(event)" class="space-y-3 text-xs">
           <div>
@@ -5588,7 +6491,7 @@
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">編輯旅程基本資料</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="saveEditedTrip(event, '${escapeJsAttr(trip.id)}')" class="space-y-3 text-xs">
           <div>
@@ -5918,7 +6821,7 @@
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">帶入旅程：「${escapeHtml(m.name)}」</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="confirmAssignIdeaToTrip(event, '${escapeJsAttr(m.id)}')" class="space-y-3 text-xs">
           <div>
@@ -5975,7 +6878,7 @@
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">編輯購物靈感</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="saveEditedVaultItem(event, '${escapeJsAttr(m.id)}')" class="space-y-3 text-xs">
           <div class="grid grid-cols-2 gap-2">
@@ -6372,7 +7275,7 @@
             <h3 class="text-sm font-semibold text-[#3A3734]">管理常用飯店</h3>
           </div>
           <button type="button" onclick="closeModal()" title="關閉視窗"
-            class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] flex items-center justify-center cursor-pointer shrink-0">
+            class="ui7-close w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] flex items-center justify-center cursor-pointer shrink-0" aria-label="關閉視窗">
             <i class="fa-solid fa-xmark text-xs"></i>
           </button>
         </div>
@@ -6595,14 +7498,14 @@
       const cleanCode = String(code || '').trim();
 
       return `
-        <div class="flex items-center gap-0.5 shrink-0">
+        <div class="ui6-ticket-actions flex items-center gap-0.5 shrink-0">
           ${cleanCode ? `
             <button type="button" data-copy-val="${escapeHtml(cleanCode)}"
               onclick="copyText(this.dataset.copyVal, '${escapeJsAttr(codeCopyLabel)}')"
               title="點擊複製${escapeAttr(codeCopyLabel.replace(/^已複製/, ''))}"
               class="bg-[#F7F6F2] hover:bg-[#EFECE6] border border-[#EAE6DF] px-2 py-0.5 rounded-lg text-[11px] text-[#7D766D] inline-flex items-center gap-1 cursor-pointer max-w-[125px] mr-0.5">
-              <span class="truncate font-semibold text-[#3A3734]">${escapeHtml(codePrefix)}${escapeHtml(cleanCode)}</span>
               <i class="fa-regular fa-copy text-[10px] ${escapeAttr(codeIconCls)} shrink-0" aria-hidden="true"></i>
+              <span class="truncate font-semibold text-[#3A3734]">${escapeHtml(codePrefix)}${escapeHtml(cleanCode)}</span>
             </button>
           ` : ''}
           ${safeWebUrl ? `
@@ -6699,7 +7602,7 @@
             <p>已保留原始預訂，請核對以下日期；範圍外部分不會顯示於每日行程。</p>
             <p class="break-words">${outOfRangeBookingDates.map(entry => escapeHtml(entry.label + '：' + entry.date)).join('、')}</p>
           </div>` : ''}
-        <section class="bg-[#FDF8EE] border border-[#E6D4AA] rounded-2xl p-3.5 space-y-2.5">
+        <section class="ui6-pending-section bg-[#FDF8EE] border border-[#E6D4AA] rounded-2xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="w-5 h-5 rounded-md bg-[#B57C2E] text-white flex items-center justify-center text-[10px] shrink-0">
@@ -6730,7 +7633,7 @@
                 const safeWebUrl = sanitizeUrl(pb.webUrl);
                 const safeMapUrl = sanitizeUrl(pb.mapUrl);
                 return `
-                  <div class="bg-white border ${isOpenNow ? 'border-[#B57C2E]' : 'border-[#EFE3C2]'} rounded-xl p-3 space-y-2">
+                  <div class="ui6-pending-ticket bg-white border ${isOpenNow ? 'border-[#B57C2E]' : 'border-[#EFE3C2]'} rounded-xl p-3 space-y-2">
                     <div class="flex items-start justify-between gap-2">
                       <div class="flex items-center gap-1.5 flex-wrap min-w-0">
                         <span class="text-[10px] font-medium px-2 py-0.5 rounded-md ${cat.cls}">${cat.label}</span>
@@ -6787,7 +7690,7 @@
           `}
         </section>
 
-        <section class="space-y-2.5">
+        <section class="ui6-booking-section space-y-2.5">
           <div class="flex items-center justify-between px-0.5">
             <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5">
               <i class="fa-solid fa-star text-[#8C7A6B] text-xs" aria-hidden="true"></i>
@@ -6806,9 +7709,9 @@
             <div class="muji-card p-5 text-center text-xs text-[#7D766D]">尚無預訂行程，新增後自動同步至每日行程。</div>
           ` : [...reservations].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)).map(res => {
             return `
-              <div class="muji-card p-3.5 space-y-2">
-                <div class="flex items-center justify-between gap-1.5">
-                  <span class="text-xs font-semibold text-[#3A3734] bg-[#F7F6F2] border border-[#EAE6DF] px-2 py-0.5 rounded-md tabular-nums">
+              <div class="ui6-ticket ui6-ticket-reservation muji-card p-3.5 space-y-2">
+                <div class="ui6-ticket-header flex items-center justify-between gap-1.5">
+                  <span class="ui6-ticket-date text-xs font-semibold text-[#3A3734] bg-[#F7F6F2] border border-[#EAE6DF] px-2 py-0.5 rounded-md tabular-nums">
                     ${formatShortDate(res.date)} (${getWeekdayStr(res.date)}) ${escapeHtml(res.time || '')}
                   </span>
 
@@ -6837,7 +7740,7 @@
           }).join('')}
         </section>
 
-        <section class="space-y-2.5 pt-1">
+        <section class="ui6-booking-section space-y-2.5 pt-1">
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5">
               <i class="fa-solid fa-bed text-[#5E7867] text-xs"></i>
@@ -6866,8 +7769,8 @@
             const roomBadgeText = roomVal ? `${roomVal}${/房$/.test(roomVal) ? '' : '房'}` : '';
             const priceBadgeText = formatHotelPriceBadgeText(ht);
             return `
-              <div class="muji-card p-3.5 space-y-2">
-                <div class="flex items-center justify-between gap-1.5">
+              <div class="ui6-ticket ui6-ticket-hotel muji-card p-3.5 space-y-2">
+                <div class="ui6-ticket-header flex items-center justify-between gap-1.5">
                   <div class="flex items-center gap-1.5 flex-wrap min-w-0">
                     <span class="inline-flex items-center text-[10px] font-medium bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md">飯店 #${idx + 1}</span>
                     ${roomBadgeText ? (
@@ -6909,7 +7812,7 @@
 
                 <h3 class="text-sm font-semibold text-[#3A3734] leading-snug">${renderEventTitleWithCategoryIcon(ht.name, 'bed')}</h3>
 
-                <div class="grid grid-cols-2 gap-2 bg-[#F7F6F2] p-2.5 rounded-lg border border-[#EAE6DF] text-xs">
+                <div class="ui6-ticket-facts grid grid-cols-2 gap-2 bg-[#F7F6F2] p-2.5 rounded-lg border border-[#EAE6DF] text-xs">
                   <div>
                     <div class="text-[10px] font-medium text-[#5E7867]">入住日</div>
                     <div class="font-semibold text-[#3A3734] mt-0.5 tabular-nums">${formatShortDate(ht.checkInDate)} ${escapeHtml(ht.checkInTime || '15:00')}</div>
@@ -6935,7 +7838,7 @@
           }).join('')}
         </section>
 
-        <section class="space-y-2.5 pt-1">
+        <section class="ui6-booking-section space-y-2.5 pt-1">
           <div class="flex items-center justify-between px-0.5">
             <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5">
               <i class="fa-solid fa-plane-departure text-[#5E7867] text-xs" aria-hidden="true"></i>
@@ -6959,8 +7862,8 @@
             const copySummary = `${fl.airline || ''} ${fl.flightNo || ''}${fl.bookingCode ? `（PNR ${fl.bookingCode}）` : ''} ${fl.date || ''} ${depDisplay} ${fl.depTime || ''} → ${arrDisplay} ${fl.arrTime || ''}（${flightArrivalLabel(fl)}）`.replace(/\s+/g, ' ').trim();
 
             return `
-              <div class="muji-card p-3.5 space-y-2">
-                <div class="flex items-center justify-between gap-2">
+              <div class="ui6-ticket ui6-ticket-flight muji-card p-3.5 space-y-2">
+                <div class="ui6-ticket-header flex items-center justify-between gap-2">
                   <div class="flex items-center gap-1.5 flex-wrap min-w-0">
                     <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-md ${
                       fl.direction === '去程' ? 'bg-[#E9EFEA] text-[#5E7867]' : 'bg-[#EFECE6] text-[#8C7A6B]'
@@ -6968,24 +7871,24 @@
                     <span class="text-xs font-semibold text-[#3A3734]">${escapeHtml(fl.airline || '')} ${escapeHtml(fl.flightNo || '')}</span>
                   </div>
 
-                  <div class="flex items-center gap-0.5 shrink-0">
+                  <div class="ui6-ticket-actions flex items-center gap-0.5 shrink-0">
                     ${fl.bookingCode ? `
                       <button type="button" data-copy-val="${escapeHtml(fl.bookingCode)}" onclick="copyText(this.dataset.copyVal, '已複製訂位代號')" title="點擊複製訂位代號 (PNR)"
                         class="bg-[#F7F6F2] hover:bg-[#EFECE6] border border-[#EAE6DF] px-2 py-0.5 rounded-lg text-[11px] text-[#7D766D] flex items-center gap-1 cursor-pointer max-w-[125px] mr-0.5">
+                        <i class="fa-regular fa-copy text-[10px] text-[#5E7867] shrink-0" aria-hidden="true"></i>
                         <span class="truncate font-semibold text-[#3A3734]">${escapeHtml(fl.bookingCode)}</span>
-                        <i class="fa-regular fa-copy text-[10px] text-[#5E7867] shrink-0"></i>
                       </button>
                     ` : ''}
                     ${!locked ? `
-                      <button type="button" onclick="openFlightModal('${escapeJsAttr(fl.id)}')" title="編輯"
-                        class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                      <button type="button" onclick="deleteFlight('${escapeJsAttr(fl.id)}')" title="刪除"
-                        class="text-[#7D766D] hover:text-[#9C4646] p-1 text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
+                      <button type="button" onclick="openFlightModal('${escapeJsAttr(fl.id)}')" title="編輯" aria-label="編輯航班"
+                        class="w-7 h-7 rounded-lg inline-flex items-center justify-center text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] text-xs cursor-pointer"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+                      <button type="button" onclick="deleteFlight('${escapeJsAttr(fl.id)}')" title="刪除" aria-label="刪除航班"
+                        class="w-7 h-7 rounded-lg inline-flex items-center justify-center text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] text-xs cursor-pointer"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
                     ` : ''}
                   </div>
                 </div>
 
-                <div class="grid grid-cols-3 items-center text-center py-1">
+                <div class="ui6-flight-route grid grid-cols-3 items-center text-center py-1">
                   <div>
                     <div class="text-base font-semibold text-[#3A3734] tabular-nums">${escapeHtml(fl.depTime || '')}</div>
                     <div class="text-xs text-[#7D766D]">${escapeHtml(depDisplay)}</div>
@@ -7001,7 +7904,7 @@
                   </div>
                 </div>
 
-                <div class="ticket-divider pt-2 flex justify-between items-center text-[11px] text-[#7D766D]">
+                <div class="ui6-flight-stub ticket-divider pt-2 flex justify-between items-center text-[11px] text-[#7D766D]">
                   <span>${checkIn.time ? `${escapeHtml(checkIn.date)} ${escapeHtml(checkIn.time)} 抵達機場報到` : '已同步至行程'}</span>
                   <button type="button" data-copy-val="${escapeHtml(copySummary)}" onclick="copyText(this.dataset.copyVal, '已複製航班')"
                     class="font-medium text-[#5E7867] hover:underline cursor-pointer">
@@ -7013,7 +7916,7 @@
           }).join('')}
         </section>
 
-        <section class="space-y-2.5 pt-1">
+        <section class="ui6-booking-section space-y-2.5 pt-1">
           <div class="flex items-center justify-between px-0.5">
             <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5">
               <i class="fa-solid fa-bus text-[#5E7867] text-xs" aria-hidden="true"></i>
@@ -7035,9 +7938,9 @@
               ? `${escapeHtml(tb.depStation || '出發站')} → ${escapeHtml(tb.arrStation || '抵達站')}`
               : '';
             return `
-              <div class="muji-card p-3.5 space-y-2">
-                <div class="flex items-center justify-between gap-1.5">
-                  <span class="text-xs font-semibold text-[#3A3734] bg-[#F7F6F2] border border-[#EAE6DF] px-2 py-0.5 rounded-md tabular-nums">
+              <div class="ui6-ticket ui6-ticket-transit muji-card p-3.5 space-y-2">
+                <div class="ui6-ticket-header flex items-center justify-between gap-1.5">
+                  <span class="ui6-ticket-date text-xs font-semibold text-[#3A3734] bg-[#F7F6F2] border border-[#EAE6DF] px-2 py-0.5 rounded-md tabular-nums">
                     ${formatShortDate(tb.date)} (${getWeekdayStr(tb.date)}) ${escapeHtml(tb.depTime || '')}${tb.arrTime ? ` – ${escapeHtml(tb.arrTime)}` : ''}
                   </span>
 
@@ -7059,7 +7962,7 @@
                 <h3 class="text-sm font-semibold text-[#3A3734] leading-snug">${renderEventTitleWithCategoryIcon(tb.name, 'transport')}</h3>
 
                 ${(routeText || tb.seatInfo) ? `
-                  <div class="bg-[#F7F6F2] px-2.5 py-2 rounded-lg border border-[#EAE6DF] text-xs space-y-1">
+                  <div class="ui6-ticket-facts bg-[#F7F6F2] px-2.5 py-2 rounded-lg border border-[#EAE6DF] text-xs space-y-1">
                     ${routeText ? `<div class="font-semibold text-[#3A3734]">${routeText}</div>` : ''}
                     ${tb.seatInfo ? `<div class="text-[11px] text-[#7D766D]">車次／座位：${escapeHtml(tb.seatInfo)}</div>` : ''}
                   </div>
@@ -7091,7 +7994,7 @@
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">${pb ? '編輯待完成預約' : '新增待完成預約'}</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="savePendingBooking(event, '${escapeJsAttr(pendingId || '')}')" class="space-y-3 text-xs">
           <div class="grid grid-cols-3 gap-2">
@@ -7252,7 +8155,7 @@
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">轉入正式預訂：${escapeHtml(pb.name)}</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="confirmConvertPendingBooking(event, '${escapeJsAttr(pendingId)}')" class="space-y-3 text-xs">
           <div>
@@ -7484,9 +8387,9 @@
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">${res ? '編輯預訂行程' : '新增預訂行程'}</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="saveReservation(event, '${escapeJsAttr(resId || '')}')" class="space-y-3 text-xs">
+        <form onsubmit="saveReservation(event, '${escapeJsAttr(resId || '')}')" class="ui9-core-form ui9-reservation-form space-y-3 text-xs">
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block font-medium text-[#7D766D] mb-1">預訂分類</label>
@@ -7635,7 +8538,7 @@
             <i class="fa-solid fa-key text-[#5E7867] text-xs shrink-0"></i>
             <span class="truncate">登記房號：${escapeHtml(ht.name)}</span>
           </h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="saveQuickHotelRoom(event, '${escapeJsAttr(ht.id)}')" class="space-y-3 text-xs">
           <div>
@@ -7762,12 +8665,12 @@
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">${ht ? '編輯住宿飯店' : '新增住宿飯店'}</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] hover:text-[#3A3734] p-1 cursor-pointer">
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] hover:text-[#3A3734] p-1 cursor-pointer" aria-label="關閉視窗">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
 
-        <form onsubmit="saveHotel(event, '${escapeJsAttr(hotelId || '')}')" class="space-y-3 text-xs">
+        <form onsubmit="saveHotel(event, '${escapeJsAttr(hotelId || '')}')" class="ui9-core-form ui9-hotel-form space-y-3 text-xs">
           ${vault.length > 0 ? `
             <div class="bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl p-2.5 space-y-1.5">
               <div class="flex items-center justify-between gap-2">
@@ -8170,6 +9073,8 @@
       const activeCls = 'min-w-0 py-1.5 px-2 rounded-lg font-medium bg-white text-[#3A3734] shadow-2xs cursor-pointer truncate';
       const inactiveCls = 'min-w-0 py-1.5 px-2 rounded-lg font-medium text-[#7D766D] hover:text-[#3A3734] cursor-pointer truncate';
 
+      if (rtBtn) rtBtn.setAttribute('aria-pressed', String(mode === 'roundtrip'));
+      if (sgBtn) sgBtn.setAttribute('aria-pressed', String(mode !== 'roundtrip'));
       if (mode === 'roundtrip') {
         rtBox.classList.remove('hidden');
         sgBox.classList.add('hidden');
@@ -8248,10 +9153,10 @@
         openModal(`
           <div class="flex items-center justify-between mb-3">
             <h3 class="text-sm font-semibold text-[#3A3734]">編輯航班</h3>
-            <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
           </div>
-          <form onsubmit="saveFlight(event, '${escapeJsAttr(flightId)}')" class="space-y-3 text-xs">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <form onsubmit="saveFlight(event, '${escapeJsAttr(flightId)}')" class="ui9-core-form ui9-flight-form space-y-3 text-xs">
+            <div class="ui9-flight-pair grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">航段方向</label>
                 <select id="flDir" class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
@@ -8266,7 +9171,7 @@
                   class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
               </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="ui9-flight-triplet grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">航空公司</label>
                 <input type="text" id="flAirline" value="${escapeHtml(fl.airline || '')}"
@@ -8285,7 +9190,7 @@
                   class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="ui9-flight-triplet grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">起始地</label>
                 <input type="text" id="flDepPort" value="${escapeHtml(fl.depAirport || '')}" placeholder="TPE"
@@ -8303,7 +9208,7 @@
                   class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="ui9-flight-triplet grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">目的地</label>
                 <input type="text" id="flArrPort" value="${escapeHtml(fl.arrAirport || '')}" placeholder="NRT"
@@ -8336,16 +9241,16 @@
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">新增航班</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
-        <form onsubmit="saveFlight(event, '')" class="space-y-3 text-xs max-h-[75vh] overflow-y-auto overflow-x-hidden pr-0.5">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#EFECE6] border border-[#EAE6DF]">
-            <button id="flightModeRtBtn" type="button" onclick="toggleFlightCreateMode('roundtrip')"
+        <form onsubmit="saveFlight(event, '')" class="ui9-core-form ui9-flight-form space-y-3 text-xs">
+          <div class="ui9-flight-mode grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#EFECE6] border border-[#EAE6DF]">
+            <button id="flightModeRtBtn" type="button" aria-pressed="true" onclick="toggleFlightCreateMode('roundtrip')"
               class="min-w-0 py-1.5 px-2 rounded-lg font-medium bg-white text-[#3A3734] shadow-2xs cursor-pointer truncate">
               來回票
             </button>
-            <button id="flightModeSgBtn" type="button" onclick="toggleFlightCreateMode('single')"
+            <button id="flightModeSgBtn" type="button" aria-pressed="false" onclick="toggleFlightCreateMode('single')"
               class="min-w-0 py-1.5 px-2 rounded-lg font-medium text-[#7D766D] hover:text-[#3A3734] cursor-pointer truncate">
               單程
             </button>
@@ -8360,7 +9265,7 @@
 
             <div class="bg-white border border-[#EAE6DF] rounded-xl p-3 space-y-2.5">
               <div class="text-[11px] font-semibold text-[#5E7867]">去程資訊</div>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div class="ui9-flight-triplet grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">日期 *</label>
                   <input type="date" id="rtOutDate" ${getTripDateBoundsAttr(trip, defaultStart)} value="${escapeHtml(defaultStart)}"
@@ -8377,7 +9282,7 @@
                     class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium uppercase">
                 </div>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="ui9-flight-pair grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">起始地</label>
                   <input type="text" id="rtOutDepPort" onchange="syncReturnAirportsFromOutbound(false)" placeholder="例如：TPE"
@@ -8389,7 +9294,7 @@
                     class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
                 </div>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="ui9-flight-pair grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">目的地</label>
                   <input type="text" id="rtOutArrPort" onchange="syncReturnAirportsFromOutbound(false)" placeholder="例如：NRT"
@@ -8401,7 +9306,7 @@
                     class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
                 </div>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="ui9-flight-pair grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">起飛時間 *</label>
                   <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
@@ -8426,7 +9331,7 @@
                   依去程反向帶入起迄
                 </button>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div class="ui9-flight-triplet grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">日期 *</label>
                   <input type="date" id="rtBackDate" ${getTripDateBoundsAttr(trip, defaultEnd)} value="${escapeHtml(defaultEnd)}"
@@ -8443,7 +9348,7 @@
                     class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium uppercase">
                 </div>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="ui9-flight-pair grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">回程起始地</label>
                   <input type="text" id="rtBackDepPort" placeholder="自動帶入目的地"
@@ -8455,7 +9360,7 @@
                     class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5 font-medium">
                 </div>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="ui9-flight-pair grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">回程目的地</label>
                   <input type="text" id="rtBackArrPort" placeholder="自動帶入起始地"
@@ -8467,7 +9372,7 @@
                     class="block w-full min-w-0 max-w-full bg-[#F7F6F2] border border-[#EAE6DF] rounded-lg px-2 py-1.5">
                 </div>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="ui9-flight-pair grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div class="min-w-0">
                   <label class="block text-[11px] text-[#7D766D] mb-1">起飛時間 *</label>
                   <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
@@ -8486,7 +9391,7 @@
           </div>
 
           <div id="singleFieldsBox" class="hidden space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="ui9-flight-pair grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">航段方向</label>
                 <select id="sgFlDir" class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2 font-medium">
@@ -8501,7 +9406,7 @@
                   class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-3 py-2">
               </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div class="ui9-flight-triplet grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">航空公司</label>
                 <input type="text" id="sgFlAirline" oninput="delete this.dataset.autoFilled" placeholder="中華航空"
@@ -8518,7 +9423,7 @@
                   class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div class="ui9-flight-triplet grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">起始地</label>
                 <input type="text" id="sgFlDepPort" placeholder="TPE"
@@ -8536,7 +9441,7 @@
                   class="block w-full min-w-0 max-w-full bg-white border border-[#EAE6DF] rounded-xl px-2.5 py-2 font-medium">
               </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div class="ui9-flight-triplet grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div class="min-w-0">
                 <label class="block font-medium text-[#7D766D] mb-1">目的地</label>
                 <input type="text" id="sgFlArrPort" placeholder="NRT"
@@ -8756,16 +9661,16 @@
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">${tb ? '編輯車次／巴士預約' : '新增車次／巴士預約'}</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="saveTransitBooking(event, '${escapeJsAttr(transitId || '')}')" class="space-y-3 text-xs">
+        <form onsubmit="saveTransitBooking(event, '${escapeJsAttr(transitId || '')}')" class="ui9-core-form ui9-transit-form space-y-3 text-xs">
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">車次／巴士名稱 *</label>
             <input type="text" id="tbName" required value="${tb ? escapeHtml(tb.name) : ''}" placeholder="例如：由布院之森 1 號 / 高千穗高速巴士"
               class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3 font-medium">
           </div>
 
-          <div class="grid grid-cols-3 gap-2">
+          <div class="ui9-transit-schedule grid grid-cols-3 gap-2">
             <div>
               <label class="block font-medium text-[#7D766D] mb-1">搭乘日期 *</label>
               <input type="date" id="tbDate" required ${getTripDateBoundsAttr(trip, defaultDate)} value="${escapeHtml(defaultDate)}"
@@ -8971,7 +9876,7 @@
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">${escapeHtml(title || '票券截圖')}</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer">
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
@@ -9056,13 +9961,13 @@
       const catLabel = catMap[pb?.category] || '待預約';
 
       return `
-        <div class="flex items-center justify-between gap-2 rounded-xl border border-dashed border-[#D9B978] bg-[#FDF8EE] px-2.5 py-1.5 text-xs">
-          <div class="flex items-center gap-1.5 min-w-0 flex-1">
+        <div class="ui7-board-row flex items-center justify-between gap-2 rounded-xl border border-dashed border-[#D9B978] bg-[#FDF8EE] px-2.5 py-1.5 text-xs">
+          <div class="ui7-board-main ui7-board-pending-main flex items-center gap-1.5 min-w-0 flex-1">
             <span class="inline-flex items-center h-5 px-1.5 rounded bg-[#F3E2B8] text-[#8A5A18] text-[10px] font-semibold shrink-0 tabular-nums">
               待預約 · ${escapeHtml(timeLabel)}
             </span>
             <span class="text-[10px] text-[#8A5A18] shrink-0">${escapeHtml(catLabel)}</span>
-            <span class="font-medium text-[#3A3734] truncate">${escapeHtml(pb?.name || '未命名預約')}</span>
+            <span class="ui7-board-pending-name font-medium text-[#3A3734] truncate">${escapeHtml(pb?.name || '未命名預約')}</span>
           </div>
           ${!locked ? `
             <div class="flex items-center gap-1 shrink-0">
@@ -9089,8 +9994,8 @@
       return `
         <div ${canEditGroup ? `draggable="true" data-group-name="${escapeHtml(blk.groupName)}" ondragstart="onBoardDragStart(event, 'group', ${dayIdx}, this.dataset.groupName || '', '${escapeJsAttr(firstEvId)}')"` : ''}
           class="rounded-xl border border-[#5E7867]/35 bg-[#F4F7F5] p-2.5 space-y-1.5 ${canEditGroup ? 'cursor-grab active:cursor-grabbing' : ''}">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5 min-w-0 flex-1">
+          <div class="ui7-board-group-head flex items-center justify-between gap-2">
+            <div class="ui7-board-main flex items-center gap-1.5 min-w-0 flex-1">
               ${canEditGroup ? `<i class="fa-solid fa-grip-vertical text-[#7D766D] text-[10px] shrink-0"></i>` : ''}
               ${grpTime ? `
                 <span class="inline-flex items-center h-5 text-[10px] font-semibold text-[#5E7867] bg-white border border-[#5E7867]/25 px-1.5 rounded tabular-nums shrink-0 leading-none">
@@ -9101,12 +10006,12 @@
                 <button type="button" data-group-name="${escapeHtml(blk.groupName)}"
                   onclick="openRenameGroupModal(${dayIdx}, this.dataset.groupName || '')"
                   title="編輯群組名稱或存入靈感庫"
-                  class="inline-flex items-center gap-1 h-5 text-[11px] font-semibold text-[#5E7867] hover:underline truncate cursor-pointer leading-none min-w-0">
+                  class="ui7-board-group-name inline-flex items-center gap-1 h-5 text-[11px] font-semibold text-[#5E7867] hover:underline truncate cursor-pointer leading-none min-w-0">
                   <i class="fa-solid fa-layer-group text-[10px] shrink-0"></i>
                   <span class="truncate">${escapeHtml(blk.groupName)}</span>
                 </button>
               ` : `
-                <span class="inline-flex items-center gap-1 h-5 text-[11px] font-semibold text-[#5E7867] truncate leading-none min-w-0">
+                <span class="ui7-board-group-name inline-flex items-center gap-1 h-5 text-[11px] font-semibold text-[#5E7867] truncate leading-none min-w-0">
                   <i class="fa-solid fa-layer-group text-[10px] mr-1 shrink-0"></i>
                   <span class="truncate">${escapeHtml(blk.groupName)}</span>
                 </span>
@@ -9147,10 +10052,10 @@
               const canEditItem = !isEvAuto && !locked;
               return `
                 <div ${canEditItem ? `draggable="true" data-group-name="${escapeHtml(blk.groupName)}" ondragstart="onGroupItemDragStart(event, ${dayIdx}, this.dataset.groupName || '', '${escapeJsAttr(ev.id)}')" ondragover="onDragOverItem(event)" ondragleave="onDragLeaveItem(event)" ondrop="onGroupItemDrop(event, ${dayIdx}, this.dataset.groupName || '', '${escapeJsAttr(ev.id)}')"` : ''}
-                  class="flex items-center justify-between gap-1.5 text-xs bg-white/90 px-2 py-1.5 rounded-lg border border-transparent ${canEditItem ? 'hover:border-[#EAE6DF]' : ''}">
-                  <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                  class="ui7-board-row flex items-center justify-between gap-1.5 text-xs bg-white/90 px-2 py-1.5 rounded-lg border border-transparent ${canEditItem ? 'hover:border-[#EAE6DF]' : ''}">
+                  <div class="ui7-board-main flex items-center gap-1.5 min-w-0 flex-1">
                     ${canEditItem ? `<i class="fa-solid fa-grip-lines text-[#B8B0A4] text-[9px] shrink-0 cursor-grab" title="拖曳調整群組內順序"></i>` : ''}
-                    <div class="min-w-0 flex-1 font-medium ${isEvAuto ? 'text-[#B93838]' : 'text-[#3A3734]'}" title="${isEvAuto ? '由「預訂與票券」同步產生，不可直接變動' : ''}">${renderEventTitleWithCategoryIcon(ev.title, ev.type, true)}</div>
+                    <div class="ui7-board-title min-w-0 flex-1 font-medium ${isEvAuto ? 'text-[#B93838]' : 'text-[#3A3734]'}" title="${isEvAuto ? '由「預訂與票券」同步產生，不可直接變動' : ''}">${renderEventTitleWithCategoryIcon(ev.title, ev.type, true)}</div>
                   </div>
                   ${canEditItem ? `
                     <div class="flex items-center gap-0.5 shrink-0">
@@ -9189,11 +10094,11 @@
 
       return `
         <div ${canDragSingle ? `draggable="true" ondragstart="onBoardDragStart(event, 'single', ${dayIdx}, '', '${escapeJsAttr(ev.id)}')"` : ''}
-          class="flex items-center justify-between gap-2 bg-[#F7F6F2] ${canDragSingle ? 'hover:bg-[#EFECE6]/70 cursor-grab active:cursor-grabbing' : ''} border border-[#EAE6DF] px-2.5 py-1.5 rounded-xl text-xs">
-          <div class="flex items-center gap-1.5 min-w-0 flex-1">
+          class="ui7-board-row flex items-center justify-between gap-2 bg-[#F7F6F2] ${canDragSingle ? 'hover:bg-[#EFECE6]/70 cursor-grab active:cursor-grabbing' : ''} border border-[#EAE6DF] px-2.5 py-1.5 rounded-xl text-xs">
+          <div class="ui7-board-main flex items-center gap-1.5 min-w-0 flex-1">
             ${canDragSingle ? `<i class="fa-solid fa-grip-vertical text-[#7D766D] text-[10px] shrink-0"></i>` : (isEvAuto ? `<i class="fa-solid fa-lock text-[#B93838]/75 text-[9px] shrink-0" title="由「預訂與票券」同步產生"></i>` : '')}
             ${ev.time ? `<span class="text-[10px] font-semibold ${isEvAuto ? 'text-[#B93838]' : 'text-[#7D766D]'} tabular-nums shrink-0 leading-none">${escapeHtml(ev.time)}</span>` : ''}
-            <div class="min-w-0 flex-1 font-medium ${isEvAuto ? 'text-[#B93838]' : 'text-[#3A3734]'}" title="${isEvAuto ? '由「預訂與票券」同步產生，不可直接變動' : ''}">${renderEventTitleWithCategoryIcon(ev.title, ev.type, true)}</div>
+            <div class="ui7-board-title min-w-0 flex-1 font-medium ${isEvAuto ? 'text-[#B93838]' : 'text-[#3A3734]'}" title="${isEvAuto ? '由「預訂與票券」同步產生，不可直接變動' : ''}">${renderEventTitleWithCategoryIcon(ev.title, ev.type, true)}</div>
           </div>
           ${!isEvAuto && !locked ? `
             <button type="button" onclick="openQuickRescheduleEventModal(${dayIdx}, '${escapeJsAttr(ev.id)}')"
@@ -9271,7 +10176,7 @@
             });
 
             return `
-              <div class="muji-card p-3 space-y-2 transition-colors"
+              <div class="ui6-board-day muji-card p-3 space-y-2 transition-colors"
                 ${!locked ? `
                   ondragover="onBoardDayDragOver(event)"
                   ondragleave="onBoardDayDragLeave(event)"
@@ -9377,7 +10282,7 @@
             <h3 class="text-sm font-semibold text-[#3A3734]">編輯當日標籤</h3>
             <p class="text-[11px] text-[#7D766D] mt-0.5 tabular-nums">${escapeHtml(formatDayOptionLabel(day, dayIdx))}</p>
           </div>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="saveSingleDayTag(event, ${dayIdx})" class="space-y-3 text-xs">
           <div>
@@ -9457,7 +10362,7 @@
             <h3 class="text-sm font-semibold text-[#3A3734] truncate">併入行程至「${escapeHtml(groupName)}」</h3>
             <p class="text-[11px] text-[#7D766D] mt-0.5 tabular-nums">${escapeHtml(formatDayOptionLabel(day, dayIdx))}</p>
           </div>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer shrink-0"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer shrink-0" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="confirmAddEventsToGroup(event, ${dayIdx})" class="space-y-3 text-xs">
           <input type="hidden" id="addToGroupTargetName" value="${escapeHtml(groupName)}">
@@ -9544,7 +10449,7 @@
             <h3 class="text-sm font-semibold text-[#3A3734]">整趟每日標籤設定</h3>
             <p class="text-[11px] text-[#7D766D] mt-0.5">輸入每日標籤（如：落地、東京、逛街、回程）</p>
           </div>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="saveBatchDayTags(event)" class="space-y-3 text-xs">
           <div class="space-y-2 max-h-[55vh] overflow-y-auto pr-1">
@@ -9691,7 +10596,7 @@
             <h3 class="text-sm font-semibold text-[#3A3734] truncate">群組改天／時段：${escapeHtml(groupName)}</h3>
             <p class="text-[11px] text-[#7D766D] mt-0.5">共 ${members.length} 項連帶行程，將一起排入指定日期與時段</p>
           </div>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer shrink-0"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer shrink-0" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="confirmGroupSchedule(event, ${fromDayIdx})" class="space-y-3 text-xs">
           <input type="hidden" id="groupSchedNameHidden" value="${escapeHtml(groupName)}">
@@ -9857,7 +10762,7 @@
       return `
         <div id="dailyGroupCard_${escapeAttr(blk.items[0]?.ev?.id || '')}" class="relative">
           <span class="w-2.5 h-2.5 rounded-full bg-[#5E7867] ring-4 ring-[#F7F6F2] absolute -left-[21.5px] top-4"></span>
-          <div class="rounded-2xl border border-[#5E7867]/40 bg-[#F4F7F5] p-3.5 space-y-2.5">
+          <div class="ui6-day-group rounded-2xl border border-[#5E7867]/40 bg-[#F4F7F5] p-3.5 space-y-2.5">
             <div class="space-y-1.5 pb-2 border-b border-[#5E7867]/20">
               <div class="flex items-center gap-1.5 min-w-0">
                 ${groupTime ? `
@@ -9925,7 +10830,7 @@
                 const safeMapUrl = sanitizeUrl(ev.mapUrl);
 
                 return `
-                  <div id="dailyEventCard_${escapeAttr(ev.id)}" class="bg-white border border-[#EAE6DF] rounded-xl p-3 space-y-2">
+                  <div id="dailyEventCard_${escapeAttr(ev.id)}" class="ui7-day-subcard bg-white border border-[#EAE6DF] rounded-xl p-3 space-y-2">
                     <div class="daily-event-header flex items-center justify-between gap-2">
                       <div class="flex items-center gap-2 min-w-0 flex-1">
                         <span class="w-4 h-4 rounded-full bg-[#EFECE6] text-[#8C7A6B] text-[10px] font-bold inline-flex items-center justify-center shrink-0 tabular-nums leading-none">
@@ -9958,21 +10863,21 @@
                             class="text-[#7D766D] hover:text-[#3A3734] w-6 h-6 rounded inline-flex items-center justify-center text-[10px] cursor-pointer"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
                         ` : ''}
                         ${safeWebUrl ? `
-                          <button type="button" data-tax-external-url="${escapeAttr(safeWebUrl)}" onclick="handleTaxCompanyExternalLinkClick(event)" title="開啟相關網頁"
-                            class="text-[#8C7A6B] hover:text-[#3A3734] p-1 text-xs inline-flex items-center justify-center leading-none cursor-pointer">
+                          <button type="button" data-tax-external-url="${escapeAttr(safeWebUrl)}" onclick="handleTaxCompanyExternalLinkClick(event)" title="開啟相關網頁" aria-label="開啟相關網頁"
+                            class="text-[#8C7A6B] hover:text-[#3A3734] w-6 h-6 rounded-md hover:bg-[#F7F6F2] text-xs inline-flex items-center justify-center leading-none cursor-pointer">
                             <i class="fa-solid fa-globe leading-none" aria-hidden="true"></i>
                           </button>
                         ` : ''}
                         ${safeMapUrl ? `
-                          <button type="button" data-tax-external-url="${escapeAttr(safeMapUrl)}" onclick="handleTaxCompanyExternalLinkClick(event)" title="開啟地圖"
-                            class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs inline-flex items-center justify-center leading-none cursor-pointer">
+                          <button type="button" data-tax-external-url="${escapeAttr(safeMapUrl)}" onclick="handleTaxCompanyExternalLinkClick(event)" title="開啟地圖" aria-label="開啟地圖"
+                            class="text-[#7D766D] hover:text-[#3A3734] w-6 h-6 rounded-md hover:bg-[#F7F6F2] text-xs inline-flex items-center justify-center leading-none cursor-pointer">
                             <i class="fa-solid fa-location-arrow leading-none" aria-hidden="true"></i>
                           </button>
                         ` : ''}
                         ${canEditSub ? `
                           <button type="button" data-grp-sub-action="edit" data-day-idx="${dayIdx}" data-event-id="${escapeAttr(ev.id)}"
-                            onclick="handleGroupSubActionClick(event)" title="單獨編輯此分項"
-                            class="text-[#7D766D] hover:text-[#3A3734] p-1 text-xs inline-flex items-center justify-center leading-none cursor-pointer">
+                            onclick="handleGroupSubActionClick(event)" title="單獨編輯此分項" aria-label="單獨編輯此分項"
+                            class="text-[#7D766D] hover:text-[#3A3734] w-6 h-6 rounded-md hover:bg-[#F7F6F2] text-xs inline-flex items-center justify-center leading-none cursor-pointer">
                             <i class="fa-solid fa-pen leading-none" aria-hidden="true"></i>
                           </button>
                           <button type="button" data-grp-sub-action="ungroup" data-day-idx="${dayIdx}" data-event-id="${escapeAttr(ev.id)}"
@@ -10003,10 +10908,10 @@
                     <div class="pt-1.5 border-t border-[#EAE6DF] pl-6">
                       <div class="flex items-center justify-between gap-2">
                         <button type="button" data-grp-sub-action="toggle-shop" data-day-idx="${dayIdx}" data-event-id="${escapeAttr(ev.id)}"
-                          onclick="handleGroupSubActionClick(event)"
+                          onclick="handleGroupSubActionClick(event)" aria-expanded="${isExpanded}"
                           class="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#3A3734] hover:text-[#8C7A6B] cursor-pointer py-0.5 leading-none">
                           <i class="fa-solid ${isExpanded ? 'fa-chevron-down' : 'fa-chevron-right'} text-[9px] text-[#8C7A6B] leading-none shrink-0" aria-hidden="true"></i>
-                          <span class="leading-snug">展開購物清單 (${nestedShop.length})</span>
+                          <span class="leading-snug">${isExpanded ? '收合' : '展開'}購物清單 (${nestedShop.length})</span>
                           ${nestedShop.length > 0 ? `
                             <span class="text-[10px] leading-none px-1.5 py-0.5 rounded-full font-semibold ${
                               unboughtCount > 0 ? 'bg-[#8C7A6B] text-white' : 'bg-[#E9EFEA] text-[#5E7867]'
@@ -10015,8 +10920,8 @@
                         </button>
                         ${!locked ? `
                           <button type="button" data-grp-sub-action="add-shop" data-day-idx="${dayIdx}" data-event-id="${escapeAttr(ev.id)}"
-                            onclick="handleGroupSubActionClick(event)"
-                            class="text-[11px] font-medium text-[#5E7867] hover:underline cursor-pointer">
+                            onclick="handleGroupSubActionClick(event)" title="新增購物項目" aria-label="新增購物項目"
+                            class="inline-flex items-center justify-center w-6 h-6 rounded-md text-[11px] font-medium text-[#5E7867] hover:bg-[#F4F7F5] cursor-pointer">
                             <i class="fa-solid fa-cart-plus text-[9px] leading-none" aria-hidden="true"></i>
                           </button>
                         ` : ''}
@@ -10140,7 +11045,7 @@
             <h3 class="text-sm font-semibold text-[#3A3734] truncate">編輯群組分項：${escapeHtml(cleanTitle)}</h3>
             <p class="text-[10px] text-[#5E7867] mt-0.5 truncate">所屬群組：${escapeHtml((ev.groupName || '').trim())}${ev.groupTime ? `（${escapeHtml(ev.groupTime)}）` : ''}</p>
           </div>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer shrink-0"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer shrink-0" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="saveGroupSubEvent(event, ${dayIdx}, '${escapeJsAttr(eventId)}')" class="space-y-3 text-xs">
           <div class="grid grid-cols-2 gap-2">
@@ -10286,7 +11191,7 @@
             <h3 class="text-sm font-semibold text-[#3A3734]">編輯連帶群組</h3>
             <p class="text-[11px] text-[#7D766D] mt-0.5 tabular-nums">${escapeHtml(formatDayOptionLabel(day, dayIdx))}</p>
           </div>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="confirmRenameGroup(event, ${dayIdx})" class="space-y-3 text-xs">
           <input type="hidden" id="renameGroupOldName" value="${escapeHtml(oldGroupName)}">
@@ -10754,7 +11659,7 @@
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">調整時間／日期：${escapeHtml(stripLeadingVisualIcons(ev.title))}</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="confirmQuickRescheduleEvent(event, ${fromDayIdx}, '${escapeJsAttr(eventId)}')" class="space-y-3 text-xs">
           <div>
@@ -10798,7 +11703,7 @@
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">建立連帶群組</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="saveGroupBundle(event)" class="space-y-3 text-xs">
           <div>
@@ -11863,7 +12768,7 @@
       return `
         <details id="prepSection_${escapeAttr(stateKey)}" ${isOpen ? 'open' : ''}
           ontoggle="prepSectionToggleState['${escapeJsAttr(stateKey)}'] = this.open"
-          class="muji-card p-3.5 group border-[#8C7A6B]/30">
+          class="ui6-prep-panel muji-card p-3.5 group border-[#8C7A6B]/30">
           <summary class="flex items-center justify-between gap-2 cursor-pointer list-none select-none">
             <div class="flex items-center gap-2 min-w-0">
               <i class="fa-solid fa-passport text-[#8C7A6B] text-xs shrink-0" aria-hidden="true"></i>
@@ -12203,7 +13108,7 @@ function getTemplateBagGroupMap(bagName) {
                 <span class="break-words ${subTextCls}">${escapeHtml(subLabelText)}</span>
               </label>
               ${!locked ? `
-                <button type="button" onclick="deletePrepSubItem('${escapeJsAttr(item.id)}', '${escapeJsAttr(sub.id)}')"
+                <button type="button" onclick="deletePrepSubItem('${escapeJsAttr(item.id)}', '${escapeJsAttr(sub.id)}')" aria-label="刪除小項 ${escapeAttr(sub.text || '')}"
                   class="text-[#7D766D] hover:text-[#9C4646] text-[10px] p-1 cursor-pointer shrink-0">
                   <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                 </button>
@@ -12219,11 +13124,11 @@ function getTemplateBagGroupMap(bagName) {
                 <input type="checkbox" ${item.done ? 'checked' : ''} ${locked ? 'disabled' : `onchange="togglePrepItem('${escapeJsAttr(item.id)}')"`}
                   class="w-4 h-4 accent-[#5E7867] rounded shrink-0 disabled:opacity-60">
                 <span class="break-words ${bagTitleCls}">${escapeHtml(bagLabelText)}</span>
-                <span class="text-[10px] text-[#7D766D] shrink-0 tabular-nums">${subDoneCount}/${subItems.length}</span>
+                <span class="ui8-pouch-count text-[10px] shrink-0 tabular-nums ${item.done ? 'text-[#5E7867]' : 'text-[#7D766D]'}" title="包內已完成／總小項數">${subItems.length ? `${subDoneCount}/${subItems.length}` : '空包'}</span>
               </label>
 
               <div class="flex items-center gap-1 shrink-0">
-                <button type="button" onclick="togglePrepExpand('${escapeJsAttr(item.id)}')"
+                <button type="button" onclick="togglePrepExpand('${escapeJsAttr(item.id)}')" aria-expanded="${isExpanded}"
                   class="h-7 px-2 rounded-md text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] text-[11px] font-medium leading-none cursor-pointer inline-flex items-center gap-1 shrink-0 transition-colors">
                   <i class="fa-solid ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px] text-[#8C7A6B]" aria-hidden="true"></i>
                   <span>${isExpanded ? '收合' : '展開'}</span>
@@ -12262,7 +13167,7 @@ function getTemplateBagGroupMap(bagName) {
       return `
         ${renderVjwAndVisaCard(trip)}
 
-        <div class="muji-card p-3.5 space-y-2.5">
+        <div class="ui6-prep-panel muji-card p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
               <i class="fa-solid fa-list-check text-[#8C7A6B] text-xs shrink-0" aria-hidden="true"></i>
@@ -12348,7 +13253,7 @@ function getTemplateBagGroupMap(bagName) {
 
         <details id="prepSection_${escapeAttr(checklistStateKey)}" ${isChecklistOpen ? 'open' : ''}
           ontoggle="prepSectionToggleState['${escapeJsAttr(checklistStateKey)}'] = this.open"
-          class="muji-card p-3.5 group">
+          class="ui6-prep-panel ui8-packing muji-card p-3.5 group">
           <summary class="cursor-pointer list-none select-none space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
@@ -12382,8 +13287,11 @@ function getTemplateBagGroupMap(bagName) {
             </div>
 
             ${totalCount > 0 ? `
-              <div class="w-full h-1 bg-[#EFECE6] rounded-full overflow-hidden">
-                <div class="h-full bg-[#5E7867] transition-all duration-300 rounded-full" style="width: ${progressPct}%"></div>
+              <div class="ui8-packing-progress flex items-center gap-2.5">
+                <div class="flex-1 min-w-0 h-1.5 bg-[#EFECE6] rounded-full overflow-hidden" role="progressbar" aria-label="打包進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progressPct}" aria-valuetext="已完成 ${doneCount}／${totalCount} 項">
+                  <div class="h-full bg-[#5E7867] transition-all duration-300 rounded-full" style="width: ${progressPct}%"></div>
+                </div>
+                <span class="text-[11px] font-medium tabular-nums shrink-0 ${isChecklistAllDone ? 'text-[#5E7867]' : 'text-[#7D766D]'}">${isChecklistAllDone ? '全部完成' : `剩餘 ${totalCount - doneCount} 項`}</span>
               </div>
             ` : ''}
           </summary>
@@ -12416,7 +13324,7 @@ function getTemplateBagGroupMap(bagName) {
                   <div>
                     <div class="flex items-center justify-between pb-1.5 border-b border-[#EAE6DF]">
                       <span class="text-[11px] font-semibold text-[#8C7A6B]">一般待辦</span>
-                      <span class="text-[10px] text-[#7D766D] tabular-nums">${singleDoneCount}/${singleItems.length}</span>
+                      <span class="text-[10px] text-[#7D766D] tabular-nums">已完成 ${singleDoneCount}/${singleItems.length}</span>
                     </div>
                     <div class="divide-y divide-[#EAE6DF]">
                       ${singleItems.map(renderSingleRow).join('')}
@@ -12429,7 +13337,7 @@ function getTemplateBagGroupMap(bagName) {
                     <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[#EAE6DF]">
                       <div class="flex items-center gap-2 min-w-0">
                         <span class="text-[11px] font-semibold text-[#5E7867]">收納包打包</span>
-                        <span class="text-[10px] text-[#7D766D] tabular-nums">${bagDoneCount}/${bagItems.length}</span>
+                        <span class="text-[10px] text-[#7D766D] tabular-nums">已完成 ${bagDoneCount}/${bagItems.length} 包</span>
                       </div>
                       ${!locked ? `
                         <button type="button" onclick="openAddPrepBagModal()"
@@ -12473,7 +13381,7 @@ function getTemplateBagGroupMap(bagName) {
             <h3 class="text-sm font-semibold text-[#3A3734]">行前打包模板</h3>
             <p class="text-[11px] text-[#7D766D]">套用常駐班底後，會依天數、連住晚數與氣溫自動換算</p>
           </div>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer">
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
@@ -12604,7 +13512,7 @@ function getTemplateBagGroupMap(bagName) {
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">新增收納包</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer" aria-label="關閉"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="addPrepBag(event)" class="space-y-3 text-xs">
           <div>
@@ -12661,7 +13569,7 @@ function getTemplateBagGroupMap(bagName) {
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">在「${escapeHtml(item.text)}」新增內部小項</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="savePrepSubItems(event, '${escapeJsAttr(prepId)}')" class="space-y-3 text-xs">
           <div>
@@ -12841,7 +13749,7 @@ function getTemplateBagGroupMap(bagName) {
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">${tpl ? '編輯打包模板' : '新增打包模板'}</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="savePackingTemplate(event, '${escapeJsAttr(tplId || '')}')" class="space-y-3 text-xs">
           <div class="grid grid-cols-3 gap-2">
@@ -13323,7 +14231,7 @@ function getTemplateBagGroupMap(bagName) {
             <h3 class="text-sm font-semibold text-[#3A3734]">快速記一筆・出門順便買</h3>
             <p class="text-[11px] text-[#7D766D] mt-0.5">只留在本趟旅程，會出現在每日時間軸上方直到勾掉</p>
           </div>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
         <form onsubmit="saveQuickTripShopItem(event)" class="space-y-3 text-xs">
@@ -13389,7 +14297,7 @@ function getTemplateBagGroupMap(bagName) {
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">整趟天氣預報批量設定</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="saveBatchForecast(event)" class="space-y-3 text-xs">
           <div class="space-y-2 max-h-[55vh] overflow-y-auto pr-1">
@@ -13462,7 +14370,7 @@ function getTemplateBagGroupMap(bagName) {
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">${formatShortDate(day.date)} 天氣與穿搭筆記</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="saveDayWeather(event, ${dayIdx})" class="space-y-3 text-xs">
           <div class="grid grid-cols-2 gap-2">
@@ -13551,7 +14459,7 @@ function getTemplateBagGroupMap(bagName) {
           html: `
             <div id="dailyPendingCard_${escapeAttr(pb.id)}" class="relative">
               <span class="w-2.5 h-2.5 rounded-full border-2 border-[#B57C2E] bg-[#FDF8EE] ring-4 ring-[#F7F6F2] absolute -left-[21.5px] top-3.5"></span>
-              <div class="rounded-2xl border border-dashed border-[#D9B978] bg-[#FDF8EE] p-3 space-y-1.5">
+              <div class="ui6-day-pending rounded-2xl border border-dashed border-[#D9B978] bg-[#FDF8EE] p-3 space-y-1.5">
                 <div class="daily-event-header flex items-center justify-between gap-2">
                   <div class="flex items-center gap-1.5 flex-wrap min-w-0">
                     <span class="inline-flex items-center h-5 px-2 rounded-md bg-[#F3E2B8] text-[#8A5A18] text-[10px] font-semibold tabular-nums shrink-0 leading-none">
@@ -13730,7 +14638,7 @@ function getTemplateBagGroupMap(bagName) {
 
         
 
-        <section class="muji-card px-3.5 py-2.5 space-y-2">
+        <section class="ui6-day-context muji-card px-3.5 py-2.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 min-w-0 text-xs">
               <span class="inline-flex items-center justify-center leading-none shrink-0">
@@ -13804,7 +14712,7 @@ function getTemplateBagGroupMap(bagName) {
 
         ${renderDailyUrgentShopTodoCard(trip, day)}
 
-        <section class="space-y-2.5">
+        <section class="ui6-timeline-section space-y-2.5">
           <div class="flex items-center justify-between gap-2 px-0.5">
             <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
               ${(() => {
@@ -13815,12 +14723,12 @@ function getTemplateBagGroupMap(bagName) {
                   const tagBadgeHtml = !locked ? `
                     <button type="button" onclick="openSingleDayTagModal(${selectedDayIndex})"
                       title="點擊編輯標籤" aria-label="點擊編輯標籤"
-                      class="inline-flex items-center gap-1 h-5 px-2 rounded-md bg-[#EFECE6] hover:bg-[#E5E0D6] text-[#8C7A6B] text-xs font-semibold leading-none cursor-pointer transition-colors shrink-0">
+                      class="ui6-day-tag inline-flex items-center gap-1 h-5 px-2 rounded-md bg-[#EFECE6] hover:bg-[#E5E0D6] text-[#8C7A6B] text-xs font-semibold leading-none cursor-pointer transition-colors shrink-0">
                       <span>${escapeHtml(currentTag)}</span>
                       <i class="fa-solid fa-pen text-[9px] leading-none opacity-75" aria-hidden="true"></i>
                     </button>
                   ` : `
-                    <span class="inline-flex items-center h-5 px-2 rounded-md bg-[#EFECE6] text-[#8C7A6B] text-xs font-semibold leading-none shrink-0">
+                    <span class="ui6-day-tag inline-flex items-center h-5 px-2 rounded-md bg-[#EFECE6] text-[#8C7A6B] text-xs font-semibold leading-none shrink-0">
                       ${escapeHtml(currentTag)}
                     </span>
                   `;
@@ -13966,7 +14874,7 @@ function getTemplateBagGroupMap(bagName) {
                 ${canDrag && idx > 0 ? `<button type="button" onclick="nudgeEventOrder(${dayIdx}, '${escapeJsAttr(ev.id)}', -1)" title="上移" aria-label="上移行程" class="inline-flex items-center justify-center w-6 h-6 rounded-md text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] text-[11px] leading-none cursor-pointer">↑</button>` : ''}
                 ${canDrag && idx < total - 1 ? `<button type="button" onclick="nudgeEventOrder(${dayIdx}, '${escapeJsAttr(ev.id)}', 1)" title="下移" aria-label="下移行程" class="inline-flex items-center justify-center w-6 h-6 rounded-md text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] text-[11px] leading-none cursor-pointer">↓</button>` : ''}
                 ${ev.reservationCode ? `
-                  <button type="button" data-copy-val="${escapeHtml(ev.reservationCode)}" onclick="copyText(this.dataset.copyVal, '已複製預約編號')"
+                  <button type="button" data-copy-val="${escapeHtml(ev.reservationCode)}" onclick="copyText(this.dataset.copyVal, '已複製預約編號')" title="複製預約編號"
                     class="inline-flex items-center gap-1 h-6 bg-[#EFECE6] border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#3A3734] px-2 rounded-md text-[11px] font-medium leading-none cursor-pointer">
                     <i class="fa-regular fa-copy text-[#8C7A6B] text-[10px] leading-none" aria-hidden="true"></i>
                     <span class="leading-none">${escapeHtml(ev.reservationCode)}</span>
@@ -13977,6 +14885,12 @@ function getTemplateBagGroupMap(bagName) {
                     class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[#8C7A6B] hover:text-[#3A3734] hover:bg-[#EFECE6] text-xs leading-none">
                     <i class="fa-solid fa-globe leading-none" aria-hidden="true"></i>
                   </a>
+                ` : ''}
+                ${isAuto ? `
+                  <button type="button" onclick="goToTripBookings()" title="查看預訂與票券" aria-label="查看預訂與票券"
+                    class="daily-booking-link inline-flex items-center justify-center w-7 h-7 rounded-lg text-[#5E7867] hover:text-[#3E6654] hover:bg-[#E9EFEA] text-xs leading-none cursor-pointer transition-colors shrink-0">
+                    <i class="fa-solid fa-ticket leading-none" aria-hidden="true"></i>
+                  </button>
                 ` : ''}
                 ${safeMapUrl ? `
                   <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
@@ -13997,25 +14911,27 @@ function getTemplateBagGroupMap(bagName) {
               </div>
             </div>
 
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="inline-flex items-center justify-center leading-none shrink-0">
-                ${getCategoryVisualIcon(ev.type, '', `${cleanTitle} ${ev.note || ''}`)}
-              </span>
-              ${isAuto ? `
-                <div onclick="showToast('由「預訂與票券」自動同步，請至預訂與票券修改')"
-                  title="由「預訂與票券」自動同步產生，請至預訂與票券修改"
-                  class="${titleTextClass} cursor-default">
-                  ${escapeHtml(stripLeadingVisualIcons(cleanTitle))}
-                </div>
-              ` : (locked ? `
-                <div class="${titleTextClass}">${escapeHtml(stripLeadingVisualIcons(cleanTitle))}</div>
-              ` : `
-                <button type="button" onclick="handleEventTitleClick(${dayIdx}, '${escapeJsAttr(ev.id)}')"
-                  title="編輯行程"
-                  class="${titleTextClass} hover:underline cursor-pointer">
-                  ${escapeHtml(stripLeadingVisualIcons(cleanTitle))}
-                </button>
-              `)}
+            <div class="daily-event-title-row flex items-center gap-1.5 min-w-0">
+              <div class="daily-event-title-main flex items-center gap-1.5 min-w-0 flex-1">
+                <span class="inline-flex items-center justify-center leading-none shrink-0">
+                  ${getCategoryVisualIcon(ev.type, '', `${cleanTitle} ${ev.note || ''}`)}
+                </span>
+                ${isAuto ? `
+                  <div onclick="showToast('由「預訂與票券」自動同步，請至預訂與票券修改')"
+                    title="由「預訂與票券」自動同步產生，請至預訂與票券修改"
+                    class="${titleTextClass} cursor-default">
+                    ${escapeHtml(stripLeadingVisualIcons(cleanTitle))}
+                  </div>
+                ` : (locked ? `
+                  <div class="${titleTextClass}">${escapeHtml(stripLeadingVisualIcons(cleanTitle))}</div>
+                ` : `
+                  <button type="button" onclick="handleEventTitleClick(${dayIdx}, '${escapeJsAttr(ev.id)}')"
+                    title="編輯行程"
+                    class="${titleTextClass} hover:underline cursor-pointer">
+                    ${escapeHtml(stripLeadingVisualIcons(cleanTitle))}
+                  </button>
+                `)}
+              </div>
             </div>
 
             ${ev.hours ? `
@@ -14035,10 +14951,6 @@ function getTemplateBagGroupMap(bagName) {
             ${ev.note ? `<p class="event-note text-xs text-[#7D766D] leading-relaxed whitespace-pre-line break-words">${escapeHtml(ev.note)}</p>` : ''}
 
             <div class="event-action-row flex items-center justify-end gap-2 pt-0.5 flex-wrap">
-              ${isAuto ? `
-                <button type="button" onclick="goToTripBookings()" class="h-7 px-2 rounded-lg text-[11px] text-[#3E6654] bg-[#E9EFEA] hover:bg-[#DCE6DF] font-medium inline-flex items-center gap-1 cursor-pointer">
-                  <i class="fa-solid fa-ticket text-[10px]" aria-hidden="true"></i><span>查看預訂與票券</span>
-                </button>` : ''}
               <button type="button" onclick="openCopyItemToOtherTripModal('event', ${dayIdx}, '${escapeJsAttr(ev.id)}')"
                 class="h-7 px-2 rounded-lg text-[11px] text-[#7D766D] hover:text-[#5E7867] hover:bg-[#F7F6F2] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors">
                 <i class="fa-solid fa-clone text-[10px] leading-none" aria-hidden="true"></i>
@@ -14201,9 +15113,9 @@ function getTemplateBagGroupMap(bagName) {
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">${ev ? '編輯行程' : '新增行程'} (${formatShortDate(day.date)})</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="saveEvent(event, ${dayIdx}, '${escapeJsAttr(eventId || '')}')" class="space-y-3 text-xs">
+        <form onsubmit="saveEvent(event, ${dayIdx}, '${escapeJsAttr(eventId || '')}')" class="ui9-core-form ui9-event-form space-y-3 text-xs">
           <div class="grid grid-cols-2 gap-2">
             ${renderTimeInputHtml({ id: 'evTime', label: '時間（24 小時制，可留空）', value: ev?.time || '', placeholder: 'HH:MM（選填）' })}
             <div>
@@ -14434,7 +15346,7 @@ function getTemplateBagGroupMap(bagName) {
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">在「${escapeHtml(stripLeadingVisualIcons(ev.title))}」新增購物</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="saveNestedShopItem(event, ${dayIdx}, '${escapeJsAttr(eventId)}')" class="space-y-3 text-xs">
           <div>
@@ -14673,7 +15585,7 @@ function getTemplateBagGroupMap(bagName) {
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">新增本趟購物項目</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="saveNewTripShopItem(event)" class="space-y-3 text-xs">
           <div>
@@ -14871,7 +15783,7 @@ function getTemplateBagGroupMap(bagName) {
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">掛載至行程地點：${escapeHtml(item.name)}</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="confirmAssignShopToEvent(event, '${escapeJsAttr(shopId)}')" class="space-y-3 text-xs">
           <div>
@@ -15030,7 +15942,7 @@ function getTemplateBagGroupMap(bagName) {
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">新增購物靈感</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="saveNewVaultShopItem(event)" class="space-y-3 text-xs">
           <div class="grid grid-cols-2 gap-2">
@@ -15314,7 +16226,7 @@ function getTemplateBagGroupMap(bagName) {
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">編輯群組名稱</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="saveGroupCardName(event, '${escapeJsAttr(mode)}', '${escapeJsAttr(groupId)}')" class="space-y-3 text-xs">
           <div>
@@ -15405,7 +16317,7 @@ function getTemplateBagGroupMap(bagName) {
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">編輯分項：${escapeHtml(cleanSubTitle)}</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="saveGroupSubItemEdit(event, '${escapeJsAttr(mode)}', '${escapeJsAttr(groupId)}', ${subIdx})" class="space-y-3 text-xs">
           <div class="grid grid-cols-2 gap-2">
@@ -15568,7 +16480,7 @@ function getTemplateBagGroupMap(bagName) {
       const candidateLookup = filtered.length ? buildCandidateLookup(trip, { includeVaultStatus: isVault }) : null;
 
       return `
-        <section class="grid grid-cols-2 border-b border-[#EAE6DF] text-xs">
+        <section class="ui6-list-subtabs grid grid-cols-2 border-b border-[#EAE6DF] text-xs">
           <button type="button" onclick="candidateViewMode='trip'; renderMainContent(true);"
             class="py-2 px-1 border-b-2 transition-colors cursor-pointer truncate ${
               candidateViewMode === 'trip'
@@ -15588,7 +16500,7 @@ function getTemplateBagGroupMap(bagName) {
         </section>
 
         ${isVault && regions.length > 1 ? `
-          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 px-0.5">
+          <div class="ui6-filter-row flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 px-0.5">
             <button type="button" onclick="candidateRegionFilter='all'; renderMainContent(true);"
               class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${
                 candidateRegionFilter === 'all' ? 'bg-[#5E7867] text-white border-[#5E7867] font-medium' : 'bg-white text-[#7D766D] border-[#EAE6DF]'
@@ -15603,7 +16515,7 @@ function getTemplateBagGroupMap(bagName) {
         ` : ''}
 
         <div class="flex items-center justify-between gap-2 px-0.5">
-          <div class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <div class="ui6-filter-row flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">
             ${cats.map(cat => `
               <button type="button" onclick="candidateCategoryFilter='${escapeJsAttr(cat)}'; renderMainContent(true);"
                 class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border leading-none inline-flex items-center cursor-pointer ${
@@ -15641,7 +16553,7 @@ function getTemplateBagGroupMap(bagName) {
             const hasTopMeta = Boolean(displayLoc || isGroupBundle || linkInfo);
 
             return `
-              <div class="muji-card p-3.5 space-y-2">
+              <div class="ui6-vault-card muji-card p-3.5 space-y-2">
                 ${hasTopMeta ? `
                   <div class="flex items-center justify-between gap-1.5">
                     <div class="flex items-center gap-1.5 flex-wrap min-w-0">
@@ -15721,7 +16633,7 @@ function getTemplateBagGroupMap(bagName) {
                 `}
 
                 ${isGroupBundle && bundleList.length > 0 ? `
-                  <div class="bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl px-2.5 py-2 space-y-1.5 text-xs">
+                  <div class="ui6-vault-subitems bg-[#F7F6F2] border border-[#EAE6DF] rounded-xl px-2.5 py-2 space-y-1.5 text-xs">
                     ${bundleList.map((be, bIdx) => {
                       const subTitle = stripLeadingVisualIcons(be?.title || be?.name || '').trim();
                       const subHours = String(be?.hours || '').trim();
@@ -15808,7 +16720,7 @@ function getTemplateBagGroupMap(bagName) {
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734]">${cand ? '編輯踩點靈感' : '新增踩點靈感'}</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="saveCandidate(event, '${escapeJsAttr(mode)}', '${escapeJsAttr(candId || '')}')" class="space-y-3 text-xs">
           <div class="grid grid-cols-2 gap-2">
@@ -15993,7 +16905,7 @@ function getTemplateBagGroupMap(bagName) {
       openModal(`
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">轉入行程：${escapeHtml(stripLeadingVisualIcons(cand.name))}</h3>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="confirmTransferCandidate(event, '${escapeJsAttr(candId)}', '${escapeJsAttr(mode)}')" class="space-y-3 text-xs">
           <div>
@@ -16429,7 +17341,7 @@ function getTemplateBagGroupMap(bagName) {
             <h3 class="text-sm font-semibold text-[#3A3734] truncate">${existingPb ? '更新待預約' : '轉為待預約'}：${escapeHtml(cleanName)}</h3>
             <p class="text-[10px] text-[#7D766D] mt-0.5">可直接從靈感庫建單，並與本趟口袋名單雙向連動</p>
           </div>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
         <form onsubmit="saveCandidateAsPendingBooking(event, '${escapeJsAttr(candidateId)}', '${escapeJsAttr(sourceMode)}')" class="space-y-3 text-xs">
@@ -16613,13 +17525,13 @@ function getTemplateBagGroupMap(bagName) {
       return /^[a-z0-9\s&.-]+$/i.test(trimmed) ? trimmed.toUpperCase() : trimmed;
     }
 
-    function renderLuxuryCheckButton(st, itemId, onCycleFnName = 'cycleShoppingIdeaStatus') {
+    function renderLuxuryCheckButton(st, itemId, onCycleFnName = 'cycleShoppingIdeaStatus', permanent = true) {
       const idAttr = escapeJsAttr(itemId);
       const fnName = /^[A-Za-z_$][\w$]*$/.test(onCycleFnName) ? onCycleFnName : 'cycleShoppingIdeaStatus';
 
       if (st === 'bought') {
         return `
-          <button type="button" onclick="${fnName}('${idAttr}')" aria-pressed="true" title="已買過（點一下切換狀態）"
+          <button type="button" onclick="${fnName}('${idAttr}')" aria-pressed="true" title="${permanent ? '已買過（點一下切換狀態）' : '點一下移出靈感庫'}" aria-label="${permanent ? '已買過，切換狀態' : '買完，移出靈感庫'}"
             class="w-4 h-4 rounded-[4px] bg-[#5E7867] border border-[#5E7867] text-white inline-flex items-center justify-center shrink-0 cursor-pointer">
             <i class="fa-solid fa-check text-[9px]" aria-hidden="true"></i>
           </button>
@@ -16627,14 +17539,14 @@ function getTemplateBagGroupMap(bagName) {
       }
       if (st === 'skipped') {
         return `
-          <button type="button" onclick="${fnName}('${idAttr}')" aria-pressed="mixed" title="保留（點一下改回待買）"
+          <button type="button" onclick="${fnName}('${idAttr}')" aria-pressed="mixed" title="${permanent ? '保留（點一下改回待買）' : '點一下移出靈感庫'}" aria-label="${permanent ? '保留，改回待買' : '買完，移出靈感庫'}"
             class="w-4 h-4 rounded-[4px] bg-[#EFECE6] border border-[#C9C2B8] text-[#8C857C] inline-flex items-center justify-center shrink-0 cursor-pointer">
             <span class="text-[10px] font-semibold leading-none" aria-hidden="true">／</span>
           </button>
         `;
       }
       return `
-        <button type="button" onclick="${fnName}('${idAttr}')" aria-pressed="false" title="待買（點一下打勾標記已買過）"
+        <button type="button" onclick="${fnName}('${idAttr}')" aria-pressed="false" title="${permanent ? '待買（點一下打勾標記已買過）' : '買完（點一下移出靈感庫）'}" aria-label="${permanent ? '待買，標記已買過' : '買完，移出靈感庫'}"
           class="w-4 h-4 rounded-[4px] bg-white border border-[#C9C2B8] text-transparent inline-flex items-center justify-center shrink-0 cursor-pointer hover:border-[#5E7867]">
           <i class="fa-solid fa-check text-[9px]" aria-hidden="true"></i>
         </button>
@@ -16759,7 +17671,7 @@ function getTemplateBagGroupMap(bagName) {
       );
 
       container.innerHTML = `
-        <section class="muji-card p-3.5 space-y-3">
+        <section class="ui6-journal-section muji-card p-3.5 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 min-w-0">
               <i class="fa-regular fa-note-sticky text-[#8C7A6B] text-xs shrink-0" aria-hidden="true"></i>
@@ -16795,29 +17707,33 @@ function getTemplateBagGroupMap(bagName) {
           </div>
         </section>
 
-        <section class="muji-card p-3.5 space-y-2.5">
-          <div id="postTripTaxSummaryHeader" class="flex items-center justify-between gap-2 scroll-mt-4">
-            <h2 class="text-sm font-semibold text-[#3A3734] truncate">
-              共${taxList.length}筆退稅資料 (${uncheckedTaxList.length}筆待完成)
+        <section class="ui6-post-section muji-card p-3.5 space-y-2.5">
+          <div id="postTripTaxSummaryHeader" class="ui8-tax-header flex items-center justify-between gap-2 scroll-mt-4">
+            <h2 class="text-sm font-semibold text-[#3A3734] min-w-0">
+              退稅紀錄 <span class="text-[11px] text-[#7D766D] font-medium tabular-nums">${taxList.length} 筆</span>
+              ${taxList.length ? `<span class="block text-[11px] font-medium tabular-nums ${uncheckedTaxList.length ? 'text-[#9C4646]' : 'text-[#5E7867]'}">${uncheckedTaxList.length ? `${uncheckedTaxList.length} 筆待完成` : '皆已標記完成'}</span>` : ''}
             </h2>
 
             ${!locked ? `
+              <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="openTaxRefundModal()" title="新增退稅紀錄" class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-lg bg-[#5E7867] text-white text-[11px] font-medium leading-none cursor-pointer"><i class="fa-solid fa-plus text-[9px]" aria-hidden="true"></i><span>新增</span></button>
               <button type="button" onclick="openTaxCompanyManagerModal()"
                 class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-lg border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] hover:border-[#8C7A6B] text-[#7D766D] hover:text-[#3A3734] text-[11px] font-medium leading-none cursor-pointer transition-colors">
                 <i class="fa-solid fa-building text-[9px] text-[#8C7A6B]" aria-hidden="true"></i>
                 <span>退稅公司</span>
               </button>
+              </div>
             ` : ''}
           </div>
 
           ${taxList.length === 0 ? `
             <div class="bg-[#F7F6F2] rounded-xl p-3 text-xs text-[#7D766D] text-center">
-              尚無退稅紀錄，可先點右上角「退稅公司」建立公司與退稅方式，再點上方收據圖示新增明細。
+              尚無退稅紀錄。${locked ? '' : '可先建立退稅公司與方式，或直接點「新增」記錄明細。'}
             </div>
           ` : renderTaxRefundByMethodAndCompany(trip, taxList, locked)}
         </section>
 
-        <section class="muji-card p-3.5 space-y-3">
+        <section class="ui6-post-section muji-card p-3.5 space-y-3">
           <div class="space-y-1">
             <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5">
               <i class="fa-solid fa-clipboard-check text-[#8C7A6B] text-xs shrink-0" aria-hidden="true"></i>
@@ -16923,7 +17839,7 @@ function getTemplateBagGroupMap(bagName) {
           </div>
         </section>
 
-        <section class="muji-card p-3.5 space-y-2.5">
+        <section class="ui6-post-section muji-card p-3.5 space-y-2.5">
           <div class="space-y-1">
             <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5">
               <i class="fa-solid fa-box-archive text-[#8C7A6B] text-xs shrink-0" aria-hidden="true"></i>
@@ -17033,7 +17949,7 @@ function getTemplateBagGroupMap(bagName) {
       const picks = ensureTripTopPicks(trip);
 
       return `
-        <div class="space-y-2">
+        <div class="ui6-pick-list space-y-2">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] font-semibold text-[#8C7A6B] inline-flex items-center gap-1">
               <i class="fa-solid fa-award text-[10px]"></i>
@@ -17058,7 +17974,7 @@ function getTemplateBagGroupMap(bagName) {
                   : idx === 1 ? 'bg-[#5E7867] text-white' : 'bg-[#EFECE6] text-[#3A3734]';
 
                 return `
-                  <div class="bg-[#FAF9F6] border border-[#EAE6DF] rounded-xl p-2.5 space-y-1.5">
+                  <div class="ui6-pick-row bg-[#FAF9F6] border border-[#EAE6DF] rounded-xl p-2.5 space-y-1.5">
                     <div class="flex items-start justify-between gap-2">
                       <div class="flex items-start gap-2 min-w-0 flex-1">
                         <span class="w-5 h-5 rounded-md ${rankBadgeCls} text-[11px] font-bold leading-none inline-flex items-center justify-center shrink-0 tabular-nums">
@@ -17132,7 +18048,7 @@ function getTemplateBagGroupMap(bagName) {
             <h3 class="text-sm font-semibold text-[#3A3734]">票選本趟最愛 Top 5</h3>
             <p class="text-[11px] text-[#7D766D]">已選 <strong id="topPickSelectedCount" class="text-[#5E7867]">${selectedIds.size}</strong> / 5 個地點</p>
           </div>
-          <button type="button" onclick="closeModal()" class="text-[#7D766D] p-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
         <div class="flex items-center justify-between pb-2 mb-2 border-b border-[#EAE6DF] text-[11px]">
@@ -17963,7 +18879,7 @@ function getTemplateBagGroupMap(bagName) {
                 帶入常用
               </button>
             ` : ''}
-            <button type="button" onclick="closeModal()" class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] flex items-center justify-center cursor-pointer">
+            <button type="button" onclick="closeModal()" class="ui7-close w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] flex items-center justify-center cursor-pointer" aria-label="關閉視窗">
               <i class="fa-solid fa-xmark text-xs"></i>
             </button>
           </div>
@@ -18255,6 +19171,7 @@ function getTemplateBagGroupMap(bagName) {
 
         const settledGroups = groupsInBucket.filter(g => g.hasReceived);
         const hasAnyActual = settledGroups.length > 0;
+        const actualIsPartial = hasAnyActual && settledGroups.length < groupsInBucket.length;
         const actualSum = settledGroups.reduce((s, g) => s + g.receivedNum, 0);
         const expectedSettledBase = settledGroups.reduce(
           (s, g) => s + (isTwdBucket ? g.estTwd : g.groupTaxSum),
@@ -18277,19 +19194,19 @@ function getTemplateBagGroupMap(bagName) {
         const defaultOpenAttr = hasPending ? 'true' : 'false';
 
         return `
-          <div class="bg-[#FAF9F6] border border-[#EAE6DF] rounded-xl p-2.5 space-y-2 text-xs">
+          <div class="ui6-tax-method bg-[#FAF9F6] border border-[#EAE6DF] rounded-xl p-2.5 space-y-2 text-xs">
             <div class="flex items-center justify-between gap-2">
-              <button type="button" data-tax-method="${escapeAttr(cfg.curr)}" data-default-open="${defaultOpenAttr}"
+              <button type="button" data-tax-method="${escapeAttr(cfg.curr)}" data-default-open="${defaultOpenAttr}" aria-expanded="${isBucketExpanded}"
                 onclick="handleTaxMethodToggleClick(event)"
                 class="flex items-center gap-1.5 font-bold text-[#8C7A6B] text-left min-w-0 cursor-pointer">
                 <i class="fa-solid ${isTwdBucket ? 'fa-credit-card' : 'fa-coins'} text-[10px] shrink-0"></i>
                 <span class="truncate">${escapeHtml(cfg.title)}</span>
                 ${!hasPending ? `
-                  <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-[#E9EFEA] text-[#5E7867] shrink-0">已完成</span>
+                  <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-[#E9EFEA] text-[#5E7867] shrink-0">已標記完成</span>
                 ` : ''}
               </button>
 
-              <button type="button" data-tax-method="${escapeAttr(cfg.curr)}" data-default-open="${defaultOpenAttr}"
+              <button type="button" data-tax-method="${escapeAttr(cfg.curr)}" data-default-open="${defaultOpenAttr}" aria-expanded="${isBucketExpanded}"
                 onclick="handleTaxMethodToggleClick(event)"
                 class="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-[#EAE6DF] bg-white hover:bg-[#EFECE6] text-[11px] font-medium leading-none text-[#7D766D] hover:text-[#3A3734] cursor-pointer shrink-0 transition-colors">
                 <span>${isBucketExpanded ? `收合${escapeHtml(cfg.curr)}` : `展開${escapeHtml(cfg.curr)}`}</span>
@@ -18297,7 +19214,7 @@ function getTemplateBagGroupMap(bagName) {
               </button>
             </div>
 
-            <div class="grid grid-cols-3 gap-1.5 text-center tabular-nums">
+            <div class="ui6-tax-metrics grid grid-cols-3 gap-1.5 text-center tabular-nums">
               <div class="bg-white border border-[#EAE6DF] rounded-lg px-2 py-1.5">
                 <div class="text-[10px] text-[#7D766D]">預估應退</div>
                 ${isTwdBucket ? `
@@ -18313,6 +19230,7 @@ function getTemplateBagGroupMap(bagName) {
                 <div class="text-xs font-bold text-[#5E7867] mt-0.5">
                   ${hasAnyActual ? `${cfg.symbol}${actualSum.toLocaleString()}` : '未填'}
                 </div>
+                ${actualIsPartial ? `<div class="text-[10px] text-[#8A5A18] mt-0.5">已填 ${settledGroups.length}/${groupsInBucket.length} 家</div>` : ''}
                 ${impliedRate > 0 ? `<div class="text-[10px] text-[#5E7867] mt-0.5">實退匯率 ${impliedRate}</div>` : ''}
               </div>
 
@@ -18377,12 +19295,12 @@ function getTemplateBagGroupMap(bagName) {
                        </span>`;
 
                   return `
-                    <div class="bg-white border border-[#EAE6DF] rounded-lg p-2 space-y-1.5">
+                    <div class="ui6-tax-company bg-white border border-[#EAE6DF] rounded-lg p-2 space-y-1.5">
                       <div class="flex items-start justify-between gap-2 ${isCompanyExpanded ? 'pb-1.5 border-b border-[#F2EFEA]' : ''}">
                         <div class="flex items-start gap-2 min-w-0 flex-1">
                           <label class="pt-0.5 shrink-0 ${isSettlementLocked ? 'cursor-default' : 'cursor-pointer'}">
                             <input type="checkbox" ${grp.isGroupChecked ? 'checked' : ''}
-                              data-tax-action="toggle-complete" data-tax-group-key="${escapeAttr(grp.groupKey)}"
+                              data-tax-action="toggle-complete" data-tax-group-key="${escapeAttr(grp.groupKey)}" aria-label="標記 ${escapeAttr(grp.name)} 退稅處理完成"
                               ${isSettlementLocked ? 'disabled' : 'onchange="handleTaxActionClick(event)"'}
                               class="w-4 h-4 accent-[#5E7867] rounded disabled:opacity-60">
                           </label>
@@ -18442,7 +19360,7 @@ function getTemplateBagGroupMap(bagName) {
                           </span>
                           <button type="button" data-tax-group-key="${escapeAttr(grp.groupKey)}" data-default-open="${compOpenAttr}"
                             onclick="handleTaxCompanyToggleClick(event)"
-                            title="${isCompanyExpanded ? '收合此公司明細' : '展開此公司明細'}"
+                            title="${isCompanyExpanded ? '收合此公司明細' : '展開此公司明細'}" aria-expanded="${isCompanyExpanded}" aria-label="${isCompanyExpanded ? '收合' : '展開'} ${escapeAttr(grp.name)} 明細"
                             class="inline-flex items-center justify-center w-6 h-6 rounded-md border border-[#EAE6DF] bg-[#FAF9F6] hover:bg-[#EFECE6] text-[#7D766D] hover:text-[#3A3734] text-[10px] shrink-0 cursor-pointer transition-colors">
                             <i class="fa-solid ${isCompanyExpanded ? 'fa-chevron-up' : 'fa-chevron-down'}" aria-hidden="true"></i>
                           </button>
@@ -18491,7 +19409,7 @@ function getTemplateBagGroupMap(bagName) {
                         </div>
 
                         ${(grp.isGroupChecked || grp.isCreditCard) ? `
-                          <div data-tax-settle-wrap class="${isTwdBucket && !grp.isGroupChecked ? 'bg-[#FDF8EE] border-[#E6D4AA]' : 'bg-[#E9EFEA]/60 border-[#5E7867]/25'} border rounded-lg px-2.5 py-1.5 space-y-1.5">
+                          <div data-tax-settle-wrap class="ui8-tax-settle ${isTwdBucket && !grp.isGroupChecked ? 'bg-[#FDF8EE] border-[#E6D4AA]' : 'bg-[#E9EFEA]/60 border-[#5E7867]/25'} border rounded-lg px-2.5 py-1.5 space-y-1.5">
                             <div class="flex items-center justify-between gap-2">
                               <div class="flex items-center gap-1.5 min-w-0">
                                 ${grp.isCreditCard && !isSettlementLocked ? `
@@ -18518,7 +19436,7 @@ function getTemplateBagGroupMap(bagName) {
                                     </button>
                                   ` : ''}
                                 ` : `
-                                  <input type="number" inputmode="numeric"
+                                  <input type="number" inputmode="numeric" aria-label="${isTwdBucket ? '實退台幣金額' : '實退日幣金額'}"
                                     value="${grp.hasReceived ? escapeHtml(String(grp.receivedNum)) : ''}"
                                     placeholder="${isTwdBucket ? '實退台幣' : '實退日幣'}"
                                     data-tax-change="received" data-tax-group-key="${escapeAttr(grp.groupKey)}" data-is-credit-card="${isCreditAttr}"
@@ -18547,7 +19465,7 @@ function getTemplateBagGroupMap(bagName) {
                                   ${isSettlementLocked ? `
                                     <span class="font-semibold text-[#3A3734]">${escapeHtml(String(grp.rate))}</span>
                                   ` : `
-                                    <input type="number" step="0.0001" min="0" value="${escapeHtml(String(grp.rate))}"
+                                    <input type="number" inputmode="decimal" aria-label="退稅匯率" step="0.0001" min="0" value="${escapeHtml(String(grp.rate))}"
                                       data-tax-change="fx-rate" data-tax-group-key="${escapeAttr(grp.groupKey)}"
                                       onchange="handleTaxSettlementChange(event)"
                                       class="w-14 h-5 px-1 rounded border border-[#EAE6DF] bg-white text-right text-[10px] font-semibold text-[#3A3734] focus:border-[#5E7867] focus:outline-none">
@@ -18638,9 +19556,9 @@ function getTemplateBagGroupMap(bagName) {
       row.dataset.batchRowId = rowId; // DOM 會產生 data-batch-row-id
       row.innerHTML = `
         <div class="flex items-center gap-1.5">
-          <input type="text" data-b-merchant value="${escapeHtml(prefillMerchant)}" placeholder="專櫃／店名（例如：某某百貨 3F 服飾）"
+          <input type="text" data-b-merchant aria-label="專櫃／店名" value="${escapeHtml(prefillMerchant)}" placeholder="專櫃／店名（例如：某某百貨 3F 服飾）"
             class="flex-1 h-7 px-2 rounded border border-[#EAE6DF] bg-[#FAF9F6] text-[11px] text-[#3A3734] focus:border-[#8C7A6B] focus:outline-none">
-          <select data-b-rate onchange="recalcBatchDraftRow(this)"
+          <select data-b-rate aria-label="適用稅率" onchange="recalcBatchDraftRow(this)"
             class="h-7 px-1.5 rounded border border-[#EAE6DF] bg-[#FAF9F6] text-[11px] text-[#3A3734]">
             <option value="10" ${Number(prefillRate) === 10 ? 'selected' : ''}>10%</option>
             <option value="8" ${Number(prefillRate) === 8 ? 'selected' : ''}>8%</option>
@@ -18652,11 +19570,17 @@ function getTemplateBagGroupMap(bagName) {
           </button>
         </div>
         <div class="grid grid-cols-2 gap-1.5">
-          <input type="number" inputmode="numeric" data-b-total value="${prefillTotal}" placeholder="含稅金額"
-            oninput="recalcBatchDraftRow(this)"
-            class="h-7 px-2 rounded border border-[#EAE6DF] bg-[#FAF9F6] text-[11px] text-[#3A3734] tabular-nums focus:border-[#8C7A6B] focus:outline-none">
-          <input type="number" inputmode="numeric" data-b-tax value="${prefillTax}" placeholder="退稅額（可按系統填）"
-            class="h-7 px-2 rounded border border-[#5E7867]/40 bg-[#E9EFEA]/60 text-[11px] font-bold text-[#5E7867] tabular-nums focus:border-[#5E7867] focus:outline-none">
+          <label class="block min-w-0">
+            <span class="block mb-0.5 text-[10px] text-[#7D766D]">含稅金額（¥）</span>
+            <input type="number" inputmode="numeric" data-b-total value="${prefillTotal}" placeholder="含稅金額"
+              oninput="recalcBatchDraftRow(this)"
+              class="w-full min-w-0 h-7 px-2 rounded border border-[#EAE6DF] bg-[#FAF9F6] text-[11px] text-[#3A3734] tabular-nums focus:border-[#8C7A6B] focus:outline-none">
+          </label>
+          <label class="block min-w-0">
+            <span class="block mb-0.5 text-[10px] font-medium text-[#5E7867]">退稅額（¥）</span>
+            <input type="number" inputmode="numeric" data-b-tax value="${prefillTax}" placeholder="退稅額（可按系統填）"
+              class="w-full min-w-0 h-7 px-2 rounded border border-[#5E7867]/40 bg-[#E9EFEA]/60 text-[11px] font-bold text-[#5E7867] tabular-nums focus:border-[#5E7867] focus:outline-none">
+          </label>
         </div>
       `;
       wrap.appendChild(row);
@@ -18718,7 +19642,7 @@ function getTemplateBagGroupMap(bagName) {
               <i class="fa-solid fa-receipt text-[#8C7A6B] text-xs"></i>
               <span>${existing ? '編輯退稅消費' : '記錄退稅消費'}</span>
             </h3>
-            <button type="button" onclick="closeModal()" class="text-[#7D766D] hover:text-[#3A3734] p-1 cursor-pointer">
+            <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] hover:text-[#3A3734] p-1 cursor-pointer" aria-label="關閉視窗">
               <i class="fa-solid fa-xmark"></i>
             </button>
           </div>
@@ -18736,7 +19660,7 @@ function getTemplateBagGroupMap(bagName) {
 
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block font-medium text-[#7D766D] mb-1">消費日期</label>
+              <label for="trDateSelect" class="block font-medium text-[#7D766D] mb-1">消費日期</label>
               <select id="trDateSelect" onchange="refreshTaxRefundDayEvents()"
                 class="w-full h-9 px-2.5 rounded-xl border border-[#EAE6DF] bg-white text-[#3A3734] font-medium">
                 ${daysList.length > 0 ? daysList.map((d, idx) => `
@@ -18755,7 +19679,7 @@ function getTemplateBagGroupMap(bagName) {
 
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label class="font-medium text-[#7D766D]">所屬退稅公司（不確定可先留空）</label>
+              <label for="trCompanySelect" class="font-medium text-[#7D766D]">所屬退稅公司（不確定可先留空）</label>
               <button type="button" onclick="openTaxCompanyManagerModal()" class="text-[11px] text-[#5E7867] hover:underline cursor-pointer">
                 管理退稅公司
               </button>
@@ -18773,11 +19697,11 @@ function getTemplateBagGroupMap(bagName) {
 
           ${!existing ? `
             <div class="grid grid-cols-2 gap-1 bg-[#EFECE6] p-1 rounded-xl border border-[#EAE6DF]">
-              <button type="button" id="trModeSingleBtn" onclick="switchTaxModalMode('single')"
+              <button type="button" id="trModeSingleBtn" aria-pressed="true" onclick="switchTaxModalMode('single')"
                 class="h-7 rounded-lg font-semibold cursor-pointer bg-white text-[#3A3734] shadow-2xs">
                 單筆記錄
               </button>
-              <button type="button" id="trModeBatchBtn" onclick="switchTaxModalMode('batch')"
+              <button type="button" id="trModeBatchBtn" aria-pressed="false" onclick="switchTaxModalMode('batch')"
                 class="h-7 rounded-lg font-semibold cursor-pointer text-[#7D766D]">
                 一次多筆
               </button>
@@ -18786,7 +19710,7 @@ function getTemplateBagGroupMap(bagName) {
 
           <div id="trSingleSection" class="space-y-3">
             <div class="space-y-1.5">
-              <label class="block font-medium text-[#7D766D]">店家（點選下方當日行程，或直接輸入）</label>
+              <label for="trMerchantInput" class="block font-medium text-[#7D766D]">店家（點選下方當日行程，或直接輸入）</label>
               <input type="text" id="trMerchantInput" value="${escapeHtml(initMerchant)}" placeholder="點選下方當日行程，或手動輸入店名"
                 class="w-full h-9 px-3 rounded-xl border border-[#EAE6DF] bg-white text-[#3A3734] font-medium">
               <div id="trDayEventsChips" class="flex items-center gap-1.5 flex-wrap pt-0.5"></div>
@@ -18794,13 +19718,13 @@ function getTemplateBagGroupMap(bagName) {
 
             <div class="bg-white border border-[#EAE6DF] rounded-xl p-3 space-y-2.5">
               <div class="flex items-center justify-between gap-2">
-                <label class="font-semibold text-[#3A3734]">含稅總金額</label>
+                <label for="trTotalInput" class="font-semibold text-[#3A3734]">含稅總額（¥）</label>
                 <div class="inline-flex rounded-lg border border-[#EAE6DF] bg-[#F7F6F2] p-0.5 text-[11px]" id="trRateGroup" data-rate="${escapeHtml(String(initRate))}">
-                  <button type="button" onclick="setTaxRefundRate(10)" id="trRateBtn10"
+                  <button type="button" onclick="setTaxRefundRate(10)" id="trRateBtn10" aria-pressed="${initRate === 10}"
                     class="px-2 py-0.5 rounded-md font-semibold cursor-pointer transition-colors ${initRate === 10 ? 'bg-[#8C7A6B] text-white' : 'text-[#7D766D]'}">10%</button>
-                  <button type="button" onclick="setTaxRefundRate(8)" id="trRateBtn8"
+                  <button type="button" onclick="setTaxRefundRate(8)" id="trRateBtn8" aria-pressed="${initRate === 8}"
                     class="px-2 py-0.5 rounded-md font-semibold cursor-pointer transition-colors ${initRate === 8 ? 'bg-[#8C7A6B] text-white' : 'text-[#7D766D]'}">8%</button>
-                  <button type="button" onclick="setTaxRefundRate('mixed')" id="trRateBtnMixed"
+                  <button type="button" onclick="setTaxRefundRate('mixed')" id="trRateBtnMixed" aria-pressed="${initRate === 'mixed'}"
                     class="px-2 py-0.5 rounded-md font-semibold cursor-pointer transition-colors ${initRate === 'mixed' ? 'bg-[#8C7A6B] text-white' : 'text-[#7D766D]'}">混合／依系統</button>
                 </div>
               </div>
@@ -18811,19 +19735,19 @@ function getTemplateBagGroupMap(bagName) {
 
               <div class="grid grid-cols-2 gap-2 pt-0.5">
                 <div>
-                  <label class="block text-[11px] text-[#7D766D] mb-1">未稅金額（自動反推）</label>
+                  <label for="trNetInput" class="block text-[11px] text-[#7D766D] mb-1">未稅金額（¥）</label>
                   <input type="number" inputmode="numeric" id="trNetInput" value="${escapeHtml(String(initNet))}" placeholder="0"
                     oninput="recalcTotalFromParts()"
                     class="w-full h-9 px-2.5 rounded-xl border border-[#EAE6DF] bg-[#F7F6F2] font-medium text-[#3A3734] tabular-nums">
                 </div>
                 <div>
-                  <label class="block text-[11px] text-[#5E7867] font-semibold mb-1">退稅額（可依系統填）</label>
+                  <label for="trTaxInput" class="block text-[11px] text-[#5E7867] font-semibold mb-1">退稅額（¥）</label>
                   <input type="number" inputmode="numeric" id="trTaxInput" value="${escapeHtml(String(initTax))}" placeholder="0"
                     oninput="recalcTotalFromParts()"
                     class="w-full h-9 px-2.5 rounded-xl border border-[#5E7867]/40 bg-[#E9EFEA]/60 font-bold text-[#5E7867] tabular-nums">
                 </div>
               </div>
-              <p class="text-[11px] text-[#7D766D]">同一筆含 10% 與 8% 時，建議直接按退稅系統或退稅單上的金額填寫。</p>
+              <p class="text-[11px] text-[#7D766D]">10%／8% 會依含稅總額自動反推；混合稅率可直接填寫退稅單或系統上的金額。</p>
             </div>
           </div>
 
@@ -18839,7 +19763,7 @@ function getTemplateBagGroupMap(bagName) {
           </div>
 
           <button type="button" onclick="saveTaxRefundFromModal('${escapeJsAttr(existing ? existing.id : '')}')"
-            class="w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">
+            class="ui9-tax-primary w-full muji-btn bg-[#8C7A6B] text-white py-2.5 font-semibold text-xs">
             儲存退稅紀錄
           </button>
         </div>
@@ -18860,6 +19784,8 @@ function getTemplateBagGroupMap(bagName) {
       if (!singleSec || !batchSec || !singleBtn || !batchBtn) return;
 
       const isBatch = mode === 'batch';
+      singleBtn.setAttribute('aria-pressed', String(!isBatch));
+      batchBtn.setAttribute('aria-pressed', String(isBatch));
       singleSec.classList.toggle('hidden', isBatch);
       batchSec.classList.toggle('hidden', !isBatch);
 
@@ -18881,6 +19807,9 @@ function getTemplateBagGroupMap(bagName) {
       if (btn10) btn10.className = `px-2 py-0.5 rounded-md font-semibold cursor-pointer transition-colors ${rate === 10 ? 'bg-[#8C7A6B] text-white' : 'text-[#7D766D]'}`;
       if (btn8) btn8.className = `px-2 py-0.5 rounded-md font-semibold cursor-pointer transition-colors ${rate === 8 ? 'bg-[#8C7A6B] text-white' : 'text-[#7D766D]'}`;
       if (btnMixed) btnMixed.className = `px-2 py-0.5 rounded-md font-semibold cursor-pointer transition-colors ${rate === 'mixed' ? 'bg-[#8C7A6B] text-white' : 'text-[#7D766D]'}`;
+      if (btn10) btn10.setAttribute('aria-pressed', String(rate === 10));
+      if (btn8) btn8.setAttribute('aria-pressed', String(rate === 8));
+      if (btnMixed) btnMixed.setAttribute('aria-pressed', String(rate === 'mixed'));
       recalcTaxFromTotal();
     }
 
@@ -19577,7 +20506,7 @@ function getTemplateBagGroupMap(bagName) {
               ${cloudVersion != null ? `<p class="text-[10px] text-[#7D766D] truncate">雲端版本：${escapeHtml(cloudVersion)}</p>` : ''}
             </div>
           </div>
-          <button type="button" onclick="closeModal()" class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] inline-flex items-center justify-center cursor-pointer shrink-0">
+          <button type="button" onclick="closeModal()" class="ui7-close w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] inline-flex items-center justify-center cursor-pointer shrink-0" aria-label="關閉視窗">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
@@ -19690,7 +20619,7 @@ function getTemplateBagGroupMap(bagName) {
               <p class="text-[11px] text-[#7D766D] mt-0.5 leading-relaxed">支援單筆物件、陣列或備份片段，依 ID 安全去重</p>
             </div>
           </div>
-          <button type="button" onclick="closeModal()" aria-label="關閉視窗" class="text-[#7D766D] hover:text-[#3A3734] p-1 cursor-pointer shrink-0"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal()" aria-label="關閉視窗" class="ui7-close text-[#7D766D] hover:text-[#3A3734] p-1 cursor-pointer shrink-0"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
         <form onsubmit="applyPastedJsonVaultImport(event)" class="space-y-3 text-xs">
