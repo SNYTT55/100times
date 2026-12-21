@@ -4,7 +4,7 @@
   <link rel="apple-touch-icon" href="icon.png">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>旅行規劃746</title>
+  <title>旅行規劃code</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1897,6 +1897,9 @@
     let _protectedFallbackStateJson = null;
     // 最近一次成功寫入 localStorage 的快照；儲存失敗時用來回復記憶體狀態。
     let _lastSavedStateJson = null;
+    // 保留實際讀到的原始字串，不能用正規化後的 JSON 判定是否存在其他分頁的修改。
+    let _lastKnownStorageRaw;
+    let _pendingConfirmSnapshot = null;
     let selectedDayIndex = 0;
     let shopViewMode = 'trip';
     let shopStatusFilter = 'all';
@@ -2382,8 +2385,11 @@
       dataLoadErrorMessage = '';
 
       let raw;
+      _lastKnownStorageRaw = undefined;
+      _lastSavedStateJson = null;
       try {
         raw = localStorage.getItem(STORAGE_KEY);
+        _lastKnownStorageRaw = raw;
       } catch (err) {
         dataLoadStatus = 'unavailable';
         dataLoadErrorMessage = err?.message || '無法讀取本機儲存空間';
@@ -2401,6 +2407,13 @@
         if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.trips)) {
           throw new Error('資料格式不正確或缺少旅程清單');
         }
+
+        validateImportCollections(parsed, 'backup');
+        validateTripCollectionIds(parsed.trips);
+        parsed.trips.forEach((trip, i) => {
+          try { validateImportCollections(trip, 'trips'); }
+          catch (err) { throw new Error('第 ' + (i + 1) + ' 趟旅程：' + err.message); }
+        });
 
         // 保留原有資料相容處理，不刪除舊欄位。
         if (!Array.isArray(parsed.masterShoppingVault)) parsed.masterShoppingVault = [];
@@ -2438,6 +2451,7 @@
         });
 
         dataLoadStatus = 'ready';
+        _lastSavedStateJson = JSON.stringify(parsed);
         return parsed;
       } catch (err) {
         dataLoadStatus = 'corrupt';
@@ -2469,13 +2483,18 @@
       try {
         serialized = JSON.stringify(appState);
         if (typeof serialized !== 'string') throw new Error('資料無法序列化');
-        let alreadyPersisted = false;
-        if (!allowRecovery && dataLoadStatus === 'ready' && serialized === _lastSavedStateJson) {
-          // 快照相同仍須核對實際本機值，不能用記憶體快取假設資料已儲存。
-          try { alreadyPersisted = localStorage.getItem(STORAGE_KEY) === serialized; }
-          catch (_) { /* 原有寫入路徑仍由外層捕捉失敗 */ }
+        const diskRaw = localStorage.getItem(STORAGE_KEY);
+        if (diskRaw !== _lastKnownStorageRaw) {
+          // 另一分頁、舊版程式或瀏覽器清除資料後，不可用記憶體中的舊副本覆寫。
+          if (_lastSavedStateJson) appState = JSON.parse(_lastSavedStateJson);
+          else if (_protectedFallbackStateJson) appState = JSON.parse(_protectedFallbackStateJson);
+          localSaveStatus = 'conflict';
+          renderDataRecoveryNotice();
+          showToast('本機資料在其他分頁或程式中已變動，本次未儲存。請先匯出備份（如需要），重新整理後再操作。');
+          return false;
         }
-        if (!alreadyPersisted) localStorage.setItem(STORAGE_KEY, serialized);
+        if (diskRaw !== serialized) localStorage.setItem(STORAGE_KEY, serialized);
+        _lastKnownStorageRaw = serialized;
         _lastSavedStateJson = serialized;
         if (dataLoadStatus === 'empty') dataLoadStatus = 'ready';
         localSaveStatus = 'saved';
@@ -3448,6 +3467,7 @@
         _confirmReturnModalFocusEl = null;
         _confirmReturnModalScrollTop = 0;
         _pendingConfirmCallback = null;
+        _pendingConfirmSnapshot = null;
         if (box) {
           // 還原原始 DOM 節點，不重建 innerHTML；保留 addEventListener、表單即時值與 FileList。
           box.replaceChildren(...returnNodes);
@@ -3465,6 +3485,7 @@
       overlay.classList.add('hidden');
       overlay.classList.remove('flex');
       _pendingConfirmCallback = null;
+      _pendingConfirmSnapshot = null;
       if (wasOpen) {
         const returnTarget = _modalReturnFocusEl;
         _modalReturnFocusEl = null;
@@ -3491,6 +3512,7 @@
         _confirmReturnModalScrollTop = box.scrollTop;
       }
       _pendingConfirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
+      _pendingConfirmSnapshot = captureRestoreSnapshot();
       const cleanMessage = String(message ?? '').trim();
 
       openModal(`
@@ -3525,14 +3547,17 @@
 
     function executeConfirmModal() {
       const cb = _pendingConfirmCallback;
+      const snapshot = _pendingConfirmSnapshot;
       _pendingConfirmCallback = null;
+      _pendingConfirmSnapshot = null;
       // 確認已被接受，不應在 closeModal 時返回上一層。
       _confirmReturnModalNodes = null;
       _confirmReturnModalLabel = null;
       _confirmReturnModalFocusEl = null;
       _confirmReturnModalScrollTop = 0;
       closeModal();
-      if (cb) cb();
+      if (cb && (!snapshot || isRestoreSnapshotCurrent(snapshot))) cb();
+      else if (cb) showToast('資料在確認期間已變動，請重新操作以免修改錯誤紀錄');
     }
 
     document.getElementById('modalOverlay').addEventListener('click', (e) => {
@@ -6789,6 +6814,7 @@
         message: `確定要永久刪除「${trip.name}」嗎？\n此動作將一併移除該旅程的所有每日行程、預訂票券與退稅紀錄，且無法復原。`,
         confirmText: '確定刪除旅程',
         onConfirm: () => {
+          if (!appState.trips.includes(trip) || !guardTripUnlocked(trip)) return;
           appState.trips = appState.trips.filter(t => t.id !== tripId);
           if (appState.activeTripId === tripId) {
             appState.activeTripId = appState.trips.find(Boolean)?.id || '';
@@ -8092,7 +8118,7 @@
         isDanger: true,
         onConfirm: () => {
           const currentTrip = getActiveTrip();
-          if (!guardTripUnlocked(currentTrip)) return;
+          if (currentTrip !== trip || !guardTripUnlocked(currentTrip)) return;
           const stillExists = (currentTrip.pendingBookings || []).some(p => p.id === pendingId);
           if (!stillExists) return;
           currentTrip.pendingBookings = currentTrip.pendingBookings.filter(p => p.id !== pendingId);
@@ -8998,6 +9024,7 @@
         title: '刪除住宿飯店',
         message: `確定要刪除「${target.name}」嗎？\n每日時間軸上的入住與退房提醒也會一併移除。`,
         onConfirm: () => {
+          if (!appState.trips.includes(trip) || !guardTripUnlocked(trip) || !trip.hotels.includes(target)) return;
           trip.hotels = trip.hotels.filter(h => h.id !== hotelId);
           unlinkDeletedBooking(trip, hotelId);
           syncAllBookingsToDays(trip);
@@ -9617,6 +9644,7 @@
         title: '刪除航班資訊',
         message: `確定要刪除「${target.airline || ''} ${target.flightNo || '此航班'}」嗎？\n起飛前的報到提醒也會一併移除。`,
         onConfirm: () => {
+          if (!appState.trips.includes(trip) || !guardTripUnlocked(trip) || !trip.flights.includes(target)) return;
           trip.flights = trip.flights.filter(f => f.id !== flightId);
           syncAllBookingsToDays(trip);
           if (!saveState()) return;
@@ -9702,36 +9730,55 @@
       `);
     }
 
+    let transitImageRequestId = 0;
+    let transitImagePendingField = null;
+
     function handleTransitImageUpload(e) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+      const hidden = document.getElementById('tbImgData');
+      if (!hidden) return;
+      const request = ++transitImageRequestId;
+      transitImagePendingField = hidden;
+      const current = () => request === transitImageRequestId && document.getElementById('tbImgData') === hidden;
+      const finish = () => { if (request === transitImageRequestId) transitImagePendingField = null; };
       const reader = new FileReader();
-      reader.onerror = () => { showToast('無法讀取圖片檔案，請重新選擇'); };
+      reader.onerror = () => { if (current()) showToast('無法讀取圖片檔案，請重新選擇'); finish(); };
       reader.onload = () => {
+        if (!current()) { finish(); return; }
         const img = new Image();
         img.onerror = () => {
+          if (!current()) { finish(); return; }
+          finish();
           showToast('不支援此圖片格式（若是 iPhone HEIC 請先轉為 JPG/PNG）');
           e.target.value = '';
         };
         img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const maxW = 900;
-          const scale = Math.min(1, maxW / img.width);
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          document.getElementById('tbImgData').value = canvas.toDataURL('image/jpeg', 0.78);
-          const clearBtn = document.getElementById('tbClearImgBtn');
-          if (clearBtn) clearBtn.classList.remove('hidden');
-          showToast('已載入並壓縮車票截圖');
+          if (!current()) { finish(); return; }
+          try {
+            const canvas = document.createElement('canvas');
+            const maxW = 900;
+            const scale = Math.min(1, maxW / img.width);
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            hidden.value = canvas.toDataURL('image/jpeg', 0.78);
+            const clearBtn = document.getElementById('tbClearImgBtn');
+            if (clearBtn) clearBtn.classList.remove('hidden');
+            showToast('已載入並壓縮車票截圖');
+          } catch (err) { showToast('圖片壓縮失敗，請重新選擇'); }
+          finally { finish(); }
         };
         img.src = reader.result;
       };
-      reader.readAsDataURL(file);
+      try { reader.readAsDataURL(file); }
+      catch (err) { finish(); showToast('無法讀取圖片檔案，請重新選擇'); }
     }
 
     function clearTransitImageData() {
+      transitImageRequestId++;
+      transitImagePendingField = null;
       const hiddenEl = document.getElementById('tbImgData');
       const fileEl = document.getElementById('tbImgFile');
       const clearBtn = document.getElementById('tbClearImgBtn');
@@ -9747,6 +9794,10 @@
         const trip = getActiveTrip();
         if (!guardTripUnlocked(trip)) return false;
 
+        if (transitImagePendingField && transitImagePendingField === document.getElementById('tbImgData')) {
+          showToast('車票圖片正在處理，請稍候再儲存');
+          return false;
+        }
         const depTime = normalize24hTimeInput(document.getElementById('tbDepTime')?.value, false);
         if (!depTime) {
           showToast('請輸入正確的 24 小時制出發時間（例如 09:17）');
@@ -15341,6 +15392,7 @@
         title: '刪除行程',
         message: `確定要從 ${formatShortDate(day.date)} 移除「${cleanTitle}」嗎？`,
         onConfirm: () => {
+          if (!appState.trips.includes(trip) || !guardTripUnlocked(trip) || !trip.days.includes(day) || !day.events.includes(target)) return;
           day.events = day.events.filter(item => item.id !== eventId);
           (trip.shoppingList || []).forEach(shopItem => {
             if (shopItem.eventId === eventId) {
@@ -16159,6 +16211,9 @@
 
       const displayName = `${m.brand ? m.brand + ' ' : ''}${m.name}`.trim();
       const doImport = () => {
+        if (getActiveTrip() !== trip || !guardTripUnlocked(trip) ||
+            (trip.shoppingList || []).some(item => item.masterId === masterId) ||
+            !ensureUnifiedShoppingVault().some(item => item.id === masterId)) return;
         trip.shoppingList.unshift({
           id: generateIndependentItemId('sh'),
           masterId: m.id,
@@ -16980,7 +17035,9 @@
             cleanupCandidateBookingLinks(currentTrip, candId, 'trip');
           } else {
             appState.candidateVault = (appState.candidateVault || []).filter(c => c.id !== candId);
-            (appState.trips || []).forEach(t => cleanupCandidateBookingLinks(t, candId, 'vault'));
+            (appState.trips || []).forEach(t => {
+              if (!isTripLocked(t)) cleanupCandidateBookingLinks(t, candId, 'vault');
+            });
           }
           if (!saveState()) return;
           renderMainContent(true);
@@ -18354,8 +18411,12 @@
         isDanger: false,
         onConfirm: () => {
           const currentTrip = getActiveTrip();
-          if (!guardTripUnlocked(currentTrip)) return;
-          commitVaultTransfers(unfinishedCands, {
+          if (currentTrip !== trip || !guardTripUnlocked(currentTrip)) return;
+          const currentItems = getUnfinishedTripCandidates(currentTrip).filter(c => unfinishedCands.some(old => old.id === c.id));
+          const currentNames = new Set(appState.candidateVault.map(c => stripLeadingVisualIcons(c.name || '').trim()));
+          if (currentItems.length !== unfinishedCands.length) { showToast('口袋名單已變動，請重新確認轉存'); return; }
+          existingNames.clear(); currentNames.forEach(n => existingNames.add(n));
+          commitVaultTransfers(currentItems, {
             existsFn: item => existingNames.has(stripLeadingVisualIcons(item.name || '').trim()),
             buildFn: item => {
               const cleanName = stripLeadingVisualIcons(item.name || '').trim();
@@ -18452,8 +18513,11 @@
         isDanger: false,
         onConfirm: () => {
           const currentTrip = getActiveTrip();
-          if (!guardTripUnlocked(currentTrip)) return;
-          commitVaultTransfers(unbought, {
+          if (currentTrip !== trip || !guardTripUnlocked(currentTrip)) return;
+          const currentItems = currentTrip.shoppingList.filter(i => !i.bought && unbought.some(old => old.id === i.id));
+          if (currentItems.length !== unbought.length) { showToast('購物清單已變動，請重新確認轉存'); return; }
+          existingNames.clear(); appState.masterShoppingVault.forEach(m => existingNames.add(String(m.name || '').trim().toLowerCase()));
+          commitVaultTransfers(currentItems, {
             existsFn: target => existingNames.has(String(target.name || '').trim().toLowerCase()),
             buildFn: target => {
               const built = buildVaultShopFromTripShop(target, currentTrip.name);
@@ -20127,16 +20191,18 @@
 
     function renderDataRecoveryNotice() {
       const notice = document.getElementById('dataRecoveryNotice');
-      const blocked = dataLoadStatus === 'corrupt' || dataLoadStatus === 'unavailable';
+      const conflict = localSaveStatus === 'conflict';
+      const blocked = dataLoadStatus === 'corrupt' || dataLoadStatus === 'unavailable' || conflict;
       const saveLabel = document.getElementById('saveStatusLabel');
       if (saveLabel) {
-        const status = blocked ? 'blocked' : localSaveStatus;
+        const status = conflict ? 'conflict' : (blocked ? 'blocked' : localSaveStatus);
         const states = {
           loading: ['讀取中', '#7D766D'],
           empty: ['尚未儲存', '#7D766D'],
           saving: ['儲存中', '#8A5A18'],
           saved: ['已儲存至本機', '#5E7867'],
           failed: ['儲存失敗', '#9C4646'],
+          conflict: ['資料版本衝突', '#9C4646'],
           blocked: ['儲存暫停', '#8A5A18']
         };
         const [label, color] = states[status] || states.loading;
@@ -20145,7 +20211,7 @@
         saveLabel.innerHTML = `<span class="w-1.5 h-1.5 rounded-full inline-block" style="background-color:${color}"></span> ${label}`;
       }
       if (!notice) return;
-      const recoveryView = blocked ? dataLoadStatus : 'normal';
+      const recoveryView = conflict ? 'conflict' : (blocked ? dataLoadStatus : 'normal');
       if (notice.dataset.recoveryView === recoveryView &&
           (blocked ? Boolean(notice.innerHTML) : !notice.innerHTML)) return;
       notice.dataset.recoveryView = recoveryView;
@@ -20156,6 +20222,17 @@
         return;
       }
 
+      if (conflict) {
+        notice.innerHTML = `<div class="rounded-xl border border-amber-300 bg-amber-50 px-3 py-3 text-sm text-amber-950" role="alert">
+          <div class="font-semibold mb-1">偵測到本機資料版本衝突</div>
+          <p class="text-xs leading-relaxed mb-3">其他分頁已修改資料，本次操作未寫入。請重新整理載入最新資料；如需保留目前或最新本機副本，可先匯出。</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="exportBackupJson()" class="rounded-lg border border-amber-500 bg-white px-3 py-2 text-xs font-semibold">匯出此頁備份</button>
+            <button type="button" onclick="exportRawLocalBackup()" class="rounded-lg border border-amber-500 bg-white px-3 py-2 text-xs font-semibold">匯出最新本機資料</button>
+            <button type="button" onclick="location.reload()" class="rounded-lg bg-amber-900 px-3 py-2 text-xs font-semibold text-white">重新整理</button>
+          </div></div>`;
+        return;
+      }
       const isCorrupt = dataLoadStatus === 'corrupt';
       notice.innerHTML = `
         <div class="rounded-xl border border-amber-300 bg-amber-50 px-3 py-3 text-sm text-amber-950" role="alert">
@@ -20377,6 +20454,10 @@
         return url;
       }
       if (!appState.cloudSettings) appState.cloudSettings = { webhookUrl: '', lastSyncedAt: '' };
+      if (appState.cloudSettings.webhookUrl && appState.cloudSettings.webhookUrl !== url) {
+        delete appState.cloudSettings.lastCloudVersion;
+        appState.cloudSettings.lastSyncedAt = '';
+      }
       appState.cloudSettings.webhookUrl = url;
       if (!saveState()) return '';
       return url;
@@ -20456,7 +20537,30 @@
       };
     }
 
-    async function pushDataToGoogleSheet() {
+    function pushDataToGoogleSheet() {
+      if (isPushingCloudBackup || isPullingCloudBackup) {
+        showToast('雲端備份操作進行中，請稍候...');
+        return;
+      }
+      if (['corrupt', 'unavailable'].includes(dataLoadStatus) || localSaveStatus === 'conflict') {
+        showToast('本機資料尚未確認安全，已暫停上傳');
+        return;
+      }
+      const url = saveCloudWebhookFromInput({ forRestore: true });
+      if (!url) return;
+      const approved = captureRestoreSnapshot();
+      openConfirmModal({
+        title: '送出雲端備份',
+        message: '此操作將以此頁本機資料更新 Google Sheets 的備份。若其他裝置可能有更新的資料，請先確認雲端版本或另存 JSON；此程式無法保證遠端同時寫入不會互相覆蓋。',
+        confirmText: '確認送出備份', isDanger: false,
+        onConfirm: () => {
+          if (!isRestoreSnapshotCurrent(approved)) { showToast('本機資料已變動，請重新確認上傳'); return; }
+          return performCloudBackupPush(url);
+        }
+      });
+    }
+
+    async function performCloudBackupPush(approvedUrl) {
       if (['corrupt', 'unavailable'].includes(dataLoadStatus)) {
         showToast('本機資料尚未恢復，為避免覆蓋雲端備份，已暫停上傳');
         return;
@@ -20466,8 +20570,16 @@
         return;
       }
 
-      const url = saveCloudWebhookFromInput();
-      if (!url) return;
+      const url = approvedUrl;
+      if (!validateAppsScriptWebhookUrl(url)) return;
+      if (!appState.cloudSettings) appState.cloudSettings = { webhookUrl: '', lastSyncedAt: '' };
+      if (appState.cloudSettings.webhookUrl && appState.cloudSettings.webhookUrl !== url) {
+        delete appState.cloudSettings.lastCloudVersion;
+        appState.cloudSettings.lastSyncedAt = '';
+      }
+      appState.cloudSettings.webhookUrl = url;
+      if (!saveState()) return;
+      const pushSnapshot = captureRestoreSnapshot();
 
       // 固定本次上傳快照；若上傳期間使用者又修改資料，不把舊快照
       // 誤標成「目前本機資料已同步」。
@@ -20516,7 +20628,7 @@
 
         const parsed = await parseGoogleSheetResponse(res);
         const currentStateJson = JSON.stringify(appState);
-        const stateUnchanged = currentStateJson === stateSnapshotJson;
+        const stateUnchanged = currentStateJson === stateSnapshotJson && isRestoreSnapshotCurrent(pushSnapshot);
         let syncMessage = '';
 
         if (parsed.opaque || !parsed.confirmed) {
@@ -20576,8 +20688,10 @@
           const controller = new AbortController();
           const timeoutId = window.setTimeout(() => controller.abort(), 30000);
           try {
-            const sep = url.includes('?') ? '&' : '?';
-            const res = await fetch(`${url}${sep}action=loadBackup&t=${Date.now()}`, {
+            const requestUrl = new URL(url);
+            requestUrl.searchParams.set('action', 'loadBackup');
+            requestUrl.searchParams.set('t', String(Date.now()));
+            const res = await fetch(requestUrl.href, {
               signal: controller.signal,
               cache: 'no-store'
             });
@@ -20590,7 +20704,7 @@
             let data;
             try { data = JSON.parse(rawText); }
             catch (_) { throw new Error('雲端回傳內容不是有效 JSON'); }
-            if (data?.ok === false || data?.success === false || data?.error) throw new Error('雲端端點回傳失敗');
+            if (data?.ok === false || data?.success === false || data?.error || ['error','failed','failure'].includes(String(data?.status || '').toLowerCase())) throw new Error('雲端端點回傳失敗');
             const remoteState = data?.state || data;
             if (!Array.isArray(remoteState?.trips)) throw new Error('找不到有效的雲端旅程清單');
             // 比較記憶體與原始儲存值，包含同一頁或其他分頁的新修改。
@@ -20881,6 +20995,28 @@
       };
     }
 
+    function validateTripCollectionIds(trips) {
+      const seen = new Set();
+      trips.forEach((trip, i) => {
+        if (!trip || typeof trip !== 'object' || Array.isArray(trip)) throw new Error('第 ' + (i + 1) + ' 趟旅程資料無效');
+        const id = String(trip.id ?? '').trim();
+        if (!id) throw new Error('有旅程缺少 ID');
+        if (seen.has(id)) throw new Error('備份內有重複的旅程 ID：' + id);
+        seen.add(id);
+      });
+    }
+
+    function validateProvidedIds(list, path, field = 'id') {
+      const seen = new Set();
+      (list || []).forEach(item => {
+        const raw = item?.[field];
+        if (raw == null || String(raw).trim() === '') return;
+        const id = String(raw).trim();
+        if (seen.has(id)) throw new Error(path + ' 含重複識別碼：' + id);
+        seen.add(id);
+      });
+    }
+
     // 僅檢查匯入片段明確提供的集合；缺漏的舊版欄位仍由既有正規化補齊。
     function validateImportCollections(record, target) {
       const check = (obj, field, path, allowLegacyStrings = false) => {
@@ -20904,9 +21040,40 @@
           check(record, field, field, field === 'quickShopNotes' || field === 'routeMaps');
         });
         validatePendingBookingIds(record);
-        check(record, 'days', 'days').forEach((day, index) => {
-          check(day, 'events', `days[${index}].events`).forEach((ev, i) =>
-            checkShopping(ev, `days[${index}].events[${i}]`));
+        ['flights','hotels','reservations','transitBookings','shoppingList','candidateEvents','taxRefunds','taxCompanies','prepChecklist'].forEach(field => validateProvidedIds(record[field], field));
+        const days = check(record, 'days', 'days');
+        validateProvidedIds(days, 'days 日期', 'date');
+        days.forEach((day, index) => {
+          const events = check(day, 'events', `days[${index}].events`);
+          validateProvidedIds(events, `days[${index}].events`);
+          events.forEach((ev, i) => checkShopping(ev, `days[${index}].events[${i}]`));
+        });
+        ['taxSettlements', 'bookingLinks'].forEach(field => {
+          if (record[field] !== undefined && (!record[field] || typeof record[field] !== 'object' || Array.isArray(record[field]))) {
+            throw new Error(field + ' 須為資料物件');
+          }
+        });
+        const historyGroups = new Map();
+        (record.taxRefunds || []).forEach(item => {
+          if (item.taxSettlementSnapshot === undefined || item.taxSettlementSnapshot === null) return;
+          const snap = item.taxSettlementSnapshot;
+          if (!snap || typeof snap !== 'object' || Array.isArray(snap) ||
+              typeof snap.groupKey !== 'string' || !snap.groupKey.trim() || typeof snap.method !== 'string' || !item.completed) {
+            throw new Error('退稅歷史核銷快照格式不正確');
+          }
+          const settlements = record.taxSettlements || {};
+          if (!Object.prototype.hasOwnProperty.call(settlements, snap.groupKey) ||
+              !settlements[snap.groupKey] || typeof settlements[snap.groupKey] !== 'object' || Array.isArray(settlements[snap.groupKey])) {
+            throw new Error('退稅歷史核銷群組缺少結算資料：' + snap.groupKey);
+          }
+          const entry = settlements[snap.groupKey];
+          if (!['JPY','TWD'].includes(entry.receivedCurr) || !Number.isFinite(Number(entry.rate)) || Number(entry.rate) <= 0 ||
+              (entry.received !== '' && (entry.received === null || !Number.isFinite(Number(entry.received)) || Number(entry.received) < 0))) {
+            throw new Error('退稅歷史核銷金額、幣別或匯率格式錯誤');
+          }
+          const signature = JSON.stringify([snap.companyId, snap.method, snap.name]);
+          if (historyGroups.has(snap.groupKey) && historyGroups.get(snap.groupKey) !== signature) throw new Error('退稅歷史核銷群組資料互相矛盾');
+          historyGroups.set(snap.groupKey, signature);
         });
         check(record, 'prepChecklist', 'prepChecklist').forEach((item, i) =>
           check(item, 'subItems', `prepChecklist[${i}].subItems`, true));
@@ -21119,6 +21286,8 @@
         return;
       }
 
+      if (input.disabled) return;
+      const approvedSnapshot = captureRestoreSnapshot();
       const reader = new FileReader();
       if (input) input.disabled = true;
       reader.onerror = () => {
@@ -21137,6 +21306,10 @@
           window.setTimeout(() => readingToast.classList.add('hidden'), 250);
         }
         try {
+          if (!isRestoreSnapshotCurrent(approvedSnapshot)) {
+            showToast('讀取檔案時本機資料已變動，已取消匯入，請重新選擇檔案');
+            return;
+          }
           const parsed = JSON.parse(reader.result);
           if (parsed && Array.isArray(parsed.trips)) {
             const tripCount = parsed.trips.length;
@@ -21146,13 +21319,15 @@
               confirmText: '確認覆蓋並還原',
               cancelText: '先不要',
               isDanger: true,
-              onConfirm: () => applyRestoredFullState(parsed, {
-                toastMsg: '已成功還原完整備份資料'
-              })
+              onConfirm: () => {
+                if (!isRestoreSnapshotCurrent(approvedSnapshot)) { showToast('本機資料已變動，請重新確認還原'); return; }
+                return applyRestoredFullState(parsed, { toastMsg: '已成功還原完整備份資料' });
+              }
             });
           } else if (parsed && parsed.id && parsed.name && Array.isArray(parsed.days)) {
             const normalizedTrip = normalizeImportedTrip(parsed);
             const importSingleTrip = () => {
+              if (!isRestoreSnapshotCurrent(approvedSnapshot)) { showToast('本機資料已變動，請重新確認匯入'); return; }
               const previousSelectedDayIndex = selectedDayIndex;
               const stats = mergeRecordsById(appState.trips, [normalizedTrip], {
                 target: 'trips',
