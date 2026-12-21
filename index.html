@@ -4,7 +4,7 @@
   <link rel="apple-touch-icon" href="icon.png">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>旅行規劃7.3 </title>
+  <title>旅行規劃code</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2762,28 +2762,6 @@
     }
 
 
-    function commitState({
-      toast = '',
-      toastIcon = '',
-      closeModals = false,
-      preserveScroll = true,
-      refreshHeader = false,
-      refreshNav = false,
-      refreshBadge = true,
-      afterRender = null
-    } = {}) {
-      const saved = saveState();
-      if (!saved) return false;
-
-      if (closeModals && typeof closeModal === 'function') closeModal();
-      if (refreshHeader && typeof renderHeader === 'function') renderHeader();
-      if (typeof renderMainContent === 'function') renderMainContent(preserveScroll);
-      if (refreshNav && typeof renderBottomNav === 'function') renderBottomNav();
-      if (refreshBadge && typeof updateBadges === 'function') updateBadges();
-      if (typeof afterRender === 'function') afterRender();
-      if (toast) showToast(toast, toastIcon);
-      return true;
-    }
 
     function saveState({ allowRecovery = false } = {}) {
       if (!allowRecovery && ['corrupt', 'unavailable'].includes(dataLoadStatus)) {
@@ -3014,17 +2992,6 @@
       return result;
     }
 
-    function subtractHours(timeStr, hours = 2) {
-      if (!timeStr || !timeStr.includes(':')) return '';
-      const [hRaw, mRaw] = timeStr.split(':');
-      const h = parseInt(hRaw, 10);
-      const m = parseInt(mRaw, 10);
-      if (isNaN(h) || isNaN(m)) return '';
-      const minsPerDay = 24 * 60;
-      let total = (h * 60 + m - hours * 60) % minsPerDay;
-      if (total < 0) total += minsPerDay;
-      return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-    }
 
     function parseTimeToMinutes(timeStr) {
       const m = String(timeStr || '').trim().match(/^(\d{1,2}):(\d{2})$/);
@@ -13961,14 +13928,6 @@
 
 
 
-    function formatTemplateItemForTextarea(entry) {
-      if (entry && typeof entry === 'object') {
-        const subs = Array.isArray(entry.subItems) ? entry.subItems.filter(Boolean) : [];
-        return subs.length > 0 ? `${entry.name}：${subs.join('、')}` : entry.name;
-      }
-      return String(entry || '');
-    }
-
 
     function buildEditableBagsFromTemplate(tpl) {
       const items = Array.isArray(tpl?.items) ? tpl.items : [];
@@ -14210,15 +14169,6 @@
       closeModal();
       renderMainContent(true);
       showToast('已儲存打包模板');
-    }
-
-    function getClothingSubItemCategory(text = '') {
-      const t = String(text || '').trim();
-      if (/內衣褲|護髮帽|帽子|帽貼|圍巾|手套|毛帽|襪/.test(t)) return { rank: 40, label: '貼身與配件' };
-      if (/褲|廢褲|裙|睡衣褲/.test(t)) return { rank: 20, label: '褲裝與下身' };
-      if (/外套|Gore-Tex|擋風|防曬外套|刷毛外套/.test(t)) return { rank: 30, label: '外套與保暖' };
-      if (/上衣|短袖|長袖|內搭|發熱衣|連身/.test(t)) return { rank: 10, label: '上衣與內搭' };
-      return { rank: 50, label: '其他' };
     }
 
 
