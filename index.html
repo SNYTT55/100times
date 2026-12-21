@@ -10,7 +10,29 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <style>
+   <style>
+  /*
+   * 旅程管理 App｜CSS 分類索引
+   * 依用途整理，保留所有選擇器、CSS 宣告與原始響應式條件。
+   * 主內容及重複選擇器的相對覆寫順序保留；僅將可獨立的彈窗規則歸入同一段。
+   *
+   * 目錄：
+   * 01｜設計色票、全域基礎與 App 外框
+   * 02｜共用控制元件、表單與彈窗基礎
+   * 03｜頁首、分頁、操作狀態與基本響應式
+   * 04A｜旅程功能模組與跨頁共用
+   * 04B｜通用彈窗、表單與退稅表單
+   * 05｜跨功能圖示對齊
+   * 06｜待預約：跨視圖狀態及操作
+   * 07｜iOS Safari 防放大與靈感輸入列
+   * 08｜新增購物靈感彈窗
+   * 09｜資料備份、同步與啟動偏好
+   */
+
+  /* =========================================================================
+     01｜設計色票、全域基礎與 App 外框
+     ========================================================================= */
+  /* 設計色票與語意變數 */
   :root {
     --muji-bg: #F7F6F2;
     --muji-card: #FFFFFF;
@@ -50,6 +72,7 @@
     --pending-action-green: #5E7867;
   }
 
+  /* 全域重設與基本字體 */
   *,
   *::before,
   *::after {
@@ -74,6 +97,7 @@
   }
 
   @media (max-width: 639px) {
+    /* App 框架：手機／桌面版 */
     .app-shell {
       width: 100%;
       height: 100vh;
@@ -103,6 +127,7 @@
   }
 
   @media (min-width: 640px) {
+
     .app-shell {
       max-width: 600px;
       height: 92vh;
@@ -115,10 +140,14 @@
       box-shadow: 0 16px 36px rgba(58, 55, 52, 0.08);
       overflow: hidden;
     }
+
     #modalBox { max-width: min(540px, calc(100vw - 32px)); }
   }
 
-  /* 1. 日期與時間輸入框修正 iOS 偏上與防爆框 */
+  /* =========================================================================
+     02｜共用控制元件、表單與彈窗基礎
+     ========================================================================= */
+  /* 日期及時間輸入：iOS 對齊與防溢出 */
   input[type="date"],
   input[type="time"],
   input[type="datetime-local"] {
@@ -144,7 +173,7 @@
     min-height: 100%;
   }
 
-  /* 2. 下拉選單統一移除原生箭頭，改用單一自訂箭頭 */
+  /* 下拉選單與自訂箭頭 */
   select {
     -webkit-appearance: none;
     -moz-appearance: none;
@@ -160,6 +189,7 @@
     background-size: 0.9rem 0.9rem;
   }
 
+  /* 共用排版及文字工具 */
   .app-shell .grid > *,
   .app-shell .flex > * {
     min-width: 0;
@@ -175,6 +205,7 @@
     white-space: pre-line;
   }
 
+  /* 卡片與基本按鈕 */
   .muji-canvas {
     background-color: var(--muji-bg);
   }
@@ -207,9 +238,11 @@
     border-top: 1px dashed var(--muji-border);
   }
 
+  /* 捲動、拖曳與 Font Awesome 圖示 */
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
+
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
@@ -233,9 +266,7 @@
     font-weight: 400 !important;
   }
 
-  /* =========================================================================
-     UI/UX 統一設計規範 (Design Tokens & Unified Components)
-     ========================================================================= */
+  /* 表單欄位與焦點樣式 */
   .app-shell input[type="text"]:not(.h-8),
   .app-shell input[type="url"]:not(.h-8),
   .app-shell input[type="number"]:not(.h-8):not(.w-16),
@@ -265,6 +296,7 @@
     box-shadow: 0 0 0 2px rgba(140, 122, 107, 0.14);
   }
 
+  /* 退稅批次輸入欄位 */
   #trBatchRows input,
   #trBatchRows select {
     height: 1.75rem !important;
@@ -288,6 +320,7 @@
     cursor: pointer;
   }
 
+  /* 共用主按鈕、次按鈕與圖示按鈕 */
   .btn-secondary,
   .ui-btn-l1,
   .ui-btn-l2 {
@@ -338,6 +371,7 @@
     background-color: var(--muji-subtle);
   }
 
+  /* 日期浮動導覽、彈窗與底部安全區 */
   #stickyDayBarWrap {
     position: sticky;
     top: -14px;
@@ -384,7 +418,10 @@
     padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
   }
 
-  /* Phase 3 — practical, compact accessibility and readable responsive layout. */
+  /* =========================================================================
+     03｜頁首、分頁、操作狀態與基本響應式
+     ========================================================================= */
+  /* 頁首資訊、分頁基礎及無障礙焦點 */
   #appHeader { padding-top: max(.875rem, env(safe-area-inset-top)); }
   #appHeader .header-top-actions { gap: .375rem; }
   #appHeader .header-meta { flex-wrap: wrap; row-gap: .35rem; }
@@ -393,17 +430,22 @@
   #tripDateRangeBadge { overflow-wrap: anywhere; white-space: normal; }
   #saveStatusLabel { font-size: 11px; line-height: 1.25; }
   #mainContent { scrollbar-width: thin; scrollbar-color: #C9C0B5 transparent; }
+
   #mainContent .muji-card h2,
   #mainContent .muji-card h3 { overflow-wrap: anywhere; }
+
   .perspective-tabs { gap: 4px; border-radius: 14px; }
+
   .perspective-tabs > button {
     line-height: 1.3;
     white-space: normal;
     overflow-wrap: anywhere;
   }
+
   .perspective-tabs > [aria-pressed="true"] {
     box-shadow: 0 1px 3px rgba(58,55,52,.10);
   }
+
   #bottomNav button:focus-visible,
   .app-shell button:focus-visible,
   .app-shell a:focus-visible,
@@ -413,8 +455,11 @@
     outline: 2px solid var(--ui-focus);
     outline-offset: 2px;
   }
+
   #modalBox label:focus-within { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
   #modalBox .modal-form label:not(:has(input[type="checkbox"])) { line-height: 1.45; }
+
+  /* 啟動偏好基礎（最終選取樣式見第 09 節） */
   .startup-choice {
     display: flex;
     gap: .65rem;
@@ -425,16 +470,21 @@
     border-radius: 12px;
     cursor: pointer;
   }
+
   .startup-choice:has(input:checked) {
     border-color: var(--muji-sage);
     background: #F0F5EF;
     box-shadow: inset 0 0 0 1px var(--muji-sage);
   }
+
   .startup-choice input { flex-shrink: 0; margin-top: .2rem; accent-color: var(--muji-sage); }
   .startup-choice .startup-choice-name { font-weight: 600; font-size: 13px; color: var(--muji-text); }
   .startup-choice .startup-choice-description { font-size: 12px; line-height: 1.6; color: var(--ui-muted); }
+
+  /* 當日時間軸與日期捷徑 */
   .daily-date-heading { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; }
   .daily-date-heading h2 { font-size: 15px; font-weight: 650; line-height: 1.4; }
+
   .daily-shortcut {
     display: inline-flex;
     align-items: center;
@@ -449,7 +499,9 @@
     font-weight: 600;
     flex-shrink: 0;
   }
+
   #dayTabsContainer { padding-top: 8px; padding-bottom: 4px; }
+
   #stickyDayBar .daily-shortcut {
     position: sticky;
     left: 0;
@@ -457,11 +509,13 @@
     background: #E9EFEA;
     box-shadow: 4px 0 5px rgba(247,246,242,.95);
   }
+
   .timeline-current-target {
     outline: 2px solid var(--muji-sage);
     outline-offset: 3px;
     border-radius: 14px;
   }
+
   .daily-timeline { border-left-color: #D9D1C5; }
   .daily-event-header { flex-wrap: wrap; align-items: center; }
   .daily-event-actions { flex-wrap: wrap; justify-content: flex-end; margin-left: auto; max-width: 100%; }
@@ -470,8 +524,11 @@
   .daily-event-card .event-note { font-size: 12px; line-height: 1.65; }
   .daily-event-card .event-action-row { padding-top: 0; }
   #mainContent .daily-event-title-main { max-width: 100%; min-width: 0; }
+
   #mainContent .daily-event-title-main > div,
   #mainContent .daily-event-title-main > button { overflow-wrap: anywhere; }
+
+  /* Toast 通知狀態 */
   #toast {
     width: max-content;
     max-width: min(90vw, 540px);
@@ -484,14 +541,17 @@
     font-size: 13px;
     box-shadow: 0 8px 24px rgba(58,55,52,.22);
   }
+
   #toast[data-kind="warning"] { background-color: #754D24; }
   #toast[data-kind="error"] { background-color: #903D38; }
   #toast[data-kind="success"] { background-color: #3E5A49; }
   #toast[data-kind="info"] { background-color: var(--muji-text); }
 
   @media (min-width: 640px) {
+    /* 桌面版操作尺寸與可讀性 */
     #appHeader .header-top-actions button,
     #homeBackBtn { min-height: var(--ui-tap); min-width: var(--ui-tap); }
+
     #tripSelector { min-height: var(--ui-tap); }
     #bottomNav > button { min-height: 48px; justify-content: center; }
     #bottomNav > button > span:not(#intripBadge) { font-size: 12px; line-height: 1.35; }
@@ -500,12 +560,16 @@
     #modalBox .modal-titlebar { min-height: 34px; }
     #modalBox .modal-titlebar h3 { font-size: 16px; line-height: 1.35; }
     #modalBox .modal-titlebar > button { min-width: 34px; min-height: 34px; }
+
     #modalBox .modal-form > button[type="submit"],
     #modalBox .modal-actions button { min-height: 40px; }
+
     #modalBox input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
     #modalBox select { min-height: 40px; }
+
     #modalBox #trBatchRows input,
     #modalBox #trBatchRows select { min-height: 32px; }
+
     #dayTabsContainer > button { min-height: 66px; }
     #stickyDayBar > button { min-height: 34px; }
     .daily-event-actions button, .daily-event-actions a { min-height: 32px; min-width: 32px; }
@@ -516,10 +580,15 @@
   }
 
   @media (max-width: 639px) {
+    /* 手機版導覽、表單與時間軸 */
     #modalBox { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
+
+    /* 啟動偏好基礎（最終選取樣式見第 09 節） */
     .startup-choice { padding: .65rem; gap: .5rem; }
     .startup-choice .startup-choice-name { font-size: 12px; }
     .startup-choice .startup-choice-description { font-size: 11px; }
+
+    /* 手機版導覽、表單與時間軸 */
     .daily-date-heading h2 { font-size: 12px; }
     .daily-date-heading .daily-heading-label { display: none; }
     .daily-date-heading h2 > span { margin-left: 0; }
@@ -533,6 +602,7 @@
   }
 
   @media (max-width: 360px) {
+    /* 窄螢幕頁首 */
     #appHeader { padding-left: 10px; padding-right: 10px; }
     #appHeader .header-top-actions { gap: .25rem; }
     #headerNewTripBtn { padding-left: .45rem; padding-right: .45rem; }
@@ -540,22 +610,23 @@
     #appHeader .header-status-actions { margin-left: 0; }
   }
 
-  /* Phase 5 — compact editorial UI: shared visual states */
+  /* 頁首與共用文字防截斷 */
   #appHeader .header-top-actions > button,
   #homeBackBtn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
   }
+
   #appHeader .header-top-actions > button.hidden { display: none; }
   #tripSelector { text-overflow: ellipsis; }
   #appHeader .header-top-actions > button { white-space: nowrap; }
   #tripDateRangeBadge { font-variant-numeric: tabular-nums; line-height: 1.35; }
   #saveStatusLabel { align-items: center; white-space: nowrap; }
   #saveStatusLabel > span { flex-shrink: 0; }
-
   #mainContent .muji-card { box-shadow: 0 1px 2px rgba(58, 55, 52, .045); }
   #mainContent h2, #mainContent h3, #modalBox h3 { letter-spacing: .005em; }
+
   #mainContent h2.truncate,
   #mainContent h3.truncate,
   #mainContent h2 > .truncate,
@@ -566,46 +637,59 @@
     text-overflow: clip;
     line-height: 1.4;
   }
+
   #mainContent .muji-card h2 > i,
   #mainContent h2 > i { flex-shrink: 0; }
+
   #mainContent :is(h2,h3,p,span,small)[class~="text-[#7D766D]"],
   #modalBox :is(p,span,small,label)[class~="text-[#7D766D]"] {
     color: var(--muji-muted);
   }
 
+  /* 主要與次要動作的語意色彩 */
   #app button[class~="bg-[#8C7A6B]"][class~="text-white"],
   #app a[class~="bg-[#8C7A6B]"][class~="text-white"] {
     background-color: var(--ui-brown-strong);
   }
+
   #app button[class~="bg-[#5E7867]"][class~="text-white"],
   #app a[class~="bg-[#5E7867]"][class~="text-white"] {
     background-color: var(--ui-sage-strong);
   }
+
   #app button[class~="bg-[#C99A3B]"][class~="text-white"] {
     background-color: var(--ui-gold-strong);
     border-color: var(--ui-gold-strong);
   }
+
   #app button[class~="bg-[#8C7A6B]"][class~="border-[#8C7A6B]"][class~="text-white"] {
     border-color: var(--ui-brown-strong);
   }
+
   #app button[class~="bg-[#5E7867]"][class~="border-[#5E7867]"][class~="text-white"] {
     border-color: var(--ui-sage-strong);
   }
 
+  /* 分頁、底部導覽、日期選取狀態 */
   #app .perspective-tabs { background-color: var(--ui-segment); }
+
   #app .perspective-tabs > button[aria-pressed="true"] {
     background-color: var(--muji-card);
     color: var(--ui-focus);
     font-weight: 700;
     box-shadow: inset 0 0 0 1px var(--ui-divider), 0 1px 2px rgba(58,55,52,.06);
   }
+
   #app .perspective-tabs > button[aria-pressed="false"] { color: var(--muji-muted); }
+
   #bottomNav > .nav-item[aria-pressed="true"] {
     color: var(--ui-focus);
     background-color: var(--ui-sage-soft);
     box-shadow: inset 0 0 0 1px #D8E1D8;
   }
+
   #bottomNav > .nav-item[aria-pressed="true"] > span:not(#intripBadge) { font-weight: 700; }
+
   #bottomNav > button > span:not(#intripBadge) {
     line-height: 1.35;
     white-space: normal;
@@ -614,57 +698,70 @@
     text-overflow: clip;
     text-align: center;
   }
+
   #bottomNav > button:not(.nav-item)[aria-pressed="true"] { box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 
   #dayTabsContainer > button,
   #stickyDayBar > button[id^="stickyDayBtn_"] { font-variant-numeric: tabular-nums; }
+
   #dayTabsContainer > button[aria-pressed="true"],
   #stickyDayBar > button[id^="stickyDayBtn_"][aria-pressed="true"] {
     background-color: var(--ui-brown-strong);
     border-color: var(--ui-brown-strong);
     color: #fff;
   }
+
   #dayTabsContainer > button[aria-current="date"][aria-pressed="false"],
   #stickyDayBar > button[id^="stickyDayBtn_"][aria-current="date"][aria-pressed="false"] {
     border-color: var(--muji-sage);
     box-shadow: inset 0 0 0 1px rgba(94,120,103,.13);
   }
+
   #dayTabsContainer > button[aria-current="date"][aria-pressed="true"] > span { color: var(--ui-brown-strong); }
   #mainContent .daily-date-heading h2 > span:last-child { font-weight: 600; font-variant-numeric: tabular-nums; }
   .daily-shortcut { border-color: #C8D6CC; color: var(--ui-focus); }
   #app .no-scrollbar button:focus-visible { outline-offset: -2px; }
   #app .no-scrollbar button[class~="text-white"]:focus-visible { outline-color: white; }
 
+  /* 時間軸卡片與操作細節 */
   #mainContent .daily-event-card .event-time { letter-spacing: .015em; font-variant-numeric: tabular-nums; }
+
   #mainContent .daily-event-card .event-time:not([class~="text-[#B93838]"]) {
     background-color: #F2EFE9;
     border-color: var(--ui-divider);
   }
+
   #mainContent .daily-event-header > div:first-child { flex: 1 1 auto; max-width: 100%; }
   #mainContent .daily-event-actions { flex-shrink: 1; min-width: 0; }
   #mainContent .daily-event-card .event-note { overflow-wrap: anywhere; }
   #mainContent [id^="dailyGroupCard_"] > div:nth-child(2) { box-shadow: 0 1px 2px rgba(58,55,52,.035); }
   #mainContent .timeline-current-target { outline-color: var(--muji-sage); }
 
+  /* 輸入提示、錯誤狀態與彈窗標題 */
   #app input::placeholder, #app textarea::placeholder { color: #736B62; opacity: 1; }
+
   #app input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not(:disabled):not([aria-invalid="true"]):focus,
   #app select:not(:disabled):not([aria-invalid="true"]):focus,
   #app textarea:not(:disabled):not([aria-invalid="true"]):focus {
     border-color: var(--muji-accent);
     box-shadow: 0 0 0 2px rgba(140,122,107,.13);
   }
+
   #app [aria-invalid="true"]:focus {
     border-color: #9C4646;
     box-shadow: 0 0 0 2px rgba(156,70,70,.15);
   }
+
   #modalBox .modal-titlebar {
     gap: .5rem;
     padding-bottom: .375rem;
     border-bottom: 1px solid var(--ui-divider);
   }
+
   #modalBox .modal-titlebar > button { flex-shrink: 0; }
   #modalBox .modal-actions { flex-wrap: wrap; }
   #modalBox .modal-actions > button { overflow-wrap: anywhere; }
+
   #toast > span, #toastMsg {
     min-width: 0;
     white-space: normal;
@@ -672,19 +769,25 @@
     overflow-wrap: anywhere;
     text-overflow: clip;
   }
+
   #toast > span > span { overflow-wrap: anywhere; }
 
   @media (hover: hover) and (pointer: fine) {
+    /* 滑鼠裝置的互動狀態 */
     #app button[class~="bg-[#8C7A6B]"][class~="text-white"]:not(:disabled):hover,
     #app a[class~="bg-[#8C7A6B]"][class~="text-white"]:hover { background-color: #69574A; }
+
     #app button[class~="bg-[#5E7867]"][class~="text-white"]:not(:disabled):hover,
     #app a[class~="bg-[#5E7867]"][class~="text-white"]:hover { background-color: #3F5D4A; }
+
     #app button[class~="bg-[#C99A3B]"][class~="text-white"]:not(:disabled):hover { background-color: #765719; }
+
     #bottomNav > .nav-item[aria-pressed="false"]:hover,
     #app .perspective-tabs > button[aria-pressed="false"]:hover { background-color: rgba(94,120,103,.07); }
   }
 
   @media (max-width: 639px) {
+    /* 手機版共用配置與窄螢幕微調 */
     #appHeader #tripSelector { height: 2rem; border-radius: 10px; }
     #appHeader .header-top-actions > button:not(.hidden) { height: 1.75rem; min-height: 1.75rem; }
     #appHeader .header-top-actions > button:last-child { padding-inline: .5rem; }
@@ -696,6 +799,7 @@
     #modalBox .modal-titlebar > button { min-width: 28px; min-height: 28px; }
     #modalBox .modal-titlebar h3 { line-height: 1.4; }
   }
+
   @media (max-width: 360px) {
     #mainContent .inline-grid.grid-cols-3 > button { padding-inline: .4rem; }
     #mainContent div:has(> .inline-grid.grid-cols-3) { flex-wrap: wrap; row-gap: .375rem; }
@@ -704,7 +808,10 @@
     #postTripTaxSummaryHeader { flex-wrap: wrap; }
   }
 
-  /* Phase 6 — view-specific refinement */
+  /* =========================================================================
+     04A｜旅程功能模組與跨頁共用
+     ========================================================================= */
+  /* 旅程清單：卡片、摘要與最愛 */
   #mainContent :is(.ui6-booking-section,.ui6-vault-section,.ui6-timeline-section) > div:first-child { gap: .5rem; min-width: 0; }
   #mainContent .ui6-trip-card { overflow-wrap: anywhere; }
   #mainContent .ui6-trip-favorites { border-radius: 10px; }
@@ -713,10 +820,13 @@
   #mainContent .ui6-trip-summary { flex-wrap: wrap; row-gap: .25rem; }
   #mainContent .ui6-trip-summary > .inline-grid { margin-left: auto; }
 
+  /* 當日時間軸：日期、群組及全覽 */
   #mainContent .ui6-day-context { border-color: var(--ui-divider); background-color: var(--muji-card); }
+
   #mainContent .ui6-day-context .truncate,
   #mainContent .ui6-day-tag,
   #mainContent .ui6-day-tag > span { white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; }
+
   #mainContent .ui6-day-tag { max-width: 100%; min-height: 20px; height: auto; padding-block: 2px; line-height: 1.35; color: var(--ui-brown-strong); }
   #mainContent .ui6-timeline-section > div:first-child { flex-wrap: wrap; }
   #mainContent .ui6-timeline-section > div:first-child > div:last-child:not(:first-child) { margin-left: auto; }
@@ -725,10 +835,13 @@
   #mainContent .daily-event-card .event-time { border-radius: 6px; }
   #mainContent .ui6-day-group { background-color: #F2F6F2; border-radius: 12px; }
   #mainContent .ui6-day-pending { border-radius: 12px; background-color: #FDF8EE; }
+
   #mainContent .ui6-day-group :is(.whitespace-pre-line,.break-words),
   #mainContent .ui6-day-pending :is(.whitespace-pre-line,.break-words) { overflow-wrap: anywhere; }
+
   #mainContent .ui6-board-day > div:first-child { border-color: var(--ui-divider); flex-wrap: wrap; }
 
+  /* 預訂與票券：待預約舊版結構、正式票券與交通 */
   #mainContent .ui6-pending-section { border-radius: 12px; }
   #mainContent .ui6-pending-ticket { border-radius: 10px; }
   #mainContent .ui6-pending-ticket > div:first-child { flex-wrap: wrap; align-items: flex-start; }
@@ -743,14 +856,18 @@
   #mainContent .ui6-ticket-actions > [data-copy-val] { min-width: 0; max-width: min(152px, 100%); min-height: 24px; height: auto; white-space: normal; }
   #mainContent .ui6-ticket-actions > [data-copy-val] > .truncate { white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.3; }
   #mainContent .ui6-ticket-date { background-color: #F2EFE9; border-color: var(--ui-divider); line-height: 1.4; overflow-wrap: anywhere; }
+
   #mainContent .ui6-ticket :is(h3,.whitespace-pre-line),
   #mainContent .ui6-ticket > div[class~="text-xs"],
   #mainContent .ui6-ticket > div[class~="text-[11px]"] { overflow-wrap: anywhere; }
+
   #mainContent .ui6-ticket-facts { background-color: var(--ui-paper); border-color: var(--ui-divider); border-radius: 9px; overflow-wrap: anywhere; }
+
   #mainContent .ui6-flight-route {
     grid-template-columns: minmax(0,1fr) minmax(34px,.55fr) minmax(0,1fr);
     align-items: start; padding: .5rem; border: 1px solid #DEE7DF; border-radius: 10px; background-color: #F3F7F3; overflow-wrap: anywhere;
   }
+
   #mainContent .ui6-flight-route > :nth-child(2) { align-self: center; padding-inline: .375rem; }
   #mainContent .ui6-flight-route > div:not(:nth-child(2)) > div:first-child { font-weight: 700; line-height: 1.45; color: var(--ui-focus); }
   #mainContent .ui6-flight-route > div:not(:nth-child(2)) > div:nth-child(2) { line-height: 1.4; }
@@ -758,6 +875,7 @@
   #mainContent .ui6-flight-stub > span { flex: 1 1 135px; overflow-wrap: anywhere; }
   #mainContent .ui6-flight-stub > button { margin-left: auto; flex-shrink: 0; }
 
+  /* 靈感庫、採買清單與篩選 */
   #mainContent .ui6-list-subtabs { border-bottom-color: var(--ui-divider); }
   #mainContent .ui6-list-subtabs > button { white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.4; }
   #mainContent .ui6-list-subtabs > [class~="border-[#5E7867]"] { color: var(--ui-focus); font-weight: 700; }
@@ -772,8 +890,10 @@
   #mainContent .ui6-vault-subitems { background-color: var(--ui-paper); border-radius: 10px; }
   #mainContent .ui6-vault-subitems > div > div:first-child { flex-wrap: wrap; align-items: baseline; }
   #mainContent .ui6-vault-subitems > div > div:first-child > span:nth-child(2) { flex: 1 1 88px; min-width: 0; }
+
   #mainContent .ui6-vault-subitems > div > div:first-child > span:not(:first-child),
   #mainContent :is(.ui6-shop-name,.ui6-shop-group-name) { white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.4; }
+
   #mainContent .ui6-vault-subitems > div > div:first-child > span:not(:first-child) { flex-shrink: 1; }
   #mainContent .ui6-shop-group { border-radius: 12px; background-color: #F5F2EC; border-color: var(--ui-divider); }
   #mainContent .ui6-shop-group > div:first-child > div:first-child { flex-wrap: wrap; }
@@ -784,16 +904,19 @@
   #mainContent .ui6-trip-shop-row > label { flex: 1 1 150px; }
   #mainContent .ui6-trip-shop-row > div:last-child { margin-left: auto; }
   #mainContent .ui6-trip-shop-row[class~="opacity-60"] { opacity: 1; background-color: #F4F6F2; border-color: #E0E5DE; }
+
   #mainContent .ui6-trip-shop-row .ui6-shop-name,
   #mainContent .ui6-trip-shop-row [data-jump-day-idx],
   #mainContent .ui6-trip-shop-row .whitespace-pre-line { overflow-wrap: anywhere; }
 
+  /* 行前準備面板 */
   #mainContent .ui6-prep-panel { border-color: var(--ui-divider); }
   #mainContent .ui6-prep-panel > summary { min-width: 0; }
   #mainContent .ui6-prep-panel > summary > div:first-child { flex-wrap: wrap; }
   #mainContent .ui6-prep-panel > summary > div:first-child > div:last-child:not(:first-child) { margin-left: auto; }
   #mainContent .ui6-prep-panel > summary [class~="bg-[#5E7867]"][style^="width:"] { background-color: var(--ui-sage-strong); }
 
+  /* 旅後心得、最愛及退稅摘要 */
   #mainContent .ui6-journal-section { border-color: #DDD6CB; background-color: #FFFEFB; }
   #mainContent .ui6-journal-section > div:first-child { flex-wrap: wrap; }
   #mainContent .ui6-journal-section > div:first-child > div:last-child:not(:first-child) { margin-left: auto; }
@@ -806,30 +929,23 @@
   #mainContent .ui6-pick-row > div:first-child > div:first-child > span[class~="bg-[#8C7A6B]"] { background-color: var(--ui-brown-strong); }
   #mainContent .ui6-pick-row > div:first-child > div:first-child > span[class~="bg-[#5E7867]"] { background-color: var(--ui-sage-strong); }
   #mainContent .ui6-tax-method { border-color: var(--ui-divider); border-radius: 10px; }
+
   #mainContent .ui6-tax-method > div:first-child > button:first-child > span.truncate,
   #mainContent .ui6-tax-method > div[class~="tabular-nums"] > span.truncate { white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; }
+
   #mainContent .ui6-tax-metrics > div { min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
   #mainContent .ui6-tax-metrics > div > div:nth-child(2) { font-variant-numeric: tabular-nums; font-weight: 700; }
   #mainContent .ui6-tax-company { overflow-wrap: anywhere; }
 
-  #modalBox { background-color: #FAF8F4; }
-  #modalBox .modal-titlebar { border-bottom-color: var(--ui-divider); }
-  #taxRefundModal > div:first-child { gap: .5rem; padding-bottom: .375rem; border-bottom: 1px solid var(--ui-divider); }
-  #taxRefundModal > div:first-child > button { flex-shrink: 0; }
-  #modalBox .modal-titlebar > :first-child { min-width: 0; }
-  #modalBox .modal-titlebar h3 { overflow-wrap: anywhere; }
-  #modalBox .modal-titlebar > button { align-self: flex-start; }
-  #modalBox .modal-form > :is(label,div) { min-width: 0; }
-  #modalBox .modal-form :is(input,select,textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not(:focus):not([aria-invalid="true"]) { border-color: var(--ui-divider); }
-  #modalBox .modal-form textarea { line-height: 1.6; }
-  #modalBox .modal-actions > button { line-height: 1.35; }
-
   @media (max-width: 639px) {
+    /* 手機與窄螢幕卡片配置 */
     #mainContent .daily-timeline { padding-left: 12px; }
     #mainContent .daily-timeline > div[id^="daily"] > span:first-child { left: -17.5px; }
     #mainContent .daily-timeline > :not([hidden]) ~ :not([hidden]) { margin-top: 10px; }
+
     #mainContent :is(.daily-event-card,.ui6-day-group,.ui6-ticket,.ui6-vault-card,.ui6-shop-group,.ui6-trip-card,
       .ui6-journal-section,.ui6-post-section,.ui6-prep-panel) { padding: var(--ui6-compact-pad); }
+
     #mainContent .ui6-day-context { padding-inline: var(--ui6-compact-pad); }
     #mainContent .ui6-pending-section { padding: var(--ui6-compact-pad); }
     #mainContent .ui6-pending-ticket { padding: 10px; }
@@ -837,8 +953,8 @@
     #mainContent .ui6-ticket-facts { padding: .5rem .625rem; }
     #mainContent .ui6-tax-metrics > div { padding-inline: .375rem; }
     #mainContent #postSummaryTextarea { padding: .625rem .75rem; }
-    #modalBox { padding-inline: 1rem; padding-top: 1rem; }
   }
+
   @media (max-width: 360px) {
     #mainContent .ui6-ticket-header > .ui6-ticket-actions { gap: 2px; }
     #mainContent .ui6-pick-row > div:first-child { gap: .25rem; }
@@ -846,6 +962,7 @@
     #mainContent .ui6-tax-metrics > div { padding-inline: .25rem; }
   }
 
+  /* 當日時間軸：動作按鈕與子卡片 */
   #mainContent .daily-event-card .daily-event-header > div:first-child { flex: 0 1 auto; }
   #mainContent .daily-event-actions > :is(button,a):not([data-copy-val]) { flex-shrink: 0; }
   #mainContent .daily-event-card .daily-event-actions > [data-copy-val] { flex: 0 1 auto; max-width: min(200px, 100%); font-variant-numeric: tabular-nums; min-height: 24px; }
@@ -854,44 +971,44 @@
   #mainContent .daily-event-actions .daily-booking-link { flex: 0 0 auto; color: var(--ui-focus); }
   #mainContent .daily-event-actions .daily-booking-link:hover { background-color: var(--ui-sage-soft); }
   #mainContent .ui6-ticket-actions > [data-copy-val] { font-variant-numeric: tabular-nums; }
-
   #mainContent .ui7-day-subcard .daily-event-header > div:first-child { flex: 1 1 120px; }
   #mainContent .ui7-day-subcard .daily-event-header .truncate { min-width: 0; white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; }
 
+  /* 全覽排程：群組、名稱與操作 */
   #mainContent :is(.ui7-board-row,.ui7-board-group-head) { flex-wrap: wrap; row-gap: .25rem; }
   #mainContent .ui7-board-main { flex: 1 1 128px; min-width: 0; }
   #mainContent :is(.ui7-board-row,.ui7-board-group-head) > :last-child:not(:first-child) { margin-left: auto; flex-shrink: 0; max-width: 100%; flex-wrap: wrap; }
   #mainContent .ui7-board-pending-main { flex-wrap: wrap; }
   #mainContent .ui7-board-pending-name { flex: 1 1 80px; }
   #mainContent .ui7-board-group-name { min-height: 20px; height: auto; line-height: 1.35; }
+
   #mainContent :is(.ui7-board-title,.ui7-board-group-name) .truncate,
   #mainContent :is(.ui7-board-pending-name,.ui7-board-group-name) { min-width: 0; white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; }
+
   #mainContent .ui7-board-title > span { align-items: flex-start; }
   #mainContent .ui7-board-title > span > span:first-child { padding-top: 2px; }
 
+  /* 靈感庫長文字防溢出 */
   #mainContent .ui6-vault-card [class~="max-w-[160px]"][class~="truncate"] {
     max-width: min(160px, 100%); white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.35;
   }
 
-  #modalBox .ui7-close {
-    display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-width: 28px; min-height: 28px;
-    border-radius: 8px; padding: 0; flex-shrink: 0;
-  }
-  #modalBox .ui7-close:hover { background-color: var(--muji-subtle); color: var(--muji-text); }
-  @media (min-width: 640px) { #modalBox .ui7-close { width: 34px; height: 34px; } }
-
-  /* Phase 6.3 */
+  /* 行李清單細節 */
   #mainContent .ui8-packing label { min-width: 0; }
   #mainContent .ui8-packing label > span:first-of-type { overflow-wrap: anywhere; }
   #mainContent .ui8-packing label > input[type="checkbox"] { flex-shrink: 0; }
   #mainContent .ui8-packing label:has(> input[type="checkbox"]) { min-height: 26px; }
   #mainContent .ui8-pouch-count { padding: 2px 5px; border-radius: 5px; background: #F2EFEA; white-space: nowrap; }
+
+  /* 採買工具列與篩選 */
   #mainContent .ui8-shop-toolbar { flex-wrap: wrap; row-gap: 5px; }
   #mainContent .ui8-shop-toolbar > [role="group"] { flex-wrap: wrap; gap: 4px; }
   #mainContent .ui8-shop-toolbar > [role="group"] > button { padding-inline: 8px; gap: 4px; white-space: nowrap; }
   #mainContent .ui8-shop-toolbar > button { margin-left: auto; }
   #mainContent .ui8-filter-count { font-size: 10px; font-variant-numeric: tabular-nums; opacity: .9; }
   #mainContent .ui8-remove-note { color: #8A5A18; overflow-wrap: anywhere; }
+
+  /* 旅後退稅與核銷明細 */
   #mainContent .ui8-tax-header { flex-wrap: wrap; row-gap: 5px; }
   #mainContent .ui8-tax-header > div { margin-left: auto; max-width: 100%; }
   #mainContent .ui6-tax-company .truncate { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; min-width: 0; }
@@ -901,82 +1018,12 @@
   #mainContent .ui8-tax-settle > div:first-child > div:first-child { flex-wrap: wrap; max-width: 100%; }
   #mainContent .ui8-tax-settle > div:first-child > div:last-child { margin-left: auto; max-width: 100%; flex-shrink: 1; }
   #mainContent .ui8-tax-settle > div:first-child input { max-width: 100%; min-width: 0; }
-  #modalBox #taxRefundModal input, #modalBox #taxRefundModal select { min-width: 0; }
-  #modalBox #taxRefundModal #trRateGroup { flex-shrink: 0; }
-  #modalBox #taxRefundModal :has(> #trRateGroup) { flex-wrap: wrap; row-gap: 4px; }
-  #modalBox #taxRefundModal #trBatchSection > div:first-child { gap: 6px; }
-  #modalBox #taxRefundModal #trBatchSection > div:first-child > button { flex-shrink: 0; }
 
-  /* Phase 6.4 */
-  #modalBox .ui9-titlebar { min-height: 28px; gap: 8px; padding-bottom: 0; border-bottom: 0; align-items: center; }
-  #modalBox > .ui9-titlebar { margin-bottom: 10px; }
-  #modalBox #taxRefundModal > .ui9-titlebar { border-bottom: 0; padding-bottom: 0; }
-  #modalBox .ui9-titlebar h3 { white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.4; }
-  #modalBox .ui9-titlebar > :first-child { min-width: 0; }
-  #modalBox .ui9-titlebar > .ui7-close { flex-shrink: 0; align-self: center; }
-  #modalBox .ui9-field-label { color: var(--muji-muted); font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; min-width: 0; }
-  #modalBox .ui9-field-label.ui9-required { color: var(--muji-text); font-weight: 600; }
-  #modalBox .ui9-required-mark::after { content: " *"; color: #9C4646; }
-  #modalBox .ui9-field-head { flex-wrap: wrap; gap: 2px 8px; align-items: center; }
-  #modalBox .ui9-field-head > .ui9-field-label { flex: 1 1 auto; }
-  #modalBox .ui9-field-action, #modalBox .ui9-paste { flex-shrink: 0; display: inline-flex; align-items: center; min-height: 22px; }
-  #modalBox .ui9-field-control { min-width: 0; max-width: 100%; }
-  #modalBox .ui9-field-control.w-full { box-sizing: border-box; }
-  #modalBox .grid > .ui9-field-block { align-self: end; }
-  #modalBox :is(.modal-form,#taxRefundModal) :is(.grid > div,.grid > label) { min-width: 0; }
-  #modalBox .ui9-core-form :is(input,select,textarea) { max-width: 100%; }
-  #modalBox .ui9-field-control:is(input[type="date"],input[type="number"],input[inputmode="numeric"],input[inputmode="decimal"]) { font-variant-numeric: tabular-nums; }
-  #modalBox .ui9-core-form input[type="tel"].ui9-field-control { height: 2.25rem; border-radius: .75rem; }
-  #modalBox .ui9-core-form input[type="file"] { min-width: 0; white-space: normal; }
-  #modalBox .ui9-core-form input[type="file"]::file-selector-button {
-    color: var(--muji-text); background: var(--muji-subtle); border: 1px solid var(--ui-divider); border-radius: 5px; padding: 4px 7px; margin-right: 6px; cursor: pointer; font: inherit;
-  }
-
+  /* 行李快速新增控制 */
   #mainContent .ui8-packing form input#newPrepText { height: 36px; border-radius: 12px; font-size: 12px; }
   #mainContent .ui8-packing form button[type="submit"] { height: 36px; border-radius: 12px; padding-inline: 14px; }
 
-  #modalBox .ui9-core-form textarea { resize: vertical; }
-  #modalBox .modal-form > button[type="submit"],
-  #modalBox .modal-actions > button[type="submit"],
-  #modalBox .modal-actions > button.muji-btn,
-  #modalBox .ui9-tax-primary,
-  #modalBox .ui9-confirm-actions > button { min-height: 34px; border-radius: 10px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
-  #modalBox .ui9-confirm-actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  #modalBox .ui9-flight-mode { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  #modalBox .ui9-flight-mode > button { min-height: 28px; }
-  #modalBox .ui9-flight-form { min-width: 0; }
-  #modalBox .ui9-hotel-form label, #modalBox .ui9-hotel-form label + span { overflow-wrap: anywhere; }
-  #modalBox .ui9-hotel-form .flex:has(> span):has(> span + span) { flex-wrap: wrap; row-gap: 3px; column-gap: 6px; }
-  #modalBox #trBatchRows input, #modalBox #trBatchRows select { min-width: 0; }
-  #modalBox #trBatchRows button { flex-shrink: 0; }
-  #modalBox #trBatchRows [data-b-rate] { flex-shrink: 0; max-width: 105px; }
-  #modalBox #trBatchRows [data-b-merchant] { flex: 1 1 0; }
-  @media (max-width: 639px) {
-    #modalBox .ui9-core-form .ui9-field-control.w-full:is(input,select):not([type="file"]) { height: 34px; border-radius: 9px; }
-    #modalBox .ui9-core-form { --ui9-section-gap: 10px; }
-    #modalBox .ui9-core-form > :not([hidden]) ~ :not([hidden]) { margin-top: var(--ui9-section-gap); }
-    #modalBox .ui9-core-form > .hidden { margin-top: 0; }
-    #modalBox .ui9-transit-schedule { grid-template-columns: repeat(2,minmax(0,1fr)); }
-    #modalBox .ui9-transit-schedule > :first-child { grid-column: 1 / -1; }
-  }
-  @media (min-width: 375px) and (max-width: 639px) {
-    #modalBox .ui9-flight-pair, #modalBox .ui9-flight-triplet { grid-template-columns: repeat(2,minmax(0,1fr)); }
-    #modalBox .ui9-flight-triplet > :first-child { grid-column: 1 / -1; }
-  }
-  @media (min-width: 640px) {
-    #modalBox .ui9-titlebar { min-height: 34px; }
-    #modalBox .modal-form > button[type="submit"], #modalBox .modal-actions > button[type="submit"],
-    #modalBox .modal-actions > button.muji-btn, #modalBox .ui9-tax-primary, #modalBox .ui9-confirm-actions > button { min-height: 40px; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
-    .muji-btn:active { transform: none; }
-  }
-
-  @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
-
-  /* Phase 6.5 / 6.6 */
+  /* 旅程、購物靈感、票券的共用排版微調 */
   #mainContent :is(.ui6-trip-card,.ui6-shop-group,.ui6-ticket) { min-width:0; border-radius:12px; box-shadow:0 1px 2px rgba(58,55,52,.035); }
   #mainContent :is(.ui6-trip-card,.ui6-shop-group,.ui6-ticket) :is(h2,h3) { min-width:0; overflow-wrap:anywhere; line-height:1.45; }
   #mainContent .ui6-trip-card :is(button,a), #mainContent .ui6-shop-idea-row :is(button,a), #mainContent .ui6-ticket :is(button,a) { flex-shrink:0; }
@@ -991,6 +1038,7 @@
   #mainContent .ui6-ticket-actions > [data-copy-val] { max-width:min(180px,100%); overflow-wrap:anywhere; }
   #mainContent .ui6-ticket-facts { min-width:0; }
   #mainContent .ui6-ticket-actions > :is(button,a), #mainContent .ui6-shop-idea-row button[title="編輯"], #mainContent .ui6-shop-idea-row button[title="刪除"] { min-width:28px; min-height:28px; }
+
   @media (max-width:639px) {
     #mainContent :is(.ui6-trip-card,.ui6-shop-group,.ui6-ticket) { padding:12px; }
     #mainContent .ui6-trip-card { row-gap:8px; }
@@ -998,13 +1046,14 @@
     #mainContent .ui6-ticket-header > .ui6-ticket-actions { width:auto; max-width:100%; }
     #mainContent .ui6-ticket-actions > [data-copy-val] { max-width:min(145px,100%); }
   }
+
   @media (max-width:360px) {
     #mainContent .ui6-ticket-header { align-items:flex-start; }
     #mainContent .ui6-ticket-actions { justify-content:flex-start; flex-wrap:wrap; max-width:100%; }
     #mainContent .ui6-shop-idea-row > div:first-child { align-items:flex-start; }
   }
 
-  /* Phase 6.8 / 6.9 */
+  /* 行前準備與行李管理 */
   #mainContent .ui6-prep-panel { border: 1px solid #E6E1D8; border-radius: 14px; background: #FFFEFC; box-shadow: 0 2px 9px rgba(58,55,52,.035); }
   #mainContent .ui6-prep-panel > div:first-child h2, #mainContent .ui8-packing > summary h2 { color: #383B35; letter-spacing: .01em; line-height: 1.45; }
   #mainContent .ui6-prep-panel button { transition: background-color .16s ease, border-color .16s ease, color .16s ease; }
@@ -1035,13 +1084,16 @@
   #mainContent .ui69-packing .ui69-bag-row > div:last-child label { align-items: flex-start; }
   #mainContent .ui69-packing .ui69-bag-row > div:last-child label > span { overflow-wrap: anywhere; }
   #mainContent .ui69-packing input:focus-visible, #mainContent .ui69-departure input:focus-visible { outline: 2px solid #587662; outline-offset: 2px; }
+
   @media (max-width: 639px) {
+    /* 行前準備／行李：手機版及窄螢幕 */
     #mainContent .ui6-prep-panel { border-radius: 12px; }
     #mainContent .ui8-packing > summary > div:first-child { flex-wrap: wrap; row-gap: 7px; }
     #mainContent .ui8-packing > summary > div:first-child > div:last-child { margin-left: auto; }
     #mainContent .ui6-prep-panel > div:first-child { row-gap: 7px; }
     #mainContent .ui6-prep-panel :is(.break-words,.truncate) { overflow-wrap: anywhere; }
   }
+
   @media (max-width: 390px) {
     #mainContent .ui69-departure-rows > label { gap: 7px; padding: 9px 10px; }
     #mainContent .ui69-departure-rows > label > div { gap: 7px; flex-wrap: wrap; }
@@ -1056,7 +1108,7 @@
     #mainContent .ui69-packing > summary > div:first-child > div:last-child > button { padding-inline: 7px; }
   }
 
-  /* Phase 7.0～7.3 */
+  /* 當日時間軸、正式票券與行前面板最後防溢出 */
   #mainContent .daily-event-card .daily-event-title-row, #mainContent .daily-event-card .daily-event-title-main { min-width: 0; }
   #mainContent .daily-event-card .daily-event-title-main > div, #mainContent .daily-event-card .daily-event-title-main > button { min-width: 0; overflow-wrap: anywhere; word-break: normal; line-height: 1.5; }
   #mainContent .daily-event-card .daily-event-header { row-gap: .4rem; }
@@ -1085,7 +1137,9 @@
   #mainContent .daily-event-card :is(button, a, input):focus-visible, #mainContent .ui6-ticket :is(button, a, input):focus-visible, #mainContent .ui6-prep-panel :is(button, a, input, summary):focus-visible { outline: 2px solid #5e7867; outline-offset: 2px; }
   #mainContent .daily-event-card :is(button, a), #mainContent .ui6-ticket :is(button, a), #mainContent .ui6-prep-panel :is(button, a) { -webkit-tap-highlight-color: transparent; }
   #mainContent .ui6-prep-panel input[type="checkbox"]:disabled { opacity: .85; cursor: default; }
+
   @media (max-width: 390px) {
+    /* 時間軸、票券與行李：窄螢幕 */
     #mainContent .daily-event-card { padding: .75rem; }
     #mainContent .daily-event-card .daily-event-header { flex-wrap: wrap; }
     #mainContent .daily-event-card .daily-event-actions { max-width: 100%; flex-wrap: wrap; justify-content: flex-end; row-gap: .35rem; min-width: 0; }
@@ -1096,19 +1150,138 @@
     #mainContent .ui69-packing > summary > div:first-child { row-gap: .5rem; }
   }
 
-  /* Icon 垂直置中微調 */
+  /* =========================================================================
+     04B｜通用彈窗、表單與退稅表單
+     ========================================================================= */
+  /* 共用彈窗外觀、手機版與關閉按鈕 */
+  #modalBox { background-color: #FAF8F4; }
+  #modalBox .modal-titlebar { border-bottom-color: var(--ui-divider); }
+  #taxRefundModal > div:first-child { gap: .5rem; padding-bottom: .375rem; border-bottom: 1px solid var(--ui-divider); }
+  #taxRefundModal > div:first-child > button { flex-shrink: 0; }
+  #modalBox .modal-titlebar > :first-child { min-width: 0; }
+  #modalBox .modal-titlebar h3 { overflow-wrap: anywhere; }
+  #modalBox .modal-titlebar > button { align-self: flex-start; }
+  #modalBox .modal-form > :is(label,div) { min-width: 0; }
+  #modalBox .modal-form :is(input,select,textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not(:focus):not([aria-invalid="true"]) { border-color: var(--ui-divider); }
+  #modalBox .modal-form textarea { line-height: 1.6; }
+  #modalBox .modal-actions > button { line-height: 1.35; }
+
+  @media (max-width: 639px) {
+    #modalBox { padding-inline: 1rem; padding-top: 1rem; }
+  }
+
+  #modalBox .ui7-close {
+    display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-width: 28px; min-height: 28px;
+    border-radius: 8px; padding: 0; flex-shrink: 0;
+  }
+
+  #modalBox .ui7-close:hover { background-color: var(--muji-subtle); color: var(--muji-text); }
+
+  @media (min-width: 640px) {
+    #modalBox .ui7-close { width: 34px; height: 34px; }
+  }
+
+  /* 退稅表單與批次欄位 */
+  #modalBox #taxRefundModal input, #modalBox #taxRefundModal select { min-width: 0; }
+  #modalBox #taxRefundModal #trRateGroup { flex-shrink: 0; }
+  #modalBox #taxRefundModal :has(> #trRateGroup) { flex-wrap: wrap; row-gap: 4px; }
+  #modalBox #taxRefundModal #trBatchSection > div:first-child { gap: 6px; }
+  #modalBox #taxRefundModal #trBatchSection > div:first-child > button { flex-shrink: 0; }
+
+  /* 標題、欄位、表單操作與響應式規格 */
+  #modalBox .ui9-titlebar { min-height: 28px; gap: 8px; padding-bottom: 0; border-bottom: 0; align-items: center; }
+  #modalBox > .ui9-titlebar { margin-bottom: 10px; }
+  #modalBox #taxRefundModal > .ui9-titlebar { border-bottom: 0; padding-bottom: 0; }
+  #modalBox .ui9-titlebar h3 { white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.4; }
+  #modalBox .ui9-titlebar > :first-child { min-width: 0; }
+  #modalBox .ui9-titlebar > .ui7-close { flex-shrink: 0; align-self: center; }
+  #modalBox .ui9-field-label { color: var(--muji-muted); font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; min-width: 0; }
+  #modalBox .ui9-field-label.ui9-required { color: var(--muji-text); font-weight: 600; }
+  #modalBox .ui9-required-mark::after { content: " *"; color: #9C4646; }
+  #modalBox .ui9-field-head { flex-wrap: wrap; gap: 2px 8px; align-items: center; }
+  #modalBox .ui9-field-head > .ui9-field-label { flex: 1 1 auto; }
+  #modalBox .ui9-field-action, #modalBox .ui9-paste { flex-shrink: 0; display: inline-flex; align-items: center; min-height: 22px; }
+  #modalBox .ui9-field-control { min-width: 0; max-width: 100%; }
+  #modalBox .ui9-field-control.w-full { box-sizing: border-box; }
+  #modalBox .grid > .ui9-field-block { align-self: end; }
+  #modalBox :is(.modal-form,#taxRefundModal) :is(.grid > div,.grid > label) { min-width: 0; }
+  #modalBox .ui9-core-form :is(input,select,textarea) { max-width: 100%; }
+  #modalBox .ui9-field-control:is(input[type="date"],input[type="number"],input[inputmode="numeric"],input[inputmode="decimal"]) { font-variant-numeric: tabular-nums; }
+  #modalBox .ui9-core-form input[type="tel"].ui9-field-control { height: 2.25rem; border-radius: .75rem; }
+  #modalBox .ui9-core-form input[type="file"] { min-width: 0; white-space: normal; }
+
+  #modalBox .ui9-core-form input[type="file"]::file-selector-button {
+    color: var(--muji-text); background: var(--muji-subtle); border: 1px solid var(--ui-divider); border-radius: 5px; padding: 4px 7px; margin-right: 6px; cursor: pointer; font: inherit;
+  }
+
+  #modalBox .ui9-core-form textarea { resize: vertical; }
+
+  #modalBox .modal-form > button[type="submit"],
+  #modalBox .modal-actions > button[type="submit"],
+  #modalBox .modal-actions > button.muji-btn,
+  #modalBox .ui9-tax-primary,
+  #modalBox .ui9-confirm-actions > button { min-height: 34px; border-radius: 10px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
+
+  #modalBox .ui9-confirm-actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #modalBox .ui9-flight-mode { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #modalBox .ui9-flight-mode > button { min-height: 28px; }
+  #modalBox .ui9-flight-form { min-width: 0; }
+  #modalBox .ui9-hotel-form label, #modalBox .ui9-hotel-form label + span { overflow-wrap: anywhere; }
+  #modalBox .ui9-hotel-form .flex:has(> span):has(> span + span) { flex-wrap: wrap; row-gap: 3px; column-gap: 6px; }
+  #modalBox #trBatchRows input, #modalBox #trBatchRows select { min-width: 0; }
+  #modalBox #trBatchRows button { flex-shrink: 0; }
+  #modalBox #trBatchRows [data-b-rate] { flex-shrink: 0; max-width: 105px; }
+  #modalBox #trBatchRows [data-b-merchant] { flex: 1 1 0; }
+
+  @media (max-width: 639px) {
+    #modalBox .ui9-core-form .ui9-field-control.w-full:is(input,select):not([type="file"]) { height: 34px; border-radius: 9px; }
+    #modalBox .ui9-core-form { --ui9-section-gap: 10px; }
+    #modalBox .ui9-core-form > :not([hidden]) ~ :not([hidden]) { margin-top: var(--ui9-section-gap); }
+    #modalBox .ui9-core-form > .hidden { margin-top: 0; }
+    #modalBox .ui9-transit-schedule { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    #modalBox .ui9-transit-schedule > :first-child { grid-column: 1 / -1; }
+  }
+
+  @media (min-width: 375px) and (max-width: 639px) {
+    #modalBox .ui9-flight-pair, #modalBox .ui9-flight-triplet { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    #modalBox .ui9-flight-triplet > :first-child { grid-column: 1 / -1; }
+  }
+
+  @media (min-width: 640px) {
+    #modalBox .ui9-titlebar { min-height: 34px; }
+
+    #modalBox .modal-form > button[type="submit"], #modalBox .modal-actions > button[type="submit"],
+    #modalBox .modal-actions > button.muji-btn, #modalBox .ui9-tax-primary, #modalBox .ui9-confirm-actions > button { min-height: 40px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    /* 減少動態效果與彈窗淡入 */
+    *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    .muji-btn:active { transform: none; }
+  }
+
+  @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  /* =========================================================================
+     05｜跨功能圖示對齊
+     ========================================================================= */
+  /* 共用圖示垂直置中 */
   #mainContent :is(.daily-event-card, .ui6-ticket, .ui6-vault-card, .ui7-board-row, .ui7-board-group-head) .fa-solid,
   #mainContent :is(.daily-event-card, .ui6-ticket, .ui6-vault-card, .ui7-board-row, .ui7-board-group-head) .fa-regular {
     vertical-align: -0.125em;
   }
 
-  /* 待預約三視圖：一致的狀態、色彩及操作 */
+  /* =========================================================================
+     06｜待預約：跨視圖狀態及操作
+     ========================================================================= */
+  /* 待預約共用卡片及開放狀態 */
   #mainContent .ui-pending-card {
     border-style: dashed;
     border-color: var(--record-pending-line);
     background-color: var(--record-pending-bg);
     min-width: 0;
   }
+
   #mainContent .ui-pending-card--bookings { background-color: #FFFFFF; border-color: var(--record-pending-border); }
   #mainContent .ui-pending-card[data-opening-state="open"] { border-color: #B57C2E; }
   #mainContent .ui-pending-head { flex-wrap: wrap; }
@@ -1116,38 +1289,49 @@
   #mainContent .ui-pending-status { background-color: var(--record-pending-mark); color: var(--record-pending-ink); }
   #mainContent :is(.ui-pending-time,.ui-pending-cat) { background-color: rgba(255,255,255,.92); border-color: var(--record-pending-border); }
   #mainContent .ui-pending-time { color: var(--record-pending-ink); }
+
   #mainContent .ui-pending-opening {
     display: block; max-width: 100%; min-width: 0;
     line-height: 1.4; color: var(--muji-muted);
     font-weight: 400; white-space: normal; overflow-wrap: anywhere;
   }
+
   #mainContent .ui-pending-opening[data-opening-presentation="soon"] { color: var(--record-pending-ink); }
   #mainContent .ui-pending-opening[data-opening-presentation="open"] { color: var(--record-open-ink); }
+
+  /* 旅程清單、全覽及當日時間軸的待預約細節 */
   #mainContent .ui-pending-overview {
     color: var(--record-pending-ink); background: var(--record-pending-bg);
     border-color: var(--record-pending-border);
   }
+
   #mainContent .ui-pending-overview:hover { border-color: var(--record-pending-line); }
   #mainContent .ui-pending-overview-opening[data-opening-presentation="open"] { color: var(--record-open-ink); font-weight: 600; }
   #mainContent .ui-pending-overview-opening[data-opening-presentation="soon"] { color: var(--record-pending-ink); font-weight: 600; }
   #mainContent .ui-pending-overview-opening[data-opening-presentation="unknown"] { color: var(--muji-muted); }
+
   #mainContent .ui-pending-card--board .ui-pending-meta--board {
     display: grid; width: 100%; grid-template-columns: auto auto minmax(0, 1fr); align-items: center;
     column-gap: 4px; row-gap: 3px;
   }
+
   #mainContent .ui-pending-meta--board > .ui-pending-board-status { grid-column: 1 / -1; min-width: 0; }
   #mainContent .ui-pending-opening--compact { display: inline; font-weight: 400; }
   #mainContent .ui-pending-daily-title > .ui-pending-name { flex: 1 1 100px; }
   #mainContent .ui-pending-meta--board > .ui-pending-name { min-width: 0; }
   #mainContent :is(.ui-pending-name,.ui-pending-note) { white-space: normal; overflow: visible; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
   #mainContent .ui-pending-note { white-space: pre-line; }
+
+  /* 待預約編輯、轉正式預訂及輔助操作 */
   #mainContent .ui-pending-actions { margin-left: auto; min-width: 0; max-width: 100%; }
+
   #mainContent :is(.ui-pending-edit,.ui-pending-convert) {
     display: inline-flex; align-items: center; justify-content: center; gap: 4px;
     min-height: 28px; padding: 3px 8px; border: 1px solid transparent;
     border-radius: 8px; font-size: 11px; font-weight: 600; line-height: 1.35;
     white-space: normal; cursor: pointer; transition: background-color .15s, border-color .15s;
   }
+
   #mainContent .ui-pending-edit { background: white; border-color: var(--record-pending-border); color: var(--record-pending-ink); }
   #mainContent .ui-pending-edit:hover { border-color: #B57C2E; background: var(--record-pending-bg); }
   #mainContent .ui-pending-convert { background: var(--pending-action-green); color: white; }
@@ -1155,27 +1339,32 @@
   #mainContent .ui-pending-card--board :is(.ui-pending-edit,.ui-pending-convert) { min-height: 26px; padding-inline: 6px; font-size: 10px; }
   #mainContent .ui-pending-footer { border-top: 1px solid var(--record-pending-border); }
   #mainContent .ui-pending-timeline-dot { border-color: #B57C2E; background: var(--record-pending-bg); }
+
   #mainContent .ui-pending-icon {
     display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
     width: 28px; height: 28px; border-radius: 8px; color: var(--muji-muted);
     font-size: 12px; cursor: pointer; transition: background-color .15s, color .15s;
   }
+
   #mainContent .ui-pending-icon:hover { background: var(--muji-subtle); color: var(--muji-text); }
   #mainContent .ui-pending-icon.ui-pending-icon-delete:hover { background: var(--record-open-bg); color: var(--record-open-ink); }
   #mainContent .ui-pending-link { color: var(--muji-accent); }
   #mainContent .ui-pending-link-map { color: var(--pending-action-green); }
+
   @media (min-width: 640px) {
+    /* 待預約：響應式圖示與按鈕 */
     #mainContent .ui-pending-icon { width: 32px; height: 32px; }
   }
+
   @media (max-width: 360px) {
     #mainContent .ui-pending-card--board .ui-pending-actions { flex-wrap: wrap; }
   }
 
   /* =========================================================================
-     最終覆寫：防止 iOS Safari 聚焦輸入框時自動微放大，同時維持緊湊視覺比例
+     07｜iOS Safari 防放大與靈感輸入列
      ========================================================================= */
   @media (max-width: 639px) {
-    /* 1. 全站與彈窗一般輸入框：底層 16px 防放大 + zoom 縮回約 12px */
+    /* Safari：底層 16px 防放大與 zoom */
     .app-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="date"]):not([type="time"]),
     .app-shell select,
     .app-shell textarea,
@@ -1186,25 +1375,28 @@
       zoom: 0.75;
     }
 
-    /* 2. 靈感庫快速輸入列：維持單行不溢出 + 約 11.5px/12px 視覺大小 */
+    /* 靈感庫快速輸入：保持單行 */
     #mainContent .ui6-list-composer > div:first-child {
       display: flex !important;
       align-items: center !important;
       gap: 6px !important;
       width: 100% !important;
     }
+
     #mainContent .ui6-list-composer > div:first-child > select {
       width: auto !important;
       flex: 0 0 auto !important;
       font-size: 16px !important;
       zoom: 0.75;
     }
+
     #mainContent .ui6-list-composer > div:first-child > input#ovIdeaBrand {
       width: 122px !important;
       flex: 0 0 122px !important;
       font-size: 16px !important;
       zoom: 0.72;
     }
+
     #mainContent .ui6-list-composer > div:first-child > input:not(#ovIdeaBrand) {
       width: auto !important;
       flex: 1 1 0 !important;
@@ -1212,24 +1404,32 @@
       font-size: 16px !important;
       zoom: 0.75;
     }
+
     #mainContent .ui6-list-composer > div:first-child > button[type="submit"] {
       width: auto !important;
       flex: 0 0 auto !important;
       font-size: 12px !important;
       zoom: 1;
     }
+
     #mainContent .ui6-list-composer > div:not(:first-child) :is(input, select) {
       font-size: 16px !important;
       zoom: 0.72;
     }
   }
-  /* 新增購物靈感彈窗：三欄版面與防 iOS 放大 */
+
+  /* =========================================================================
+     08｜新增購物靈感彈窗
+     ========================================================================= */
+  /* 商品／狀態列及品牌／分類／購買地點列 */
   #modalBox .ui-vault-shop-product-row {
     grid-template-columns: 88px minmax(0, 1fr);
   }
+
   #modalBox .ui-vault-shop-meta-row {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
   #modalBox .ui-vault-shop-control {
     height: 2.25rem;
     padding-inline: 0.625rem;
@@ -1237,28 +1437,178 @@
   }
 
   @media (max-width: 639px) {
+    /* 購物靈感彈窗：手機輸入防放大 */
     #modalBox .ui-vault-shop-add-form :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]) {
       font-size: 16px !important;
       zoom: 0.75;
     }
+
     #modalBox .ui-vault-shop-product-row {
       grid-template-columns: 116px minmax(0, 1fr);
     }
+
     #modalBox .ui-vault-shop-meta-row {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
   @media (max-width: 390px) {
+    /* 購物靈感彈窗：窄螢幕三欄轉兩欄 */
     #modalBox .ui-vault-shop-meta-row {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+
     #modalBox .ui-vault-shop-meta-row > :last-child {
       grid-column: 1 / -1;
     }
   }
 
-</style>
+  /* =========================================================================
+     09｜資料備份、同步與啟動偏好
+     ========================================================================= */
+  /* 同步模組局部色票（基礎 .startup-choice 見第 03 節） */
+  #modalBox .sync-settings {
+    --sync-active-bg: #E9EFEA;
+    --sync-active-border: #5E7867;
+    --sync-active-text: #496653;
+    --sync-card-bg: #FFFFFF;
+    --sync-card-border: #EAE6DF;
+  }
+
+  /* 三個分頁的共同選取狀態 */
+  #app #modalBox .sync-tabs {
+    background: #EFECE6;
+    border-radius: 12px;
+  }
+
+  #app #modalBox .sync-tabs > button {
+    min-width: 0;
+    min-height: 36px;
+    padding: 5px 4px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: #7D766D;
+    font-size: 12px;
+    font-weight: 500;
+    box-shadow: none;
+  }
+
+  #app #modalBox .sync-tabs > button[aria-pressed="true"] {
+    background: var(--sync-active-bg);
+    border-color: var(--sync-active-border);
+    color: var(--sync-active-text);
+    font-weight: 600;
+    box-shadow: none;
+  }
+
+  #app #modalBox .sync-tabs > button i {
+    color: inherit;
+  }
+
+  /* 共用卡片列表 */
+  #modalBox .sync-list {
+    display: grid;
+    min-width: 0;
+    gap: 10px;
+  }
+
+  /* 共用操作卡片 */
+  #modalBox .sync-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    min-height: 62px;
+    padding: 12px;
+    background: var(--sync-card-bg);
+    border: 1px solid var(--sync-card-border);
+    border-radius: 12px;
+    text-align: left;
+    box-shadow: none;
+  }
+
+  #modalBox .sync-action {
+    cursor: pointer;
+    transition: border-color .15s, background-color .15s;
+  }
+
+  #modalBox .sync-action:not(:disabled):hover {
+    border-color: #B8B0A4;
+  }
+
+  #modalBox .sync-action:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+  }
+
+  /* 共用圖示 */
+  #modalBox .sync-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: #EFECE6;
+    color: #8C7A6B;
+    font-size: 14px;
+  }
+
+  /* 共用標題、說明與箭頭 */
+  #modalBox .sync-card .sync-title {
+    display: block;
+    color: #3A3734;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+
+  #modalBox .sync-card .sync-description {
+    display: block;
+    margin-top: 3px;
+    color: #7D766D;
+    font-size: 11px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+
+  #modalBox .sync-arrow {
+    color: #9A9288;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  /* Apps Script 網址卡片 */
+  #modalBox .sync-card.sync-config {
+    display: block;
+  }
+
+  /* 啟動偏好：即時選取及單選按鈕 */
+  #app #modalBox .sync-card.startup-choice:has(input:checked) {
+    background: var(--sync-active-bg);
+    border-color: var(--sync-active-border);
+    box-shadow: none;
+  }
+
+  #modalBox .sync-card.startup-choice:has(input:checked) .sync-title {
+    color: var(--sync-active-text);
+  }
+
+  #modalBox .sync-card.startup-choice:has(input:checked) .sync-icon {
+    background: #DCE7DE;
+    color: #5E7867;
+  }
+
+  #modalBox .sync-card.startup-choice input[type="radio"] {
+    margin: 0;
+    accent-color: #5E7867;
+    flex-shrink: 0;
+  }
+
+  </style>
 </head>
 <body>
   <div id="app" class="app-shell muji-canvas flex flex-col relative mx-auto">
@@ -20342,28 +20692,99 @@
 
     function renderStartupPreferences() {
       const selected = ensureNavigationPreferences(appState).startupMode;
+
       const modes = [
-        { id: 'smart', name: '智慧導覽', detail: '每日首次啟動進入今日行程；當天再次啟動或重新整理，保留上次頁面。' },
-        { id: 'today', name: '永遠進入今日行程', detail: '有進行中旅程時，每次啟動與重新整理都直接進入今日行程。' },
-        { id: 'resume', name: '記住上次頁面', detail: '還原上次使用的頁面，不因旅程日期自動切換。' }
+        {
+          id: 'smart',
+          icon: 'fa-route',
+          name: '智慧導覽',
+          detail: '每日首次啟動進入今日行程，其餘時間保留上次頁面。'
+        },
+        {
+          id: 'today',
+          icon: 'fa-calendar-day',
+          name: '永遠進入今日行程',
+          detail: '有進行中旅程時，每次啟動或重新整理皆進入今日行程。'
+        },
+        {
+          id: 'resume',
+          icon: 'fa-clock-rotate-left',
+          name: '記住上次頁面',
+          detail: '還原上次使用的頁面，不依旅程日期自動切換。'
+        }
       ];
+
       return `
-        <form onsubmit="saveStartupNavigationPreference(event)" class="space-y-3 modal-form">
-          <fieldset class="space-y-2">
-            <legend class="text-sm font-semibold text-[#3A3734] mb-2">啟動頁面偏好</legend>
+        <form
+          onsubmit="saveStartupNavigationPreference(event)"
+          class="sync-list modal-form">
+
+          <fieldset class="sync-list min-w-0 border-0 p-0 m-0">
+
+            <legend class="sr-only">啟動頁面偏好</legend>
+
             ${modes.map(mode => `
-              <label class="startup-choice">
-                <input type="radio" name="startupMode" id="startupMode_${mode.id}" value="${mode.id}" ${selected === mode.id ? 'checked' : ''} class="w-4 h-4">
-                <span class="flex-1 min-w-0">
-                  <span class="startup-choice-name block">${mode.name}</span>
-                  <span class="startup-choice-description block mt-1">${mode.detail}</span>
+              <label class="sync-card startup-choice">
+
+                <span class="sync-icon">
+                  <i class="fa-solid ${mode.icon}"
+                    aria-hidden="true"></i>
                 </span>
+
+                <span class="flex-1 min-w-0">
+
+                  <span class="startup-choice-name sync-title">
+                    ${mode.name}
+                  </span>
+
+                  <span class="startup-choice-description sync-description">
+                    ${mode.detail}
+                  </span>
+
+                </span>
+
+                <input
+                  type="radio"
+                  name="startupMode"
+                  id="startupMode_${mode.id}"
+                  value="${mode.id}"
+                  ${selected === mode.id ? 'checked' : ''}
+                  class="w-4 h-4 shrink-0">
+
               </label>
             `).join('')}
+
           </fieldset>
-          <p class="text-xs leading-relaxed text-[#665F57]">同時有多趟進行中的旅程時，優先保留上次使用的進行中旅程。若沒有進行中的旅程，保留上次頁面。</p>
-          <button type="submit" class="w-full muji-btn bg-[#5E7867] text-white py-2.5 text-sm font-semibold">儲存啟動偏好</button>
-        </form>`;
+
+          <div class="flex items-start gap-2 px-1
+            text-[11px] leading-relaxed text-[#7D766D]">
+
+            <i class="fa-solid fa-circle-info mt-0.5 shrink-0"
+              aria-hidden="true"></i>
+
+            <div class="min-w-0 space-y-1">
+              <p>
+                多趟旅程同時進行時，優先保留上次使用的進行中旅程。
+              </p>
+
+              <p>
+                沒有進行中的旅程時，保留上次頁面。
+              </p>
+            </div>
+
+          </div>
+
+          <button
+            type="submit"
+            class="w-full muji-btn bg-[#5E7867] text-white
+              rounded-xl py-2.5 text-xs font-semibold">
+
+            儲存啟動偏好
+
+          </button>
+
+        </form>
+      `;
     }
 
     function validateAppsScriptWebhookUrl(url) {
@@ -20678,8 +21099,14 @@
 
     // --- 13C. 同步與備份管理彈窗 ---
     function openSyncModal() {
-      const webhookUrl = cloudRestoreUrlDraft || appState.cloudSettings?.webhookUrl || '';
-      const lastSynced = appState.cloudSettings?.lastSyncedAt || '尚未同步';
+      const webhookUrl =
+        cloudRestoreUrlDraft ||
+        appState.cloudSettings?.webhookUrl ||
+        '';
+
+      const lastSynced =
+        appState.cloudSettings?.lastSyncedAt || '尚未同步';
+
       const cloudVersion = appState.cloudSettings?.lastCloudVersion;
       const isCloud = syncModalTab === 'cloud';
       const isStartup = syncModalTab === 'startup';
@@ -20687,121 +21114,252 @@
       const pullBusy = isPullingCloudBackup;
       const syncBusy = pushBusy || pullBusy;
 
-      const tabBaseCls = 'h-8 px-1.5 rounded-[10px] text-xs inline-flex items-center justify-center gap-1 transition-all cursor-pointer';
-      const activeTabCls = 'bg-white text-[#3A3734] font-semibold shadow-2xs';
-      const inactiveTabCls = 'text-[#7D766D] hover:text-[#3A3734] font-medium';
+      const tabs = [
+        {
+          id: 'cloud',
+          icon: 'fa-cloud',
+          name: '雲端同步',
+          active: isCloud
+        },
+        {
+          id: 'json',
+          icon: 'fa-file-code',
+          name: 'JSON 備份',
+          active: !isCloud && !isStartup
+        },
+        {
+          id: 'startup',
+          icon: 'fa-gear',
+          name: '啟動偏好',
+          active: isStartup
+        }
+      ];
+
+      // 共用操作卡片內容
+      const renderCardContent = (icon, title, description) => `
+        <span class="sync-icon">
+          <i class="fa-solid ${icon}" aria-hidden="true"></i>
+        </span>
+
+        <span class="flex-1 min-w-0">
+          <span class="sync-title">${title}</span>
+          <span class="sync-description">${description}</span>
+        </span>
+      `;
+
+      // 共用操作按鈕
+      const renderAction = ({
+        icon,
+        title,
+        description,
+        action,
+        disabled = false
+      }) => `
+        <button
+          type="button"
+          onclick="${action}"
+          ${disabled ? 'disabled' : ''}
+          class="sync-card sync-action">
+
+          ${renderCardContent(icon, title, description)}
+
+          <i class="fa-solid fa-chevron-right sync-arrow"
+            aria-hidden="true"></i>
+        </button>
+      `;
 
       openModal(`
-        <div class="flex items-center justify-between mb-3">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-8 h-8 rounded-xl bg-[#E9EFEA] text-[#5E7867] inline-flex items-center justify-center text-sm shrink-0">
-              <i class="fa-solid fa-cloud"></i>
-            </span>
-            <div class="min-w-0">
-              <h3 class="text-sm font-semibold text-[#3A3734] truncate">資料備份與同步</h3>
-              <p class="text-[10px] text-[#7D766D] truncate">上次確認同步：${escapeHtml(lastSynced)}</p>
-              ${cloudVersion != null ? `<p class="text-[10px] text-[#7D766D] truncate">雲端版本：${escapeHtml(cloudVersion)}</p>` : ''}
-            </div>
-          </div>
-          <button type="button" onclick="closeModal()" class="ui7-close w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#F7F6F2] inline-flex items-center justify-center cursor-pointer shrink-0" aria-label="關閉視窗">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
-        </div>
+        <div class="sync-settings">
 
-        <div class="perspective-tabs grid grid-cols-3 gap-1 bg-[#EFECE6] p-1 rounded-xl mb-3" role="group" aria-label="備份與設定分類">
-          <button type="button" onclick="switchSyncModalTab('cloud')" aria-pressed="${isCloud}"
-            class="${tabBaseCls} ${isCloud ? activeTabCls : inactiveTabCls}">
-            <i class="fa-solid fa-table text-[#5E7867]"></i>
-            <span>Google Sheets</span>
-          </button>
-          <button type="button" onclick="switchSyncModalTab('json')" aria-pressed="${!isCloud && !isStartup}"
-            class="${tabBaseCls} ${!isCloud && !isStartup ? activeTabCls : inactiveTabCls}">
-            <i class="fa-solid fa-file-code text-[#8C7A6B]"></i>
-            <span>離線 JSON 檔</span>
-          </button>
-          <button type="button" onclick="switchSyncModalTab('startup')" aria-pressed="${isStartup}"
-            class="${tabBaseCls} ${isStartup ? activeTabCls : inactiveTabCls}">
-            <i class="fa-solid fa-gear text-[#8C7A6B]" aria-hidden="true"></i>
-            <span>啟動偏好</span>
-          </button>
-        </div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2.5 min-w-0">
 
-        ${isStartup ? renderStartupPreferences() : isCloud ? `
-          <div class="space-y-3 text-xs">
-            <div class="bg-white border border-[#EAE6DF] rounded-xl p-3 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <label class="font-medium text-[#3A3734]">Apps Script 網址</label>
-                <span class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full ${webhookUrl ? 'bg-[#E9EFEA] text-[#5E7867]' : 'bg-[#F7F6F2] text-[#7D766D]'}">
-                  <span class="w-1.5 h-1.5 rounded-full ${webhookUrl ? 'bg-[#5E7867]' : 'bg-[#B8B0A4]'}"></span>
-                  ${webhookUrl ? '已綁定' : '未設定'}
-                </span>
+              <span class="w-9 h-9 rounded-xl bg-[#E9EFEA]
+                text-[#5E7867] inline-flex items-center
+                justify-center shrink-0">
+                <i class="fa-solid fa-cloud"></i>
+              </span>
+
+              <div class="min-w-0">
+                <h3 class="text-sm font-semibold text-[#3A3734]">
+                  資料備份與同步
+                </h3>
+
+                <p class="text-[10px] text-[#7D766D] break-words">
+                  上次確認同步：${escapeHtml(lastSynced)}
+                </p>
+
+                ${cloudVersion != null ? `
+                  <p class="text-[10px] text-[#7D766D] break-words">
+                    雲端版本：${escapeHtml(cloudVersion)}
+                  </p>
+                ` : ''}
               </div>
-              <input type="url" id="cloudWebhookInput" value="${escapeHtml(webhookUrl)}"
-                class="w-full h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#5E7867] focus:outline-none rounded-xl px-2.5 text-[11px] font-mono">
+
             </div>
 
-            <div class="grid grid-cols-2 gap-2.5">
-              <button type="button" onclick="pushDataToGoogleSheet()" ${syncBusy ? 'disabled' : ''}
-                class="muji-btn bg-[#5E7867] text-white py-3 px-2.5 rounded-xl font-semibold flex flex-col items-center gap-1 ${syncBusy ? 'opacity-60 cursor-not-allowed' : ''}">
-                <i class="fa-solid ${pushBusy ? 'fa-spinner fa-spin' : 'fa-cloud-arrow-up'} text-sm"></i>
-                <span>${pushBusy ? '正在上傳…' : '送出雲端備份'}</span>
-                <span class="text-[10px] font-normal text-white/80">${pushBusy ? '請稍候，勿重複操作' : '傳送至 Sheets'}</span>
-              </button>
-              <button type="button" onclick="pullDataFromGoogleSheet()" ${syncBusy ? 'disabled' : ''}
-                class="muji-btn bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#3A3734] py-3 px-2.5 rounded-xl font-semibold flex flex-col items-center gap-1 ${syncBusy ? 'opacity-60 cursor-not-allowed' : ''}">
-                <i class="fa-solid ${pullBusy ? 'fa-spinner fa-spin' : 'fa-cloud-arrow-down'} text-sm ${pullBusy ? '' : 'text-[#8C7A6B]'}"></i>
-                <span>${pullBusy ? '正在讀取…' : '從雲端還原'}</span>
-                <span class="text-[10px] font-normal text-[#7D766D]">${pullBusy ? '正在取得最新資料' : '讀取最新資料'}</span>
-              </button>
-            </div>
-          </div>
-        ` : `
-          <div class="space-y-2.5 text-xs">
-            <button type="button" onclick="exportBackupJson()"
-              class="w-full bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] rounded-xl px-3.5 py-3 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer">
-              <div class="flex items-center gap-3 min-w-0">
-                <span class="w-9 h-9 rounded-xl bg-[#EFECE6] text-[#8C7A6B] inline-flex items-center justify-center shrink-0">
-                  <i class="fa-solid fa-download text-sm"></i>
-                </span>
-                <div class="min-w-0">
-                  <div class="font-semibold text-[#3A3734] leading-snug">匯出完整備份 (.json)</div>
-                  <div class="text-[11px] text-[#7D766D] leading-snug mt-0.5 truncate">包含所有旅程、常用飯店、購物靈感庫與候選庫</div>
-                </div>
-              </div>
-              <i class="fa-solid fa-chevron-right text-[11px] text-[#9A9288] shrink-0"></i>
-            </button>
-
-            <label class="w-full bg-[#FAF9F6] border border-dashed border-[#C7BFB3] hover:border-[#8C7A6B] hover:bg-white rounded-xl px-3.5 py-3 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer">
-              <div class="flex items-center gap-3 min-w-0">
-                <span class="w-9 h-9 rounded-xl bg-[#EFECE6] text-[#8C7A6B] inline-flex items-center justify-center shrink-0">
-                  <i class="fa-solid fa-folder-open text-sm"></i>
-                </span>
-                <div class="min-w-0">
-                  <div class="font-semibold text-[#3A3734] leading-snug">選擇 JSON 檔案還原或匯入</div>
-                  <div class="text-[11px] text-[#7D766D] leading-snug mt-0.5">完整備份將覆蓋本機；單趟旅程將匯入或更新</div>
-                </div>
-              </div>
-              <span class="text-[11px] font-medium text-[#8C7A6B] shrink-0">選檔</span>
-              <input type="file" accept=".json,application/json" onchange="importBackupJson(event)" class="sr-only" aria-label="選擇 JSON 備份檔案">
-            </label>
-
-            <button type="button" onclick="openJsonVaultImportModal('trips')"
-              class="w-full bg-white border border-[#EAE6DF] hover:border-[#5E7867] rounded-xl px-3.5 py-3 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer">
-              <div class="flex items-center gap-3 min-w-0">
-                <span class="w-9 h-9 rounded-xl bg-[#E9EFEA] text-[#5E7867] inline-flex items-center justify-center shrink-0">
-                  <i class="fa-solid fa-paste text-sm"></i>
-                </span>
-                <div class="min-w-0">
-                  <div class="font-semibold text-[#3A3734] leading-snug">貼上 JSON 片段匯入</div>
-                  <div class="text-[11px] text-[#7D766D] leading-snug mt-0.5 truncate">安全合併單趟旅程或踩點靈感（依 id 去重）</div>
-                </div>
-              </div>
-              <i class="fa-solid fa-chevron-right text-[11px] text-[#9A9288] shrink-0"></i>
+            <button
+              type="button"
+              onclick="closeModal()"
+              class="ui7-close w-7 h-7 rounded-lg
+                text-[#7D766D] hover:text-[#3A3734]
+                inline-flex items-center justify-center
+                cursor-pointer shrink-0"
+              aria-label="關閉視窗">
+              <i class="fa-solid fa-xmark"></i>
             </button>
           </div>
-        `}
+
+          <!-- 共用分頁切換 -->
+          <div
+            class="perspective-tabs sync-tabs grid grid-cols-3
+              gap-1 p-1 mb-3"
+            role="group"
+            aria-label="備份與設定分類">
+
+            ${tabs.map(tab => `
+              <button
+                type="button"
+                onclick="switchSyncModalTab('${tab.id}')"
+                aria-pressed="${tab.active}"
+                class="inline-flex items-center justify-center
+                  gap-1 cursor-pointer transition-colors">
+
+                <i class="fa-solid ${tab.icon}"
+                  aria-hidden="true"></i>
+
+                <span>${tab.name}</span>
+              </button>
+            `).join('')}
+
+          </div>
+
+          ${isStartup ? renderStartupPreferences() : isCloud ? `
+
+            <!-- 雲端同步 -->
+            <div class="sync-list">
+
+              <div class="sync-card sync-config space-y-2">
+
+                <div class="flex items-center justify-between gap-2">
+                  <label for="cloudWebhookInput" class="sync-title">
+                    Apps Script 網址
+                  </label>
+
+                  <span class="inline-flex items-center gap-1
+                    text-[10px] px-2 py-0.5 rounded-full
+                    shrink-0
+                    ${webhookUrl
+                      ? 'bg-[#E9EFEA] text-[#5E7867]'
+                      : 'bg-[#F7F6F2] text-[#7D766D]'}">
+
+                    <span class="w-1.5 h-1.5 rounded-full
+                      ${webhookUrl
+                        ? 'bg-[#5E7867]'
+                        : 'bg-[#B8B0A4]'}">
+                    </span>
+
+                    ${webhookUrl ? '已綁定' : '未設定'}
+                  </span>
+                </div>
+
+                <input
+                  type="url"
+                  id="cloudWebhookInput"
+                  value="${escapeHtml(webhookUrl)}"
+                  placeholder="https://script.google.com/..."
+                  class="w-full h-9 bg-[#F7F6F2]
+                    border border-[#EAE6DF] rounded-xl px-2.5
+                    text-[11px] font-mono
+                    focus:border-[#5E7867] focus:outline-none">
+              </div>
+
+              ${renderAction({
+                icon: pushBusy
+                  ? 'fa-spinner fa-spin'
+                  : 'fa-cloud-arrow-up',
+                title: pushBusy
+                  ? '正在上傳…'
+                  : '送出雲端備份',
+                description: pushBusy
+                  ? '請稍候，勿重複操作'
+                  : '將目前資料備份至 Google Sheets',
+                action: 'pushDataToGoogleSheet()',
+                disabled: syncBusy
+              })}
+
+              ${renderAction({
+                icon: pullBusy
+                  ? 'fa-spinner fa-spin'
+                  : 'fa-cloud-arrow-down',
+                title: pullBusy
+                  ? '正在讀取…'
+                  : '從雲端還原',
+                description: pullBusy
+                  ? '正在取得最新資料'
+                  : '取得雲端備份並還原本機資料',
+                action: 'pullDataFromGoogleSheet()',
+                disabled: syncBusy
+              })}
+
+            </div>
+
+          ` : `
+
+            <!-- JSON 備份 -->
+            <div class="sync-list">
+
+              ${renderAction({
+                icon: 'fa-download',
+                title: '匯出完整備份 (.json)',
+                description: '包含所有旅程、常用飯店、購物靈感庫與候選庫',
+                action: 'exportBackupJson()'
+              })}
+
+              <label class="sync-card sync-action">
+
+                ${renderCardContent(
+                  'fa-folder-open',
+                  '選擇 JSON 檔案',
+                  '還原完整備份或匯入、更新單趟旅程'
+                )}
+
+                <i class="fa-solid fa-chevron-right sync-arrow"
+                  aria-hidden="true"></i>
+
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  onchange="importBackupJson(event)"
+                  class="sr-only"
+                  aria-label="選擇 JSON 備份檔案">
+              </label>
+
+              ${renderAction({
+                icon: 'fa-paste',
+                title: '貼上 JSON 片段匯入',
+                description: '安全合併單趟旅程或踩點靈感（依 ID 去重）',
+                action: "openJsonVaultImportModal('trips')"
+              })}
+
+              <p class="flex items-start gap-2 px-1
+                text-[11px] leading-relaxed text-[#7D766D]">
+
+                <i class="fa-solid fa-circle-info mt-0.5 shrink-0"
+                  aria-hidden="true"></i>
+
+                <span>
+                  完整備份還原將覆蓋目前本機資料。
+                </span>
+              </p>
+
+            </div>
+          `}
+
+        </div>
       `);
     }
+        
     // --- 13D. 貼上 JSON 片段安全合併匯入 ---
     function openJsonVaultImportModal(defaultTarget = 'trips') {
       const target = defaultTarget === 'candidateVault' ? 'candidateVault' : 'trips';
