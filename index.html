@@ -4,7 +4,7 @@
   <link rel="apple-touch-icon" href="icon.png">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>旅行規劃code</title>
+  <title>旅行規劃746</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -80,28 +80,14 @@
       display: none !important;
     }
 
-    /* 視覺維持 12px，但實際字級為 16px 以防止 iOS 聚焦時自動放大 */
     .app-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
     .app-shell select,
     .app-shell textarea {
-      font-size: 16px !important;
-      transform: scale(0.75);
-      transform-origin: left center;
-      width: 133.333% !important;
-      max-width: none !important;
-    }
-
-    /* 修正 scale(0.75) 後的高度與間距補償 */
-    .app-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not(.h-8),
-    .app-shell select:not(.h-8) {
-      height: 3rem !important; /* 48px * 0.75 = 視覺 36px (原本 h-9) */
-      margin-top: -6px;
-      margin-bottom: -6px;
-    }
-
-    .app-shell textarea {
-      transform-origin: left top;
-      margin-bottom: calc(-25%); /* 補償縮放後的底部空白 */
+      transform: none !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      margin-top: 0 !important;
+      margin-bottom: 0 !important;
     }
   }
 
@@ -544,14 +530,12 @@
     #appHeader .header-status-actions { margin-left: 0; }
   }
   /* Phase 5 — compact editorial UI: shared visual states, no navigation or data changes. */
-  /* Use the existing 28px action rhythm on phones; desktop sizing stays in Phase 4. */
   #appHeader .header-top-actions > button,
   #homeBackBtn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
   }
-  /* Do not override the hidden state used for the overview/read-only quick tax button. */
   #appHeader .header-top-actions > button.hidden { display: none; }
   #tripSelector { text-overflow: ellipsis; }
   #appHeader .header-top-actions > button { white-space: nowrap; }
@@ -559,7 +543,6 @@
   #saveStatusLabel { align-items: center; white-space: nowrap; }
   #saveStatusLabel > span { flex-shrink: 0; }
 
-  /* Quiet surfaces; keep the existing beige/sage palette and category-specific fills. */
   #mainContent .muji-card {
     box-shadow: 0 1px 2px rgba(58, 55, 52, .045);
   }
@@ -583,7 +566,6 @@
     color: var(--muji-muted);
   }
 
-  /* Solid actions and selected filter chips need readable white labels. */
   #app button[class~="bg-[#8C7A6B]"][class~="text-white"],
   #app a[class~="bg-[#8C7A6B]"][class~="text-white"] {
     background-color: var(--ui-brown-strong);
@@ -603,7 +585,6 @@
     border-color: var(--ui-sage-strong);
   }
 
-  /* Segmented navigation: distinguish active by fill, text weight, and edge, not size. */
   #app .perspective-tabs {
     background-color: var(--ui-segment);
   }
@@ -632,12 +613,10 @@
     text-overflow: clip;
     text-align: center;
   }
-  /* Overview keeps its dark nav and cream selected surface. */
   #bottomNav > button:not(.nav-item)[aria-pressed="true"] {
     box-shadow: 0 1px 3px rgba(0,0,0,.12);
   }
 
-  /* Dates: separate "selected" from "today", preserving both existing states. */
   #dayTabsContainer > button,
   #stickyDayBar > button[id^="stickyDayBtn_"] {
     font-variant-numeric: tabular-nums;
@@ -664,7 +643,6 @@
   #app .no-scrollbar button:focus-visible { outline-offset: -2px; }
   #app .no-scrollbar button[class~="text-white"]:focus-visible { outline-color: white; }
 
-  /* Time labels, group cards and long actions retain their semantic colors. */
   #mainContent .daily-event-card .event-time {
     letter-spacing: .015em;
     font-variant-numeric: tabular-nums;
@@ -689,7 +667,6 @@
     outline-color: var(--muji-sage);
   }
 
-  /* Form and sheet rhythm: no global font-size or height increase. */
   #app input::placeholder, #app textarea::placeholder { color: #736B62; opacity: 1; }
   #app input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not(:disabled):not([aria-invalid="true"]):focus,
   #app select:not(:disabled):not([aria-invalid="true"]):focus,
@@ -737,7 +714,6 @@
   }
 
   @media (max-width: 639px) {
-    /* Same compact phone layout; align the existing small controls without enlarging the whole UI. */
     #appHeader #tripSelector { height: 2rem; border-radius: 10px; }
     #appHeader .header-top-actions > button:not(.hidden) { height: 1.75rem; min-height: 1.75rem; }
     #appHeader .header-top-actions > button:last-child { padding-inline: .5rem; }
@@ -745,7 +721,6 @@
     #appHeader .header-meta { row-gap: .25rem; }
     #appHeader .header-status-actions { column-gap: .375rem; }
     #mainContent .inline-grid.grid-cols-3 > button { padding-inline: .625rem; }
-    /* A narrower brand field gives the required product name space to type. */
     #mainContent #ovIdeaBrand { width: clamp(76px, 25vw, 112px); }
     #modalBox .modal-titlebar > button { min-width: 28px; min-height: 28px; }
     #modalBox .modal-titlebar h3 { line-height: 1.4; }
@@ -759,205 +734,83 @@
   }
 
   /* Phase 6 — view-specific refinement. ui6-* classes are styling hooks only. */
-  /* The compact mobile rhythm is deliberately separate from the desktop frame. */
   #mainContent :is(.ui6-booking-section,.ui6-vault-section,.ui6-timeline-section) > div:first-child {
     gap: .5rem;
     min-width: 0;
   }
 
-  /* OVERVIEW — collection cards stay compact, including unusually long trip titles. */
-  #mainContent .ui6-trip-card {
-    overflow-wrap: anywhere;
-  }
-  #mainContent .ui6-trip-favorites {
-    border-radius: 10px;
-  }
-  #mainContent .ui6-trip-pick-name {
-    flex-shrink: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
+  #mainContent .ui6-trip-card { overflow-wrap: anywhere; }
+  #mainContent .ui6-trip-favorites { border-radius: 10px; }
+  #mainContent .ui6-trip-pick-name { flex-shrink: 1; min-width: 0; overflow-wrap: anywhere; }
   #mainContent .ui6-trip-favorites span.truncate {
-    min-width: 0;
-    white-space: normal;
-    overflow: visible;
-    overflow-wrap: anywhere;
-    text-overflow: clip;
+    min-width: 0; white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip;
   }
-  #mainContent .ui6-trip-summary {
-    flex-wrap: wrap;
-    row-gap: .25rem;
-  }
+  #mainContent .ui6-trip-summary { flex-wrap: wrap; row-gap: .25rem; }
   #mainContent .ui6-trip-summary > .inline-grid { margin-left: auto; }
 
-  /* DAILY — travel diary: a slim, aligned timeline, comfortably readable entries. */
-  #mainContent .ui6-day-context {
-    border-color: var(--ui-divider);
-    background-color: var(--muji-card);
-  }
+  #mainContent .ui6-day-context { border-color: var(--ui-divider); background-color: var(--muji-card); }
   #mainContent .ui6-day-context .truncate,
   #mainContent .ui6-day-tag,
   #mainContent .ui6-day-tag > span {
-    white-space: normal;
-    overflow: visible;
-    overflow-wrap: anywhere;
-    text-overflow: clip;
+    white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip;
   }
   #mainContent .ui6-day-tag {
-    max-width: 100%;
-    min-height: 20px;
-    height: auto;
-    padding-block: 2px;
-    line-height: 1.35;
-    color: var(--ui-brown-strong);
+    max-width: 100%; min-height: 20px; height: auto; padding-block: 2px; line-height: 1.35; color: var(--ui-brown-strong);
   }
   #mainContent .ui6-timeline-section > div:first-child { flex-wrap: wrap; }
   #mainContent .ui6-timeline-section > div:first-child > div:last-child:not(:first-child) { margin-left: auto; }
-  #mainContent .daily-timeline {
-    border-left-color: var(--ui-divider);
-  }
-  #mainContent .daily-event-card {
-    border-color: var(--ui-divider);
-    box-shadow: 0 1px 3px rgba(58,55,52,.035);
-  }
+  #mainContent .daily-timeline { border-left-color: var(--ui-divider); }
+  #mainContent .daily-event-card { border-color: var(--ui-divider); box-shadow: 0 1px 3px rgba(58,55,52,.035); }
   #mainContent .daily-event-card .event-time { border-radius: 6px; }
-  #mainContent .ui6-day-group {
-    background-color: #F2F6F2;
-    border-radius: 12px;
-  }
-  #mainContent .ui6-day-pending {
-    border-radius: 12px;
-    background-color: #FDF8EE;
-  }
+  #mainContent .ui6-day-group { background-color: #F2F6F2; border-radius: 12px; }
+  #mainContent .ui6-day-pending { border-radius: 12px; background-color: #FDF8EE; }
   #mainContent .ui6-day-group :is(.whitespace-pre-line,.break-words),
-  #mainContent .ui6-day-pending :is(.whitespace-pre-line,.break-words) {
-    overflow-wrap: anywhere;
-  }
-  #mainContent .ui6-board-day > div:first-child {
-    border-color: var(--ui-divider);
-    flex-wrap: wrap;
-  }
+  #mainContent .ui6-day-pending :is(.whitespace-pre-line,.break-words) { overflow-wrap: anywhere; }
+  #mainContent .ui6-board-day > div:first-child { border-color: var(--ui-divider); flex-wrap: wrap; }
 
-  /* BOOKINGS — restrained ticket surfaces; route/time and booking code are easy to scan. */
   #mainContent .ui6-pending-section { border-radius: 12px; }
   #mainContent .ui6-pending-ticket { border-radius: 10px; }
-  #mainContent .ui6-pending-ticket > div:first-child {
-    flex-wrap: wrap;
-    align-items: flex-start;
-  }
+  #mainContent .ui6-pending-ticket > div:first-child { flex-wrap: wrap; align-items: flex-start; }
   #mainContent .ui6-pending-ticket > div:first-child > div:first-child { flex: 1 1 150px; }
   #mainContent .ui6-pending-ticket > div:first-child > div:last-child:not(:first-child) {
-    margin-left: auto;
-    flex-wrap: wrap;
-    max-width: 100%;
+    margin-left: auto; flex-wrap: wrap; max-width: 100%;
   }
-  #mainContent .ui6-ticket {
-    border-color: var(--ui-divider);
-    border-left: 2px solid var(--ui-ticket-brown);
-  }
-  #mainContent :is(.ui6-ticket-flight,.ui6-ticket-hotel,.ui6-ticket-transit) {
-    border-left-color: var(--ui-ticket-sage);
-  }
-  #mainContent .ui6-ticket-header {
-    flex-wrap: wrap;
-    gap: .25rem .5rem;
-    align-items: center;
-  }
-  #mainContent .ui6-ticket-header > :first-child {
-    min-width: 0;
-    max-width: 100%;
-  }
+  #mainContent .ui6-ticket { border-color: var(--ui-divider); border-left: 2px solid var(--ui-ticket-brown); }
+  #mainContent :is(.ui6-ticket-flight,.ui6-ticket-hotel,.ui6-ticket-transit) { border-left-color: var(--ui-ticket-sage); }
+  #mainContent .ui6-ticket-header { flex-wrap: wrap; gap: .25rem .5rem; align-items: center; }
+  #mainContent .ui6-ticket-header > :first-child { min-width: 0; max-width: 100%; }
   #mainContent .ui6-ticket-actions {
-    flex: 0 1 auto;
-    min-width: 0;
-    max-width: 100%;
-    margin-left: auto;
-    flex-wrap: wrap;
-    justify-content: flex-end;
+    flex: 0 1 auto; min-width: 0; max-width: 100%; margin-left: auto; flex-wrap: wrap; justify-content: flex-end;
   }
   #mainContent .ui6-ticket-actions > :is(button,a):not([data-copy-val]) { flex-shrink: 0; }
   #mainContent .ui6-ticket-actions > [data-copy-val] {
-    min-width: 0;
-    max-width: min(152px, 100%);
-    min-height: 24px;
-    height: auto;
-    white-space: normal;
+    min-width: 0; max-width: min(152px, 100%); min-height: 24px; height: auto; white-space: normal;
   }
   #mainContent .ui6-ticket-actions > [data-copy-val] > .truncate {
-    white-space: normal;
-    overflow: visible;
-    overflow-wrap: anywhere;
-    text-overflow: clip;
-    line-height: 1.3;
+    white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.3;
   }
-  #mainContent .ui6-ticket-date {
-    background-color: #F2EFE9;
-    border-color: var(--ui-divider);
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-  }
+  #mainContent .ui6-ticket-date { background-color: #F2EFE9; border-color: var(--ui-divider); line-height: 1.4; overflow-wrap: anywhere; }
   #mainContent .ui6-ticket :is(h3,.whitespace-pre-line),
   #mainContent .ui6-ticket > div[class~="text-xs"],
   #mainContent .ui6-ticket > div[class~="text-[11px]"] { overflow-wrap: anywhere; }
-  #mainContent .ui6-ticket-facts {
-    background-color: var(--ui-paper);
-    border-color: var(--ui-divider);
-    border-radius: 9px;
-    overflow-wrap: anywhere;
-  }
+  #mainContent .ui6-ticket-facts { background-color: var(--ui-paper); border-color: var(--ui-divider); border-radius: 9px; overflow-wrap: anywhere; }
   #mainContent .ui6-flight-route {
     grid-template-columns: minmax(0,1fr) minmax(34px,.55fr) minmax(0,1fr);
-    align-items: start;
-    padding: .5rem;
-    border: 1px solid #DEE7DF;
-    border-radius: 10px;
-    background-color: #F3F7F3;
-    overflow-wrap: anywhere;
+    align-items: start; padding: .5rem; border: 1px solid #DEE7DF; border-radius: 10px; background-color: #F3F7F3; overflow-wrap: anywhere;
   }
-  #mainContent .ui6-flight-route > :nth-child(2) {
-    align-self: center;
-    padding-inline: .375rem;
-  }
-  #mainContent .ui6-flight-route > div:not(:nth-child(2)) > div:first-child {
-    font-weight: 700;
-    line-height: 1.45;
-    color: var(--ui-focus);
-  }
+  #mainContent .ui6-flight-route > :nth-child(2) { align-self: center; padding-inline: .375rem; }
+  #mainContent .ui6-flight-route > div:not(:nth-child(2)) > div:first-child { font-weight: 700; line-height: 1.45; color: var(--ui-focus); }
   #mainContent .ui6-flight-route > div:not(:nth-child(2)) > div:nth-child(2) { line-height: 1.4; }
-  #mainContent .ui6-flight-stub {
-    border-top-color: var(--ui-ticket-sage);
-    flex-wrap: wrap;
-    gap: .375rem .5rem;
-    align-items: center;
-  }
+  #mainContent .ui6-flight-stub { border-top-color: var(--ui-ticket-sage); flex-wrap: wrap; gap: .375rem .5rem; align-items: center; }
   #mainContent .ui6-flight-stub > span { flex: 1 1 135px; overflow-wrap: anywhere; }
   #mainContent .ui6-flight-stub > button { margin-left: auto; flex-shrink: 0; }
 
-  /* VAULTS / SHOPPING — preserve all filter & item states; let names take their space. */
-  #mainContent .ui6-list-subtabs {
-    border-bottom-color: var(--ui-divider);
-  }
-  #mainContent .ui6-list-subtabs > button {
-    white-space: normal;
-    overflow: visible;
-    overflow-wrap: anywhere;
-    text-overflow: clip;
-    line-height: 1.4;
-  }
-  #mainContent .ui6-list-subtabs > [class~="border-[#5E7867]"] {
-    color: var(--ui-focus);
-    font-weight: 700;
-  }
+  #mainContent .ui6-list-subtabs { border-bottom-color: var(--ui-divider); }
+  #mainContent .ui6-list-subtabs > button { white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.4; }
+  #mainContent .ui6-list-subtabs > [class~="border-[#5E7867]"] { color: var(--ui-focus); font-weight: 700; }
   #mainContent .ui6-filter-row { scroll-padding-inline: .25rem; }
-  #mainContent .ui6-filter-row > button {
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-  #mainContent .ui6-list-composer {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
+  #mainContent .ui6-filter-row > button { white-space: nowrap; flex-shrink: 0; }
+  #mainContent .ui6-list-composer { display: flex; flex-direction: column; gap: 8px; }
 
   @media (max-width: 639px) {
     #mainContent .ui6-list-composer input,
@@ -966,155 +819,68 @@
       margin-bottom: 0 !important;
       transform: none !important;
       width: 100% !important;
-      font-size: 16px !important; /* 若你仍要防 iOS 放大；若已用 viewport 鎖定可改回 12px */
+      font-size: 12px !important;
     }
     #mainContent .ui6-list-composer #ovIdeaBrand {
       width: clamp(76px, 25vw, 112px) !important;
     }
   }
-  #mainContent .ui6-list-composer :is(input,select):not(:focus):not([aria-invalid="true"]) {
-    border-color: var(--ui-divider);
-  }
-  #mainContent .ui6-vault-card > div:first-child {
-    flex-wrap: wrap;
-    align-items: flex-start;
-  }
-  #mainContent .ui6-vault-card > div:first-child > :is(div,h3):first-child {
-    flex: 1 1 128px;
-    min-width: 0;
-  }
-  #mainContent .ui6-vault-card > div:first-child > div:last-child:not(:first-child) {
-    margin-left: auto;
-    flex-wrap: wrap;
-    max-width: 100%;
-  }
+  #mainContent .ui6-list-composer :is(input,select):not(:focus):not([aria-invalid="true"]) { border-color: var(--ui-divider); }
+  #mainContent .ui6-vault-card > div:first-child { flex-wrap: wrap; align-items: flex-start; }
+  #mainContent .ui6-vault-card > div:first-child > :is(div,h3):first-child { flex: 1 1 128px; min-width: 0; }
+  #mainContent .ui6-vault-card > div:first-child > div:last-child:not(:first-child) { margin-left: auto; flex-wrap: wrap; max-width: 100%; }
   #mainContent .ui6-vault-card :is(h3,.whitespace-pre-line,.break-words) { overflow-wrap: anywhere; }
-  #mainContent .ui6-vault-subitems {
-    background-color: var(--ui-paper);
-    border-radius: 10px;
-  }
-  #mainContent .ui6-vault-subitems > div > div:first-child {
-    flex-wrap: wrap;
-    align-items: baseline;
-  }
-  #mainContent .ui6-vault-subitems > div > div:first-child > span:nth-child(2) {
-    flex: 1 1 88px;
-    min-width: 0;
-  }
+  #mainContent .ui6-vault-subitems { background-color: var(--ui-paper); border-radius: 10px; }
+  #mainContent .ui6-vault-subitems > div > div:first-child { flex-wrap: wrap; align-items: baseline; }
+  #mainContent .ui6-vault-subitems > div > div:first-child > span:nth-child(2) { flex: 1 1 88px; min-width: 0; }
   #mainContent .ui6-vault-subitems > div > div:first-child > span:not(:first-child),
   #mainContent :is(.ui6-shop-name,.ui6-shop-group-name) {
-    white-space: normal;
-    overflow: visible;
-    overflow-wrap: anywhere;
-    text-overflow: clip;
-    line-height: 1.4;
+    white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.4;
   }
   #mainContent .ui6-vault-subitems > div > div:first-child > span:not(:first-child) { flex-shrink: 1; }
-  #mainContent .ui6-shop-group {
-    border-radius: 12px;
-    background-color: #F5F2EC;
-    border-color: var(--ui-divider);
-  }
+  #mainContent .ui6-shop-group { border-radius: 12px; background-color: #F5F2EC; border-color: var(--ui-divider); }
   #mainContent .ui6-shop-group > div:first-child > div:first-child { flex-wrap: wrap; }
-  #mainContent .ui6-shop-idea-row {
-    border-radius: 10px;
-    overflow-wrap: anywhere;
-  }
-  #mainContent .ui6-shop-idea-row > div:first-child > div:first-child {
-    align-items: flex-start;
-  }
+  #mainContent .ui6-shop-idea-row { border-radius: 10px; overflow-wrap: anywhere; }
+  #mainContent .ui6-shop-idea-row > div:first-child > div:first-child { align-items: flex-start; }
   #mainContent .ui6-shop-idea-row > div:first-child > div:first-child > button[aria-pressed] { margin-top: 2px; }
-  #mainContent .ui6-trip-shop-row {
-    border-color: var(--ui-divider);
-    flex-wrap: wrap;
-  }
+  #mainContent .ui6-trip-shop-row { border-color: var(--ui-divider); flex-wrap: wrap; }
   #mainContent .ui6-trip-shop-row > label { flex: 1 1 150px; }
   #mainContent .ui6-trip-shop-row > div:last-child { margin-left: auto; }
-  #mainContent .ui6-trip-shop-row[class~="opacity-60"] {
-    opacity: 1;
-    background-color: #F4F6F2;
-    border-color: #E0E5DE;
-  }
+  #mainContent .ui6-trip-shop-row[class~="opacity-60"] { opacity: 1; background-color: #F4F6F2; border-color: #E0E5DE; }
   #mainContent .ui6-trip-shop-row .ui6-shop-name,
   #mainContent .ui6-trip-shop-row [data-jump-day-idx],
   #mainContent .ui6-trip-shop-row .whitespace-pre-line { overflow-wrap: anywhere; }
 
-  /* PACKING / BOARD — same compact visual system, existing progress and drag affordances. */
   #mainContent .ui6-prep-panel { border-color: var(--ui-divider); }
   #mainContent .ui6-prep-panel > summary { min-width: 0; }
   #mainContent .ui6-prep-panel > summary > div:first-child { flex-wrap: wrap; }
   #mainContent .ui6-prep-panel > summary > div:first-child > div:last-child:not(:first-child) { margin-left: auto; }
-  #mainContent .ui6-prep-panel > summary [class~="bg-[#5E7867]"][style^="width:"] {
-    background-color: var(--ui-sage-strong);
-  }
+  #mainContent .ui6-prep-panel > summary [class~="bg-[#5E7867]"][style^="width:"] { background-color: var(--ui-sage-strong); }
 
-  /* POST-TRIP — a quiet notebook feel for memories; totals remain clearly distinguished. */
-  #mainContent .ui6-journal-section {
-    border-color: #DDD6CB;
-    background-color: #FFFEFB;
-  }
+  #mainContent .ui6-journal-section { border-color: #DDD6CB; background-color: #FFFEFB; }
   #mainContent .ui6-journal-section > div:first-child { flex-wrap: wrap; }
   #mainContent .ui6-journal-section > div:first-child > div:last-child:not(:first-child) { margin-left: auto; }
-  #mainContent #postSummaryTextarea {
-    background-color: var(--ui-paper);
-    border-color: var(--ui-divider);
-    border-radius: 10px;
-    line-height: 1.75;
-  }
+  #mainContent #postSummaryTextarea { background-color: var(--ui-paper); border-color: var(--ui-divider); border-radius: 10px; line-height: 1.75; }
   #mainContent .ui6-pick-list { padding-top: .125rem; }
-  #mainContent .ui6-pick-row {
-    background-color: var(--ui-paper);
-    border-color: var(--ui-divider);
-    border-radius: 10px;
-    overflow-wrap: anywhere;
-  }
-  #mainContent .ui6-pick-row > div:first-child {
-    flex-wrap: wrap;
-  }
+  #mainContent .ui6-pick-row { background-color: var(--ui-paper); border-color: var(--ui-divider); border-radius: 10px; overflow-wrap: anywhere; }
+  #mainContent .ui6-pick-row > div:first-child { flex-wrap: wrap; }
   #mainContent .ui6-pick-row > div:first-child > div:first-child { flex: 1 1 132px; }
-  #mainContent .ui6-pick-row > div:first-child > div:last-child:not(:first-child) {
-    margin-left: auto;
-    max-width: 100%;
-    flex-wrap: wrap;
-  }
+  #mainContent .ui6-pick-row > div:first-child > div:last-child:not(:first-child) { margin-left: auto; max-width: 100%; flex-wrap: wrap; }
   #mainContent .ui6-pick-row > div:first-child > div:first-child > span[class~="bg-[#8C7A6B]"] { background-color: var(--ui-brown-strong); }
   #mainContent .ui6-pick-row > div:first-child > div:first-child > span[class~="bg-[#5E7867]"] { background-color: var(--ui-sage-strong); }
-  #mainContent .ui6-tax-method {
-    border-color: var(--ui-divider);
-    border-radius: 10px;
-  }
+  #mainContent .ui6-tax-method { border-color: var(--ui-divider); border-radius: 10px; }
   #mainContent .ui6-tax-method > div:first-child > button:first-child > span.truncate,
   #mainContent .ui6-tax-method > div[class~="tabular-nums"] > span.truncate {
-    white-space: normal;
-    overflow: visible;
-    overflow-wrap: anywhere;
-    text-overflow: clip;
+    white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip;
   }
-  #mainContent .ui6-tax-metrics > div {
-    min-width: 0;
-    overflow-wrap: anywhere;
-    line-height: 1.4;
-  }
-  #mainContent .ui6-tax-metrics > div > div:nth-child(2) {
-    font-variant-numeric: tabular-nums;
-    font-weight: 700;
-  }
+  #mainContent .ui6-tax-metrics > div { min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
+  #mainContent .ui6-tax-metrics > div > div:nth-child(2) { font-variant-numeric: tabular-nums; font-weight: 700; }
   #mainContent .ui6-tax-company { overflow-wrap: anywhere; }
 
-  /* SHEETS — consistent compact shell, title, fields and footer without moving controls. */
-  #modalBox {
-    background-color: #FAF8F4;
-  }
-  #modalBox .modal-titlebar {
-    border-bottom-color: var(--ui-divider);
-  }
-  #taxRefundModal > div:first-child {
-    gap: .5rem;
-    padding-bottom: .375rem;
-    border-bottom: 1px solid var(--ui-divider);
-  }
+  #modalBox { background-color: #FAF8F4; }
+  #modalBox .modal-titlebar { border-bottom-color: var(--ui-divider); }
+  #taxRefundModal > div:first-child { gap: .5rem; padding-bottom: .375rem; border-bottom: 1px solid var(--ui-divider); }
   #taxRefundModal > div:first-child > button { flex-shrink: 0; }
-
   #modalBox .modal-titlebar > :first-child { min-width: 0; }
   #modalBox .modal-titlebar h3 { overflow-wrap: anywhere; }
   #modalBox .modal-titlebar > button { align-self: flex-start; }
@@ -1123,19 +889,14 @@
     border-color: var(--ui-divider);
   }
   #modalBox .modal-form textarea { line-height: 1.6; }
-  #modalBox .modal-actions > button {
-    line-height: 1.35;
-  }
+  #modalBox .modal-actions > button { line-height: 1.35; }
 
   @media (max-width: 639px) {
-    /* 12px type, existing action heights and the 86px day tabs are untouched. */
     #mainContent .daily-timeline { padding-left: 12px; }
     #mainContent .daily-timeline > div[id^="daily"] > span:first-child { left: -17.5px; }
     #mainContent .daily-timeline > :not([hidden]) ~ :not([hidden]) { margin-top: 10px; }
     #mainContent :is(.daily-event-card,.ui6-day-group,.ui6-ticket,.ui6-vault-card,.ui6-shop-group,.ui6-trip-card,
-      .ui6-journal-section,.ui6-post-section,.ui6-prep-panel) {
-      padding: var(--ui6-compact-pad);
-    }
+      .ui6-journal-section,.ui6-post-section,.ui6-prep-panel) { padding: var(--ui6-compact-pad); }
     #mainContent .ui6-day-context { padding-inline: var(--ui6-compact-pad); }
     #mainContent .ui6-pending-section { padding: var(--ui6-compact-pad); }
     #mainContent .ui6-pending-ticket { padding: 10px; }
@@ -1143,10 +904,7 @@
     #mainContent .ui6-ticket-facts { padding: .5rem .625rem; }
     #mainContent .ui6-tax-metrics > div { padding-inline: .375rem; }
     #mainContent #postSummaryTextarea { padding: .625rem .75rem; }
-    #modalBox {
-      padding-inline: 1rem;
-      padding-top: 1rem;
-    }
+    #modalBox { padding-inline: 1rem; padding-top: 1rem; }
   }
   @media (max-width: 360px) {
     #mainContent .ui6-ticket-header > .ui6-ticket-actions { gap: 2px; }
@@ -1155,111 +913,54 @@
     #mainContent .ui6-tax-metrics > div { padding-inline: .25rem; }
   }
 
-  /* Daily / booking action bars: align icons without increasing the overall phone UI scale. */
-  #mainContent .daily-event-card .daily-event-header > div:first-child {
-    flex: 0 1 auto;
-  }
-  #mainContent .daily-event-actions > :is(button,a):not([data-copy-val]) {
-    flex-shrink: 0;
-  }
+  #mainContent .daily-event-card .daily-event-header > div:first-child { flex: 0 1 auto; }
+  #mainContent .daily-event-actions > :is(button,a):not([data-copy-val]) { flex-shrink: 0; }
   #mainContent .daily-event-card .daily-event-actions > [data-copy-val] {
-    flex: 0 1 auto;
-    max-width: min(200px, 100%);
-    font-variant-numeric: tabular-nums;
-    min-height: 24px;
+    flex: 0 1 auto; max-width: min(200px, 100%); font-variant-numeric: tabular-nums; min-height: 24px;
   }
   #mainContent .daily-event-actions > [data-copy-val] > i { flex-shrink: 0; }
-  #mainContent .daily-event-actions > [data-copy-val] > span {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-  #mainContent .daily-event-actions .daily-booking-link {
-    flex: 0 0 auto;
-    color: var(--ui-focus);
-  }
-  #mainContent .daily-event-actions .daily-booking-link:hover {
-    background-color: var(--ui-sage-soft);
-  }
-  #mainContent .ui6-ticket-actions > [data-copy-val] {
-    font-variant-numeric: tabular-nums;
-  }
+  #mainContent .daily-event-actions > [data-copy-val] > span { min-width: 0; overflow-wrap: anywhere; }
+  #mainContent .daily-event-actions .daily-booking-link { flex: 0 0 auto; color: var(--ui-focus); }
+  #mainContent .daily-event-actions .daily-booking-link:hover { background-color: var(--ui-sage-soft); }
+  #mainContent .ui6-ticket-actions > [data-copy-val] { font-variant-numeric: tabular-nums; }
 
-  /* Grouped cards: keep the location name and the action cluster readable together. */
-  #mainContent .ui7-day-subcard .daily-event-header > div:first-child {
-    flex: 1 1 120px;
-  }
+  #mainContent .ui7-day-subcard .daily-event-header > div:first-child { flex: 1 1 120px; }
   #mainContent .ui7-day-subcard .daily-event-header .truncate {
-    min-width: 0;
-    white-space: normal;
-    overflow: visible;
-    overflow-wrap: anywhere;
-    text-overflow: clip;
+    min-width: 0; white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip;
   }
 
-  /* Full itinerary: normally one compact row; long names may wrap rather than disappear. */
-  #mainContent :is(.ui7-board-row,.ui7-board-group-head) {
-    flex-wrap: wrap;
-    row-gap: .25rem;
-  }
+  #mainContent :is(.ui7-board-row,.ui7-board-group-head) { flex-wrap: wrap; row-gap: .25rem; }
   #mainContent .ui7-board-main { flex: 1 1 128px; min-width: 0; }
   #mainContent :is(.ui7-board-row,.ui7-board-group-head) > :last-child:not(:first-child) {
-    margin-left: auto;
-    flex-shrink: 0;
-    max-width: 100%;
-    flex-wrap: wrap;
+    margin-left: auto; flex-shrink: 0; max-width: 100%; flex-wrap: wrap;
   }
   #mainContent .ui7-board-pending-main { flex-wrap: wrap; }
   #mainContent .ui7-board-pending-name { flex: 1 1 80px; }
   #mainContent .ui7-board-group-name { min-height: 20px; height: auto; line-height: 1.35; }
   #mainContent :is(.ui7-board-title,.ui7-board-group-name) .truncate,
   #mainContent :is(.ui7-board-pending-name,.ui7-board-group-name) {
-    min-width: 0;
-    white-space: normal;
-    overflow: visible;
-    overflow-wrap: anywhere;
-    text-overflow: clip;
+    min-width: 0; white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip;
   }
   #mainContent .ui7-board-title > span { align-items: flex-start; }
   #mainContent .ui7-board-title > span > span:first-child { padding-top: 2px; }
 
-  /* Vault regions: preserve the compact label width, but show long area names by wrapping. */
   #mainContent .ui6-vault-card [class~="max-w-[160px]"][class~="truncate"] {
-    max-width: min(160px, 100%);
-    white-space: normal;
-    overflow: visible;
-    overflow-wrap: anywhere;
-    text-overflow: clip;
-    line-height: 1.35;
+    max-width: min(160px, 100%); white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.35;
   }
 
-  /* Icon-only close buttons have a consistent target size even in nested confirmation sheets. */
   #modalBox .ui7-close {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    min-width: 28px;
-    min-height: 28px;
-    border-radius: 8px;
-    padding: 0;
-    flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-width: 28px; min-height: 28px;
+    border-radius: 8px; padding: 0; flex-shrink: 0;
   }
   #modalBox .ui7-close:hover { background-color: var(--muji-subtle); color: var(--muji-text); }
-  @media (min-width: 640px) {
-    #modalBox .ui7-close { width: 34px; height: 34px; }
-  }
+  @media (min-width: 640px) { #modalBox .ui7-close { width: 34px; height: 34px; } }
 
-
-  /* Phase 6.3: compact everyday workflows; presentation only */
+  /* Phase 6.3 */
   #mainContent .ui8-packing label { min-width: 0; }
   #mainContent .ui8-packing label > span:first-of-type { overflow-wrap: anywhere; }
   #mainContent .ui8-packing label > input[type="checkbox"] { flex-shrink: 0; }
   #mainContent .ui8-packing label:has(> input[type="checkbox"]) { min-height: 26px; }
-  #mainContent .ui8-pouch-count {
-    padding: 2px 5px; border-radius: 5px; background: #F2EFEA;
-    white-space: nowrap;
-  }
+  #mainContent .ui8-pouch-count { padding: 2px 5px; border-radius: 5px; background: #F2EFEA; white-space: nowrap; }
   #mainContent .ui8-shop-toolbar { flex-wrap: wrap; row-gap: 5px; }
   #mainContent .ui8-shop-toolbar > [role="group"] { flex-wrap: wrap; gap: 4px; }
   #mainContent .ui8-shop-toolbar > [role="group"] > button { padding-inline: 8px; gap: 4px; white-space: nowrap; }
@@ -1268,10 +969,7 @@
   #mainContent .ui8-remove-note { color: #8A5A18; overflow-wrap: anywhere; }
   #mainContent .ui8-tax-header { flex-wrap: wrap; row-gap: 5px; }
   #mainContent .ui8-tax-header > div { margin-left: auto; max-width: 100%; }
-  #mainContent .ui6-tax-company .truncate {
-    white-space: normal; overflow: visible; text-overflow: clip;
-    overflow-wrap: anywhere; min-width: 0;
-  }
+  #mainContent .ui6-tax-company .truncate { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; min-width: 0; }
   #mainContent .ui6-tax-company > div:first-child { flex-wrap: wrap; row-gap: 4px; }
   #mainContent .ui6-tax-company > div:first-child > div:last-child { margin-left: auto; max-width: 100%; }
   #mainContent .ui8-tax-settle > div { flex-wrap: wrap; row-gap: 4px; }
@@ -1284,87 +982,52 @@
   #modalBox #taxRefundModal #trBatchSection > div:first-child { gap: 6px; }
   #modalBox #taxRefundModal #trBatchSection > div:first-child > button { flex-shrink: 0; }
 
-
-  /* Phase 6.4 — compact form and sheet refinement; all original actions remain in place. */
-  #modalBox .ui9-titlebar {
-    min-height: 28px;
-    gap: 8px;
-    padding-bottom: 0;
-    border-bottom: 0;
-    align-items: center;
-  }
+  /* Phase 6.4 */
+  #modalBox .ui9-titlebar { min-height: 28px; gap: 8px; padding-bottom: 0; border-bottom: 0; align-items: center; }
   #modalBox > .ui9-titlebar { margin-bottom: 10px; }
   #modalBox #taxRefundModal > .ui9-titlebar { border-bottom: 0; padding-bottom: 0; }
-  #modalBox .ui9-titlebar h3 {
-    white-space: normal;
-    overflow: visible;
-    overflow-wrap: anywhere;
-    text-overflow: clip;
-    line-height: 1.4;
-  }
+  #modalBox .ui9-titlebar h3 { white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.4; }
   #modalBox .ui9-titlebar > :first-child { min-width: 0; }
   #modalBox .ui9-titlebar > .ui7-close { flex-shrink: 0; align-self: center; }
-  #modalBox .ui9-field-label {
-    color: var(--muji-muted);
-    font-weight: 500;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-    min-width: 0;
-  }
+  #modalBox .ui9-field-label { color: var(--muji-muted); font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; min-width: 0; }
   #modalBox .ui9-field-label.ui9-required { color: var(--muji-text); font-weight: 600; }
   #modalBox .ui9-required-mark::after { content: " *"; color: #9C4646; }
   #modalBox .ui9-field-head { flex-wrap: wrap; gap: 2px 8px; align-items: center; }
   #modalBox .ui9-field-head > .ui9-field-label { flex: 1 1 auto; }
-  #modalBox .ui9-field-action,
-  #modalBox .ui9-paste { flex-shrink: 0; display: inline-flex; align-items: center; min-height: 22px; }
+  #modalBox .ui9-field-action, #modalBox .ui9-paste { flex-shrink: 0; display: inline-flex; align-items: center; min-height: 22px; }
   #modalBox .ui9-field-control { min-width: 0; max-width: 100%; }
   #modalBox .ui9-field-control.w-full { box-sizing: border-box; }
   #modalBox .grid > .ui9-field-block { align-self: end; }
   #modalBox :is(.modal-form,#taxRefundModal) :is(.grid > div,.grid > label) { min-width: 0; }
   #modalBox .ui9-core-form :is(input,select,textarea) { max-width: 100%; }
-  #modalBox .ui9-field-control:is(input[type="date"],input[type="number"],input[inputmode="numeric"],input[inputmode="decimal"]) {
-    font-variant-numeric: tabular-nums;
-  }
-  #modalBox .ui9-core-form input[type="tel"].ui9-field-control {
-    height: 2.25rem;
-    border-radius: .75rem;
-  }
+  #modalBox .ui9-field-control:is(input[type="date"],input[type="number"],input[inputmode="numeric"],input[inputmode="decimal"]) { font-variant-numeric: tabular-nums; }
+  #modalBox .ui9-core-form input[type="tel"].ui9-field-control { height: 2.25rem; border-radius: .75rem; }
   #modalBox .ui9-core-form input[type="file"] { min-width: 0; white-space: normal; }
   #modalBox .ui9-core-form input[type="file"]::file-selector-button {
-    color: var(--muji-text); background: var(--muji-subtle);
-    border: 1px solid var(--ui-divider); border-radius: 5px;
-    padding: 4px 7px; margin-right: 6px; cursor: pointer;
-    font: inherit;
+    color: var(--muji-text); background: var(--muji-subtle); border: 1px solid var(--ui-divider); border-radius: 5px; padding: 4px 7px; margin-right: 6px; cursor: pointer; font: inherit;
   }
+
+  #mainContent .ui8-packing form input#newPrepText { height: 36px; border-radius: 12px; font-size: 12px; }
+  #mainContent .ui8-packing form button[type="submit"] { height: 36px; border-radius: 12px; padding-inline: 14px; }
+
   #modalBox .ui9-core-form textarea { resize: vertical; }
   #modalBox .modal-form > button[type="submit"],
   #modalBox .modal-actions > button[type="submit"],
   #modalBox .modal-actions > button.muji-btn,
   #modalBox .ui9-tax-primary,
-  #modalBox .ui9-confirm-actions > button {
-    min-height: 34px;
-    border-radius: 10px;
-    line-height: 1.4;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
+  #modalBox .ui9-confirm-actions > button { min-height: 34px; border-radius: 10px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
   #modalBox .ui9-confirm-actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
   #modalBox .ui9-flight-mode { grid-template-columns: repeat(2,minmax(0,1fr)); }
   #modalBox .ui9-flight-mode > button { min-height: 28px; }
   #modalBox .ui9-flight-form { min-width: 0; }
-  #modalBox .ui9-hotel-form label,
-  #modalBox .ui9-hotel-form label + span { overflow-wrap: anywhere; }
-  #modalBox .ui9-hotel-form .flex:has(> span):has(> span + span) {
-    flex-wrap: wrap; row-gap: 3px; column-gap: 6px;
-  }
+  #modalBox .ui9-hotel-form label, #modalBox .ui9-hotel-form label + span { overflow-wrap: anywhere; }
+  #modalBox .ui9-hotel-form .flex:has(> span):has(> span + span) { flex-wrap: wrap; row-gap: 3px; column-gap: 6px; }
   #modalBox #trBatchRows input, #modalBox #trBatchRows select { min-width: 0; }
   #modalBox #trBatchRows button { flex-shrink: 0; }
   #modalBox #trBatchRows [data-b-rate] { flex-shrink: 0; max-width: 105px; }
   #modalBox #trBatchRows [data-b-merchant] { flex: 1 1 0; }
   @media (max-width: 639px) {
-    #modalBox .ui9-core-form .ui9-field-control.w-full:is(input,select):not([type="file"]) {
-      height: 34px; border-radius: 9px;
-    }
+    #modalBox .ui9-core-form .ui9-field-control.w-full:is(input,select):not([type="file"]) { height: 34px; border-radius: 9px; }
     #modalBox .ui9-core-form { --ui9-section-gap: 10px; }
     #modalBox .ui9-core-form > :not([hidden]) ~ :not([hidden]) { margin-top: var(--ui9-section-gap); }
     #modalBox .ui9-core-form > .hidden { margin-top: 0; }
@@ -1372,17 +1035,13 @@
     #modalBox .ui9-transit-schedule > :first-child { grid-column: 1 / -1; }
   }
   @media (min-width: 375px) and (max-width: 639px) {
-    #modalBox .ui9-flight-pair,
-    #modalBox .ui9-flight-triplet { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    #modalBox .ui9-flight-pair, #modalBox .ui9-flight-triplet { grid-template-columns: repeat(2,minmax(0,1fr)); }
     #modalBox .ui9-flight-triplet > :first-child { grid-column: 1 / -1; }
   }
   @media (min-width: 640px) {
     #modalBox .ui9-titlebar { min-height: 34px; }
-    #modalBox .modal-form > button[type="submit"],
-    #modalBox .modal-actions > button[type="submit"],
-    #modalBox .modal-actions > button.muji-btn,
-    #modalBox .ui9-tax-primary,
-    #modalBox .ui9-confirm-actions > button { min-height: 40px; }
+    #modalBox .modal-form > button[type="submit"], #modalBox .modal-actions > button[type="submit"],
+    #modalBox .modal-actions > button.muji-btn, #modalBox .ui9-tax-primary, #modalBox .ui9-confirm-actions > button { min-height: 40px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1390,16 +1049,11 @@
     .muji-btn:active { transform: none; }
   }
 
-  @keyframes modalFadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
+  @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
 
-  /* Phase 6.5 — compact, consistent overview / inspiration / booking surfaces. */
+  /* Phase 6.5 */
   #mainContent :is(.ui6-trip-card,.ui6-shop-group,.ui6-ticket) { min-width:0; }
-  #mainContent .ui6-trip-card > div:first-child > button,
-  #mainContent .ui6-shop-idea-row > div:first-child > div:first-child,
-  #mainContent .ui6-ticket-header > :first-child { min-width:0; }
+  #mainContent .ui6-trip-card > div:first-child > button, #mainContent .ui6-shop-idea-row > div:first-child > div:first-child, #mainContent .ui6-ticket-header > :first-child { min-width:0; }
   #mainContent .ui6-trip-card h3 { white-space:normal; overflow-wrap:anywhere; line-height:1.45; }
   #mainContent .ui6-shop-group-name { flex:0 1 auto; min-width:0; }
   #mainContent .ui6-shop-idea-row .ui6-shop-name { flex:1 1 auto; min-width:0; line-height:1.45; }
@@ -1407,9 +1061,7 @@
   #mainContent .ui6-ticket-header { align-items:flex-start; }
   #mainContent .ui6-ticket-actions { gap:4px; }
   #mainContent .ui6-ticket-actions > [data-copy-val] { max-width:min(180px,100%); }
-  #mainContent .ui6-ticket-actions > :is(button,a),
-  #mainContent .ui6-shop-idea-row button[title="編輯"],
-  #mainContent .ui6-shop-idea-row button[title="刪除"] { min-width:28px; min-height:28px; }
+  #mainContent .ui6-ticket-actions > :is(button,a), #mainContent .ui6-shop-idea-row button[title="編輯"], #mainContent .ui6-shop-idea-row button[title="刪除"] { min-width:28px; min-height:28px; }
   @media (max-width:639px) {
     #mainContent .ui6-trip-card { row-gap:8px; }
     #mainContent .ui6-shop-group { padding:12px; }
@@ -1422,16 +1074,10 @@
     #mainContent .ui6-shop-idea-row > div:first-child { align-items:flex-start; }
   }
 
-  /* Phase 6.6 — shared compact editorial rhythm for the three primary views. */
-  #mainContent :is(.ui6-trip-card,.ui6-shop-group,.ui6-ticket) {
-    min-width:0; border-radius:12px; box-shadow:0 1px 2px rgba(58,55,52,.035);
-  }
-  #mainContent :is(.ui6-trip-card,.ui6-shop-group,.ui6-ticket) :is(h2,h3) {
-    min-width:0; overflow-wrap:anywhere; line-height:1.45;
-  }
-  #mainContent .ui6-trip-card :is(button,a),
-  #mainContent .ui6-shop-idea-row :is(button,a),
-  #mainContent .ui6-ticket :is(button,a) { flex-shrink:0; }
+  /* Phase 6.6 */
+  #mainContent :is(.ui6-trip-card,.ui6-shop-group,.ui6-ticket) { min-width:0; border-radius:12px; box-shadow:0 1px 2px rgba(58,55,52,.035); }
+  #mainContent :is(.ui6-trip-card,.ui6-shop-group,.ui6-ticket) :is(h2,h3) { min-width:0; overflow-wrap:anywhere; line-height:1.45; }
+  #mainContent .ui6-trip-card :is(button,a), #mainContent .ui6-shop-idea-row :is(button,a), #mainContent .ui6-ticket :is(button,a) { flex-shrink:0; }
   #mainContent .ui6-trip-card .ui6-trip-summary { align-items:center; gap:4px 8px; }
   #mainContent .ui6-shop-idea-row { min-width:0; border-radius:10px; }
   #mainContent .ui6-shop-idea-row .ui6-shop-name { min-width:0; overflow-wrap:anywhere; }
@@ -1449,56 +1095,20 @@
     #mainContent .ui6-ticket-actions { flex-wrap:wrap; max-width:100%; }
   }
 
-  /* Phase 6.8 — presentation-only polish for the user-specified packing layout. */
-  #mainContent .ui6-prep-panel {
-    border: 1px solid #E6E1D8;
-    border-radius: 14px;
-    background: #FFFEFC;
-    box-shadow: 0 2px 9px rgba(58,55,52,.035);
-  }
-  #mainContent .ui6-prep-panel > div:first-child h2,
-  #mainContent .ui8-packing > summary h2 {
-    color: #383B35;
-    letter-spacing: .01em;
-    line-height: 1.45;
-  }
-  #mainContent .ui6-prep-panel button {
-    transition: background-color .16s ease, border-color .16s ease, color .16s ease;
-  }
-  #mainContent .ui6-prep-panel button:focus-visible {
-    outline: 2px solid #496653;
-    outline-offset: 2px;
-  }
-  #mainContent .ui6-prep-panel input[type="checkbox"] {
-    accent-color: #587662;
-    flex-shrink: 0;
-  }
-  #mainContent .ui6-prep-panel input[type="checkbox"]:disabled {
-    opacity: .75;
-  }
-  #mainContent .ui6-prep-panel .rounded-xl.border.bg-\[\#FAF9F6\] {
-    border-color: #E8E3DA;
-    background-color: #F8F7F3;
-    border-radius: 11px;
-  }
-  #mainContent .ui6-prep-panel :is(input[type="number"],input[type="text"]) {
-    border-color: #DFDAD1;
-    background-color: #FFF;
-    font-variant-numeric: tabular-nums;
-  }
+  /* Phase 6.8 */
+  #mainContent .ui6-prep-panel { border: 1px solid #E6E1D8; border-radius: 14px; background: #FFFEFC; box-shadow: 0 2px 9px rgba(58,55,52,.035); }
+  #mainContent .ui6-prep-panel > div:first-child h2, #mainContent .ui8-packing > summary h2 { color: #383B35; letter-spacing: .01em; line-height: 1.45; }
+  #mainContent .ui6-prep-panel button { transition: background-color .16s ease, border-color .16s ease, color .16s ease; }
+  #mainContent .ui6-prep-panel button:focus-visible { outline: 2px solid #496653; outline-offset: 2px; }
+  #mainContent .ui6-prep-panel input[type="checkbox"] { accent-color: #587662; flex-shrink: 0; }
+  #mainContent .ui6-prep-panel input[type="checkbox"]:disabled { opacity: .75; }
+  #mainContent .ui6-prep-panel .rounded-xl.border.bg-\[\#FAF9F6\] { border-color: #E8E3DA; background-color: #F8F7F3; border-radius: 11px; }
+  #mainContent .ui6-prep-panel :is(input[type="number"],input[type="text"]) { border-color: #DFDAD1; background-color: #FFF; font-variant-numeric: tabular-nums; }
   #mainContent .ui8-packing > summary { list-style: none; }
   #mainContent .ui8-packing > summary::-webkit-details-marker { display: none; }
-  #mainContent .ui8-packing .ui8-packing-progress > div:first-child {
-    background-color: #ECEBE5;
-  }
-  #mainContent .ui8-packing .ui8-packing-progress > div:first-child > div {
-    background-color: #5E7867;
-  }
-  #mainContent .ui8-packing .ui8-pouch-count {
-    border-radius: 6px;
-    background: #F2F1EB;
-    padding: 2px 5px;
-  }
+  #mainContent .ui8-packing .ui8-packing-progress > div:first-child { background-color: #ECEBE5; }
+  #mainContent .ui8-packing .ui8-packing-progress > div:first-child > div { background-color: #5E7867; }
+  #mainContent .ui8-packing .ui8-pouch-count { border-radius: 6px; background: #F2F1EB; padding: 2px 5px; }
   #mainContent .ui8-packing .divide-y > div { border-color: #EEEAE3; }
   @media (max-width: 639px) {
     #mainContent .ui6-prep-panel { border-radius: 12px; }
@@ -1507,51 +1117,31 @@
     #mainContent .ui6-prep-panel > div:first-child { row-gap: 7px; }
     #mainContent .ui6-prep-panel :is(.break-words,.truncate) { overflow-wrap: anywhere; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    #mainContent .ui6-prep-panel button { transition: none; }
-  }
+  @media (prefers-reduced-motion: reduce) { #mainContent .ui6-prep-panel button { transition: none; } }
 
-
-  /* Phase 6.9: mobile ergonomics and status hierarchy; CSS-only behavior preservation. */
+  /* Phase 6.9 */
   #mainContent .ui69-departure-rows > label { min-width: 0; min-height: 39px; }
   #mainContent .ui69-departure-rows > label > div { flex: 1 1 auto; min-width: 0; }
   #mainContent .ui69-departure-rows > label > div > span:last-child { min-width: 0; }
-  #mainContent .ui69-departure-rows > label > span:last-child {
-    flex: 0 0 auto; white-space: nowrap; font-variant-numeric: tabular-nums;
-  }
+  #mainContent .ui69-departure-rows > label > span:last-child { flex: 0 0 auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
   #mainContent .ui69-departure-rows input[type="checkbox"] { width: 16px; height: 16px; }
   #mainContent .ui69-departure-rows.ui69-readonly > label { cursor: default; }
-  #mainContent .ui69-departure-rows.ui69-readonly input[type="checkbox"] {
-    opacity: 1; cursor: default; filter: none;
-  }
-  #mainContent .ui69-packing .ui69-single-row > label,
-  #mainContent .ui69-packing .ui69-bag-head > label { min-width: 0; align-items: flex-start; }
-  #mainContent .ui69-packing .ui69-single-row > label > input,
-  #mainContent .ui69-packing .ui69-bag-head > label > input { margin-top: 1px; }
-  #mainContent .ui69-packing .ui69-single-row > label > span,
-  #mainContent .ui69-packing .ui69-bag-head > label > span:not(.ui8-pouch-count) {
-    min-width: 0; overflow-wrap: anywhere; line-height: 1.5;
-  }
-  #mainContent .ui69-packing .ui69-bag-head > label > .ui8-pouch-count {
-    margin-left: auto; align-self: flex-start; flex-shrink: 0; white-space: nowrap;
-  }
+  #mainContent .ui69-departure-rows.ui69-readonly input[type="checkbox"] { opacity: 1; cursor: default; filter: none; }
+  #mainContent .ui69-packing .ui69-single-row > label, #mainContent .ui69-packing .ui69-bag-head > label { min-width: 0; align-items: flex-start; }
+  #mainContent .ui69-packing .ui69-single-row > label > input, #mainContent .ui69-packing .ui69-bag-head > label > input { margin-top: 1px; }
+  #mainContent .ui69-packing .ui69-single-row > label > span, #mainContent .ui69-packing .ui69-bag-head > label > span:not(.ui8-pouch-count) { min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
+  #mainContent .ui69-packing .ui69-bag-head > label > .ui8-pouch-count { margin-left: auto; align-self: flex-start; flex-shrink: 0; white-space: nowrap; }
   #mainContent .ui69-packing .ui69-bag-actions button { min-height: 30px; }
   #mainContent .ui69-packing .ui69-single-row > button { min-width: 30px; min-height: 30px; }
   #mainContent .ui69-packing .ui69-bag-row > div:last-child label { align-items: flex-start; }
   #mainContent .ui69-packing .ui69-bag-row > div:last-child label > span { overflow-wrap: anywhere; }
-  #mainContent .ui69-packing input:focus-visible,
-  #mainContent .ui69-departure input:focus-visible {
-    outline: 2px solid #587662; outline-offset: 2px;
-  }
+  #mainContent .ui69-packing input:focus-visible, #mainContent .ui69-departure input:focus-visible { outline: 2px solid #587662; outline-offset: 2px; }
   @media (max-width: 390px) {
     #mainContent .ui69-departure-rows > label { gap: 7px; padding: 9px 10px; }
     #mainContent .ui69-departure-rows > label > div { gap: 7px; flex-wrap: wrap; }
     #mainContent .ui69-departure-rows > label > div > input { align-self: center; }
     #mainContent .ui69-departure-rows > label > div > span:nth-of-type(1) { white-space: nowrap; }
-    #mainContent .ui69-departure-rows > label > div > span:last-child {
-      flex: 1 1 100%; margin-left: 23px; white-space: normal;
-      overflow: visible; text-overflow: clip; overflow-wrap: anywhere;
-    }
+    #mainContent .ui69-departure-rows > label > div > span:last-child { flex: 1 1 100%; margin-left: 23px; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
     #mainContent .ui69-packing .ui69-bag-head { align-items: flex-start; gap: 5px; }
     #mainContent .ui69-packing .ui69-bag-head > label { flex-wrap: wrap; column-gap: 7px; }
     #mainContent .ui69-packing .ui69-bag-head > label > span:not(.ui8-pouch-count) { flex: 1 1 95px; }
@@ -1559,55 +1149,30 @@
     #mainContent .ui69-packing > summary > div:first-child > div:last-child { gap: 4px; }
     #mainContent .ui69-packing > summary > div:first-child > div:last-child > button { padding-inline: 7px; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    #mainContent .ui69-departure-rows > label { transition: none; }
-  }
+  @media (prefers-reduced-motion: reduce) { #mainContent .ui69-departure-rows > label { transition: none; } }
 
-
-  /* Phase 7.0 — daily timeline card typography and compact mobile action hierarchy. */
-  #mainContent .daily-event-card .daily-event-title-row,
-  #mainContent .daily-event-card .daily-event-title-main { min-width: 0; }
-  #mainContent .daily-event-card .daily-event-title-main > div,
-  #mainContent .daily-event-card .daily-event-title-main > button {
-    min-width: 0;
-    overflow-wrap: anywhere;
-    word-break: normal;
-    line-height: 1.5;
-  }
+  /* Phase 7.0～7.3 */
+  #mainContent .daily-event-card .daily-event-title-row, #mainContent .daily-event-card .daily-event-title-main { min-width: 0; }
+  #mainContent .daily-event-card .daily-event-title-main > div, #mainContent .daily-event-card .daily-event-title-main > button { min-width: 0; overflow-wrap: anywhere; word-break: normal; line-height: 1.5; }
   #mainContent .daily-event-card .daily-event-header { row-gap: .4rem; }
   #mainContent .daily-event-card .daily-event-actions { min-width: 0; gap: .2rem; }
-  #mainContent .daily-event-card .daily-event-actions [data-copy-val] {
-    max-width: min(100%, 18rem);
-    min-width: 0;
-  }
-  #mainContent .daily-event-card .daily-event-actions [data-copy-val] span {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
+  #mainContent .daily-event-card .daily-event-actions [data-copy-val] { max-width: min(100%, 18rem); min-width: 0; }
+  #mainContent .daily-event-card .daily-event-actions [data-copy-val] span { min-width: 0; overflow-wrap: anywhere; }
   #mainContent .daily-event-card .event-action-row { row-gap: .25rem; }
   @media (max-width: 390px) {
     #mainContent .daily-event-card { padding: .75rem; }
     #mainContent .daily-event-card .daily-event-actions { row-gap: .25rem; }
     #mainContent .daily-event-card .daily-event-actions [data-copy-val] { max-width: 100%; }
   }
-
-  /* Phase 7.1 — compact flight notes and small-screen event controls. */
   #mainContent .daily-event-card .daily-event-title-main { flex: 1 1 auto; min-width: 0; }
   #mainContent .daily-event-card .daily-event-title-main * { overflow-wrap: anywhere; }
-  #mainContent .daily-event-card .daily-event-actions button,
-  #mainContent .daily-event-card .daily-event-actions a { flex-shrink: 0; }
+  #mainContent .daily-event-card .daily-event-actions button, #mainContent .daily-event-card .daily-event-actions a { flex-shrink: 0; }
   @media (max-width: 390px) {
     #mainContent .daily-event-card .daily-event-header { flex-wrap: wrap; }
     #mainContent .daily-event-card .daily-event-actions { max-width: 100%; flex-wrap: wrap; justify-content: flex-end; }
     #mainContent .ui69-packing > summary > div:first-child { row-gap: .5rem; }
   }
-
-  /* Phase 7.2 — consistent reservation surfaces and readable mobile controls. */
-  #mainContent .daily-event-card,
-  #mainContent .ui6-ticket {
-    background: #fff;
-    border-color: #eae6df;
-  }
+  #mainContent .daily-event-card, #mainContent .ui6-ticket { background: #fff; border-color: #eae6df; }
   #mainContent .daily-event-card .daily-event-header > :first-child { flex: 0 1 auto; }
   #mainContent .daily-event-card .daily-event-actions { flex: 0 1 auto; max-width: 100%; }
   #mainContent .daily-event-card .daily-event-booking-code { min-width: 0; max-width: min(100%, 15rem); }
@@ -1618,63 +1183,149 @@
   #mainContent .ui6-ticket .ui6-ticket-actions { margin-left: auto; max-width: 100%; }
   #mainContent .ui6-ticket .ui6-ticket-actions [data-copy-val] { min-width: 0; max-width: min(100%, 16rem); }
   #mainContent .ui6-ticket .ui6-ticket-actions [data-copy-val] span { min-width: 0; overflow-wrap: anywhere; white-space: normal; text-align: left; }
-  #mainContent .ui6-ticket h3,
-  #mainContent .ui6-ticket .whitespace-pre-line { overflow-wrap: anywhere; }
-  #mainContent .daily-event-card button:focus-visible,
-  #mainContent .daily-event-card a:focus-visible,
-  #mainContent .ui6-ticket button:focus-visible,
-  #mainContent .ui6-ticket a:focus-visible {
-    outline: 2px solid #5e7867; outline-offset: 2px;
-  }
+  #mainContent .ui6-ticket h3, #mainContent .ui6-ticket .whitespace-pre-line { overflow-wrap: anywhere; }
+  #mainContent .daily-event-card button:focus-visible, #mainContent .daily-event-card a:focus-visible, #mainContent .ui6-ticket button:focus-visible, #mainContent .ui6-ticket a:focus-visible { outline: 2px solid #5e7867; outline-offset: 2px; }
   #mainContent .daily-event-card button:disabled { cursor: default; }
   @media (max-width: 390px) {
     #mainContent .daily-event-card .daily-event-actions { row-gap: .35rem; }
     #mainContent .ui6-ticket .ui6-ticket-actions { row-gap: .35rem; }
     #mainContent .ui6-ticket .ui6-ticket-header { row-gap: .5rem; }
   }
-
-  /* Phase 7.3 — conservative interaction and accessibility consistency.
-     Keep the existing card layout, markup, and persistence untouched. */
-  #mainContent .daily-event-card,
-  #mainContent .ui6-ticket,
-  #mainContent .ui6-prep-panel {
-    overflow-wrap: break-word;
-  }
-  #mainContent .daily-event-card :is(button, a, input):focus-visible,
-  #mainContent .ui6-ticket :is(button, a, input):focus-visible,
-  #mainContent .ui6-prep-panel :is(button, a, input, summary):focus-visible {
-    outline: 2px solid #5e7867;
-    outline-offset: 2px;
-  }
-  #mainContent .daily-event-card :is(button, a),
-  #mainContent .ui6-ticket :is(button, a),
-  #mainContent .ui6-prep-panel :is(button, a) {
-    -webkit-tap-highlight-color: transparent;
-  }
-  #mainContent .ui6-prep-panel input[type="checkbox"]:disabled {
-    opacity: .85;
-    cursor: default;
-  }
+  #mainContent .daily-event-card, #mainContent .ui6-ticket, #mainContent .ui6-prep-panel { overflow-wrap: break-word; }
+  #mainContent .daily-event-card :is(button, a, input):focus-visible, #mainContent .ui6-ticket :is(button, a, input):focus-visible, #mainContent .ui6-prep-panel :is(button, a, input, summary):focus-visible { outline: 2px solid #5e7867; outline-offset: 2px; }
+  #mainContent .daily-event-card :is(button, a), #mainContent .ui6-ticket :is(button, a), #mainContent .ui6-prep-panel :is(button, a) { -webkit-tap-highlight-color: transparent; }
+  #mainContent .ui6-prep-panel input[type="checkbox"]:disabled { opacity: .85; cursor: default; }
   @media (max-width: 390px) {
-    #mainContent .daily-event-card .daily-event-booking-code,
-    #mainContent .ui6-ticket .ui6-ticket-actions [data-copy-val] {
-      max-width: 100%;
-    }
-    #mainContent .daily-event-card .daily-event-actions,
-    #mainContent .ui6-ticket .ui6-ticket-actions {
-      min-width: 0;
-    }
+    #mainContent .daily-event-card .daily-event-booking-code, #mainContent .ui6-ticket .ui6-ticket-actions [data-copy-val] { max-width: 100%; }
+    #mainContent .daily-event-card .daily-event-actions, #mainContent .ui6-ticket .ui6-ticket-actions { min-width: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-    #mainContent .daily-event-card *,
-    #mainContent .ui6-ticket *,
-    #mainContent .ui6-prep-panel * {
-      scroll-behavior: auto;
-      transition-duration: .01ms;
-      animation-duration: .01ms;
+    #mainContent .daily-event-card *, #mainContent .ui6-ticket *, #mainContent .ui6-prep-panel * { scroll-behavior: auto; transition-duration: .01ms; animation-duration: .01ms; }
+  }
+
+  /* 最終覆寫：靈感庫快速輸入列在手機端維持單行不溢出、字級 12px/11px */
+  @media (max-width: 639px) {
+    #mainContent .ui6-list-composer > div:first-child {
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      width: 100% !important;
+    }
+    #mainContent .ui6-list-composer > div:first-child > select {
+      width: auto !important;
+      flex: 0 0 auto !important;
+      font-size: 12px !important;
+    }
+    #mainContent .ui6-list-composer > div:first-child > input#ovIdeaBrand {
+      width: 88px !important;
+      flex: 0 0 88px !important;
+      font-size: 11px !important;
+    }
+    #mainContent .ui6-list-composer > div:first-child > input:not(#ovIdeaBrand) {
+      width: auto !important;
+      flex: 1 1 0 !important;
+      min-width: 0 !important;
+      font-size: 12px !important;
+    }
+    #mainContent .ui6-list-composer > div:first-child > button[type="submit"] {
+      width: auto !important;
+      flex: 0 0 auto !important;
+      font-size: 12px !important;
+    }
+    #mainContent .ui6-list-composer > div:not(:first-child) :is(input, select) {
+      font-size: 11px !important;
     }
   }
-</style>
+
+    #mainContent :is(.daily-event-card, .ui6-ticket, .ui6-vault-card, .ui7-board-row, .ui7-board-group-head) .fa-solid,
+    #mainContent :is(.daily-event-card, .ui6-ticket, .ui6-vault-card, .ui7-board-row, .ui7-board-group-head) .fa-regular {
+      vertical-align: -0.125em;
+  }
+
+  /* 待預約三視圖：一致的狀態、色彩及操作；各視圖保留自己的資訊密度。 */
+  :root {
+    --record-pending-bg: #FDF8EE;
+    --record-pending-line: #D9B978;
+    --record-pending-border: #E6D4AA;
+    --record-pending-ink: #8A5A18;
+    --record-pending-mark: #F3E2B8;
+    --record-open-bg: #FDF4F4;
+    --record-open-border: #E8C5C5;
+    --record-open-ink: #9C4646;
+    --pending-action-green: #5E7867;
+  }
+
+  #mainContent .ui-pending-card {
+    border-style: dashed;
+    border-color: var(--record-pending-line);
+    background-color: var(--record-pending-bg);
+    min-width: 0;
+  }
+  #mainContent .ui-pending-card--bookings { background-color: #FFFFFF; border-color: var(--record-pending-border); }
+  #mainContent .ui-pending-card[data-opening-state="open"] { border-color: #B57C2E; }
+  #mainContent .ui-pending-head { flex-wrap: wrap; }
+  #mainContent .ui-pending-meta { gap: 6px; align-items: center; max-width: 100%; }
+  #mainContent .ui-pending-status { background-color: var(--record-pending-mark); color: var(--record-pending-ink); }
+  #mainContent :is(.ui-pending-time,.ui-pending-cat) { background-color: rgba(255,255,255,.92); border-color: var(--record-pending-border); }
+  #mainContent .ui-pending-time { color: var(--record-pending-ink); }
+  #mainContent .ui-pending-opening {
+    display: block; max-width: 100%; min-width: 0;
+    line-height: 1.4; color: var(--muji-muted);
+    font-weight: 400; white-space: normal; overflow-wrap: anywhere;
+  }
+  #mainContent .ui-pending-opening[data-opening-presentation="soon"] { color: var(--record-pending-ink); }
+  #mainContent .ui-pending-opening[data-opening-presentation="open"] { color: var(--record-open-ink); }
+  #mainContent .ui-pending-overview {
+    color: var(--record-pending-ink); background: var(--record-pending-bg);
+    border-color: var(--record-pending-border);
+  }
+  #mainContent .ui-pending-overview:hover { border-color: var(--record-pending-line); }
+  #mainContent .ui-pending-overview-opening[data-opening-presentation="open"] { color: var(--record-open-ink); font-weight: 600; }
+  #mainContent .ui-pending-overview-opening[data-opening-presentation="soon"] { color: var(--record-pending-ink); font-weight: 600; }
+  #mainContent .ui-pending-overview-opening[data-opening-presentation="unknown"] { color: var(--muji-muted); }
+  #mainContent .ui-pending-card--board .ui-pending-meta--board {
+    display: grid; width: 100%; grid-template-columns: auto auto minmax(0, 1fr); align-items: center;
+    column-gap: 4px; row-gap: 3px;
+  }
+  #mainContent .ui-pending-meta--board > .ui-pending-board-status {
+    grid-column: 1 / -1; min-width: 0;
+  }
+  #mainContent .ui-pending-opening--compact { display: inline; font-weight: 400; }
+  #mainContent .ui-pending-daily-title > .ui-pending-name { flex: 1 1 100px; }
+  #mainContent .ui-pending-meta--board > .ui-pending-name { min-width: 0; }
+  #mainContent :is(.ui-pending-name,.ui-pending-note) { white-space: normal; overflow: visible; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
+  #mainContent .ui-pending-note { white-space: pre-line; }
+  #mainContent .ui-pending-actions { margin-left: auto; min-width: 0; max-width: 100%; }
+  #mainContent :is(.ui-pending-edit,.ui-pending-convert) {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    min-height: 28px; padding: 3px 8px; border: 1px solid transparent;
+    border-radius: 8px; font-size: 11px; font-weight: 600; line-height: 1.35;
+    white-space: normal; cursor: pointer; transition: background-color .15s, border-color .15s;
+  }
+  #mainContent .ui-pending-edit { background: white; border-color: var(--record-pending-border); color: var(--record-pending-ink); }
+  #mainContent .ui-pending-edit:hover { border-color: #B57C2E; background: var(--record-pending-bg); }
+  #mainContent .ui-pending-convert { background: var(--pending-action-green); color: white; }
+  #mainContent .ui-pending-convert:hover { background: #4E6656; }
+  #mainContent .ui-pending-card--board :is(.ui-pending-edit,.ui-pending-convert) { min-height: 26px; padding-inline: 6px; font-size: 10px; }
+  #mainContent .ui-pending-footer { border-top: 1px solid var(--record-pending-border); }
+  #mainContent .ui-pending-timeline-dot { border-color: #B57C2E; background: var(--record-pending-bg); }
+  #mainContent .ui-pending-icon {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 28px; height: 28px; border-radius: 8px; color: var(--muji-muted);
+    font-size: 12px; cursor: pointer; transition: background-color .15s, color .15s;
+  }
+  #mainContent .ui-pending-icon:hover { background: var(--muji-subtle); color: var(--muji-text); }
+  #mainContent .ui-pending-icon.ui-pending-icon-delete:hover { background: var(--record-open-bg); color: var(--record-open-ink); }
+  #mainContent .ui-pending-link { color: var(--muji-accent); }
+  #mainContent .ui-pending-link-map { color: var(--pending-action-green); }
+  @media (min-width: 640px) {
+    #mainContent .ui-pending-icon { width: 32px; height: 32px; }
+  }
+  @media (max-width: 360px) {
+    #mainContent .ui-pending-card--board .ui-pending-actions { flex-wrap: wrap; }
+  }
+
+  </style>
 </head>
 <body>
   <div id="app" class="app-shell muji-canvas flex flex-col relative mx-auto">
@@ -2542,7 +2193,31 @@
     }
 
 
-    function normalizeTrip(trip) {
+    function validatePendingBookingIds(trip) {
+      const pending = trip.pendingBookings;
+      if (pending === undefined || pending === null) return;
+      if (!Array.isArray(pending)) throw new Error('pendingBookings 須為陣列');
+      const seen = new Set();
+      pending.forEach((record, index) => {
+        if (!record || typeof record !== 'object' || Array.isArray(record)) {
+          throw new Error('待預約第 ' + (index + 1) + ' 筆須為資料物件');
+        }
+        const rawId = record.id;
+        if (rawId !== undefined && rawId !== null &&
+            typeof rawId !== 'string') {
+          throw new Error('待預約第 ' + (index + 1) + ' 筆 ID 格式錯誤');
+        }
+        const id = String(rawId ?? '').trim();
+        // 舊版缺少 ID 的紀錄可安全補發，但重複 ID 可能同時連到不同的候選與預訂。
+        if (!id) return;
+        if (seen.has(id)) throw new Error('待預約有重複識別碼：' + id + '；請先修正備份中的 ID');
+        seen.add(id);
+      });
+    }
+
+    function normalizeTrip(trip, stateForRate = appState) {
+      // 讀取既有本機資料時也先檢查；發現歧義交由既有原始資料保護流程處理。
+      validatePendingBookingIds(trip);
       if (typeof trip.isLocked !== 'boolean') trip.isLocked = false;
       if (!Array.isArray(trip.days)) trip.days = [];
       if (!Array.isArray(trip.prepChecklist)) trip.prepChecklist = [];
@@ -2619,6 +2294,16 @@
       if (typeof trip.postTripSummary !== 'string') trip.postTripSummary = '';
       if (!Array.isArray(trip.reservations)) trip.reservations = [];
       if (!Array.isArray(trip.pendingBookings)) trip.pendingBookings = [];
+      // 保留既有 ID；只為真正缺漏的舊版紀錄補發，避免連動關係被誤改。
+      const pendingIds = new Set(trip.pendingBookings.map(pb => String(pb.id ?? '').trim()).filter(Boolean));
+      trip.pendingBookings.forEach(pb => {
+        if (!String(pb.id ?? '').trim()) {
+          let id;
+          do { id = generateIndependentItemId('pb'); } while (pendingIds.has(id));
+          pendingIds.add(id);
+          pb.id = id;
+        }
+      });
       if (!Array.isArray(trip.hotels)) trip.hotels = [];
       trip.hotels = trip.hotels.filter(x => x && typeof x === 'object' && !Array.isArray(x));
       trip.hotels.forEach(ht => {
@@ -2687,6 +2372,8 @@
         });
       });
 
+      if (trip.taxCompanies.length > 0) trip.taxCompaniesInitialized = true;
+      migrateLegacyTaxSettlements(trip, stateForRate);
       return trip;
     }
 
@@ -2747,7 +2434,7 @@
           if (!t || typeof t !== 'object' || Array.isArray(t)) {
             throw new Error(`第 ${index + 1} 趟旅程資料格式錯誤`);
           }
-          normalizeTrip(t);
+          normalizeTrip(t, parsed);
         });
 
         dataLoadStatus = 'ready';
@@ -3408,8 +3095,8 @@
       }
 
       return `
-        <span class="inline-flex items-start gap-1.5 min-w-0 max-w-full">
-          <span class="h-[21px] inline-flex items-center justify-center leading-none shrink-0">${iconHtml}</span>
+        <span class="inline-flex items-center gap-1.5 min-w-0 max-w-full">
+          <span class="inline-flex items-center justify-center leading-none shrink-0">${iconHtml}</span>
           <span class="min-w-0 flex-1 break-words leading-snug">${escapeHtml(cleanTitle)}</span>
         </span>
       `;
@@ -4956,7 +4643,9 @@
     }
 
     function flightArrivalLabel(fl) {
-      return isValidISODateString(fl?.arrivalDate) ? fl.arrivalDate : '抵達日期未設定';
+      if (!isValidISODateString(fl?.arrivalDate)) return '';
+      if (isValidISODateString(fl?.date) && fl.arrivalDate === fl.date) return '';
+      return `抵達 ${fl.arrivalDate}`;
     }
 
     function syncFlightsToDays(trip, { dayIndex = null } = {}) {
@@ -5163,10 +4852,10 @@
               address: ht.address || '',
               mapUrl: ht.mapUrl || '',
               webUrl: ht.webUrl || '',
-              note: ht.note ? `退房｜${ht.note}` : '確認隨身物品後退房',
+              note: ht.note || '',
               autoHotelId: ht.id,
-          sourceVaultId: ht.sourceVaultId || '',
-          sourceCandidateId: ht.sourceCandidateId || '',
+              sourceVaultId: ht.sourceVaultId || '',
+              sourceCandidateId: ht.sourceCandidateId || '',
               hotelRoomNumber: roomLabel,
               reservationCode: ht.bookingCode || '',
               shopExpanded: false,
@@ -5715,7 +5404,55 @@
         });
     }
 
+    function openTripPendingBookings(tripId) {
+      const trip = (appState.trips || []).find(t => t.id === tripId);
+      if (!trip) { showToast('找不到這趟旅程'); return; }
+      appState.prepSubView = 'bookings';
+      enterTrip(tripId, 'prep');
+    }
+
+    function renderTripPendingOverviewHtml(trip, now = new Date(), todayStr = formatLocalDateStr(now)) {
+      const pending = (Array.isArray(trip.pendingBookings) ? trip.pendingBookings : []).filter(Boolean);
+      if (!pending.length) return '';
+
+      // 已開放優先（最近開放的先顯示），其次是即將開放，再其次是未設定。
+      // 只對新的 render 陣列排序，不改原始資料順序。
+      const rows = pending.map(pb => ({ pb, opening: getPendingOpeningState(pb, now, todayStr) }));
+      const priority = { open: 0, upcoming: 1, unknown: 2 };
+      rows.sort((a, b) => {
+        const delta = priority[a.opening.state] - priority[b.opening.state];
+        if (delta) return delta;
+        const keyA = a.opening.date + ' ' + (a.opening.time || '00:00');
+        const keyB = b.opening.date + ' ' + (b.opening.time || '00:00');
+        return a.opening.state === 'open' ? keyB.localeCompare(keyA) : keyA.localeCompare(keyB);
+      });
+      const { pb, opening } = rows[0];
+      const presentation = getPendingOpeningPresentation(opening, now);
+      const dateLabel = opening.date
+        ? formatShortDate(opening.date) + (opening.time ? ' ' + opening.time : '')
+        : '';
+      const hint = presentation.state === 'upcoming' ? '開放預約' : presentation.label;
+
+      return `
+        <button type="button" class="ui-pending-overview w-full text-left border rounded-xl px-2.5 py-2 space-y-1 cursor-pointer transition-colors"
+          onclick="openTripPendingBookings('${escapeJsAttr(trip.id)}')" aria-label="查看${escapeAttr(trip.name || '這趟旅程')}的待預約">
+          <span class="flex items-center justify-between gap-2 text-[10px] font-semibold">
+            <span class="inline-flex items-center gap-1 min-w-0">
+              <i class="fa-regular fa-clock" aria-hidden="true"></i>
+              <span>待預約 · ${pending.length} 項</span>
+            </span>
+            <span class="font-normal shrink-0">查看 →</span>
+          </span>
+          <span class="ui-pending-name block text-xs font-medium text-[#3A3734] leading-snug">${escapeHtml(pb.name || '未命名預約')}</span>
+          <span class="ui-pending-overview-opening block text-[11px] tabular-nums leading-snug" data-opening-presentation="${presentation.state}">
+            ${escapeHtml(hint)}${dateLabel ? '：' + escapeHtml(dateLabel) : ''}
+          </span>
+        </button>
+      `;
+    }
+
     function renderOverviewTripsSection(sortedTrips, todayStr) {
+      const now = new Date();
       return `
         <section class="space-y-2.5">
           <div class="flex items-center justify-between gap-2 px-0.5">
@@ -5800,6 +5537,8 @@
                     ` : ''}
                   </div>
                 </div>
+
+                ${!isDatePassed ? renderTripPendingOverviewHtml(t, now, todayStr) : ''}
 
                 ${topPicks.length > 0 ? `
                   <div onclick="enterTrip('${escapeJsAttr(t.id)}', 'posttrip')"
@@ -6052,7 +5791,7 @@
                               ${bIdx + 1}
                             </span>
                             <span class="font-medium text-[#3A3734] truncate">${escapeHtml(subTitle)}</span>
-                            ${subHours ? `<span class="text-[10px] text-[#7D766D] truncate shrink-0">· ${escapeHtml(subHours)}</span>` : ''}
+                            ${subHours ? `<span class="text-[10px] text-[#7D766D] truncate shrink-0">營業時間：${escapeHtml(subHours)}</span>` : ''}
                           </div>
                           <div class="flex items-center gap-1 shrink-0">
                             <button type="button" onclick="openGroupSubItemEditModal('vault', '${escapeJsAttr(c.id)}', ${bIdx})" title="單獨編輯此分項"
@@ -6416,7 +6155,7 @@
                           <div class="flex items-center gap-0.5 shrink-0">
                             <button type="button" onclick="openEditVaultItemModal('${escapeJsAttr(m.id)}')" title="編輯" aria-label="編輯購物靈感"
                               class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" onclick="deleteVaultShopItem('${escapeJsAttr(m.id)}'); renderBottomNav();" title="刪除" aria-label="刪除購物靈感"
+                            <button type="button" onclick="deleteVaultShopItem('${escapeJsAttr(m.id)}')" title="刪除" aria-label="刪除購物靈感"
                               class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#9C4646] hover:bg-[#FDF4F4] inline-flex items-center justify-center text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
                           </div>
                         </div>
@@ -6752,6 +6491,7 @@
         quickShopNotes: []
       };
 
+      ensureTripTaxCompanies(newTrip);
       appState.trips.unshift(newTrip);
       appState.activeTripId = newTrip.id;
       appState.activeViewMode = 'trip';
@@ -7858,16 +7598,10 @@
       const reservations = trip.reservations || [];
       const hotels = trip.hotels || [];
       const flights = trip.flights || [];
-      const todayStr = getLocalTodayStr();
+      const now = new Date();
+      const todayStr = formatLocalDateStr(now);
       const dayDates = new Set((trip.days || []).map(day => day.date));
       const outOfRangeBookingDates = dayDates.size ? getTripBookingDateEntries(trip).filter(entry => !dayDates.has(entry.date)) : [];
-
-      const pendingCatBadge = {
-        food: { label: '餐廳訂位', cls: 'bg-[#F3ECE4] text-[#8C654B]' },
-        spot: { label: '行程門票', cls: 'bg-[#EFECE6] text-[#8C7A6B]' },
-        transit: { label: '車次／交通', cls: 'bg-[#E9EFEA] text-[#5E7867]' },
-        hotel: { label: '住宿飯店', cls: 'bg-[#EFECE6] text-[#6B5A4B]' }
-      };
 
       const sortedPending = [...pendingBookings].sort((a, b) => {
         const keyA = `${a.openDate || '9999-12-31'} ${a.openTime || '23:59'}`;
@@ -7903,71 +7637,7 @@
             ` : ''}
           </div>
 
-          ${sortedPending.length === 0 ? `
-            <p class="text-[11px] text-[#7D663E]">還沒到開放預約時間的餐廳、車票或門票可先記在這裡，搶到後一鍵轉入正式預訂。</p>
-          ` : `
-            <div class="space-y-2">
-              ${sortedPending.map(pb => {
-                const cat = pendingCatBadge[pb.category] || pendingCatBadge.food;
-                const isOpenNow = Boolean(pb.openDate && pb.openDate <= todayStr);
-                const safeWebUrl = sanitizeUrl(pb.webUrl);
-                const safeMapUrl = sanitizeUrl(pb.mapUrl);
-                return `
-                  <div class="ui6-pending-ticket bg-white border ${isOpenNow ? 'border-[#B57C2E]' : 'border-[#EFE3C2]'} rounded-xl p-3 space-y-2">
-                    <div class="flex items-start justify-between gap-2">
-                      <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-                        <span class="text-[10px] font-medium px-2 py-0.5 rounded-md ${cat.cls}">${cat.label}</span>
-                        ${pb.openDate ? `
-                          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md tabular-nums ${
-                            isOpenNow ? 'bg-[#FDF4F4] text-[#9C4646] border border-[#E8C5C5]' : 'bg-[#F3E2B8] text-[#8A5A18]'
-                          }">
-                            ${isOpenNow ? '已開放／今起可搶：' : '開放預約時間：'}${formatShortDate(pb.openDate)} (${getWeekdayStr(pb.openDate)})${pb.openTime ? ` ${escapeHtml(pb.openTime)}` : ''}
-                          </span>
-                        ` : `
-                          <span class="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#EFECE6] text-[#7D766D]">尚未填開放日</span>
-                        `}
-                      </div>
-
-                      <div class="flex items-center gap-0.5 shrink-0">
-                        ${safeWebUrl ? `
-                          <a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer" title="開啟預約網頁" aria-label="開啟預約網頁"
-                            class="text-[#8C7A6B] hover:text-[#3A3734] w-7 h-7 rounded-lg inline-flex items-center justify-center text-xs shrink-0 cursor-pointer"><i class="fa-solid fa-globe"></i></a>
-                        ` : ''}
-                        ${safeMapUrl ? `
-                          <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
-                            class="text-[#5E7867] hover:text-[#3A3734] w-7 h-7 rounded-lg inline-flex items-center justify-center text-xs shrink-0 cursor-pointer"><i class="fa-solid fa-location-arrow"></i></a>
-                        ` : ''}
-                        ${!locked ? `
-                          <button type="button" onclick="openPendingBookingModal('${escapeJsAttr(pb.id)}')" title="編輯"
-                            class="text-[#7D766D] hover:text-[#3A3734] w-7 h-7 rounded-lg inline-flex items-center justify-center text-xs shrink-0 cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                          <button type="button" onclick="deletePendingBooking('${escapeJsAttr(pb.id)}')" title="刪除"
-                            class="text-[#7D766D] hover:text-[#9C4646] w-7 h-7 rounded-lg inline-flex items-center justify-center text-xs shrink-0 cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
-                        ` : ''}
-                      </div>
-                    </div>
-
-                    <h3 class="text-sm font-semibold text-[#3A3734] leading-snug">${escapeHtml(pb.name)}</h3>
-
-                    ${(pb.targetDate || pb.targetTime) ? `
-                      <div class="text-[11px] text-[#7D766D] tabular-nums">
-                        預計行程時間：${pb.targetDate ? `${formatShortDate(pb.targetDate)} (${getWeekdayStr(pb.targetDate)})` : ''} ${escapeHtml(pb.targetTime || '')}
-                      </div>
-                    ` : ''}
-                    ${pb.note ? `<div class="text-xs text-[#7D766D] whitespace-pre-line">${escapeHtml(pb.note)}</div>` : ''}
-
-                    <div class="pt-1.5 border-t border-[#EAE6DF] flex items-center justify-end gap-2">
-                      ${!locked ? `
-                        <button type="button" onclick="openConvertPendingModal('${escapeJsAttr(pb.id)}')"
-                          class="h-7 bg-[#5E7867] text-white px-2.5 rounded-lg text-[11px] font-medium leading-none inline-flex items-center cursor-pointer">
-                          <i class="fa-solid fa-check mr-1 text-[10px]"></i>已完成預約・轉正式預訂
-                        </button>
-                      ` : ''}
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          `}
+          ${renderPendingBookingsSectionHtml(sortedPending, todayStr, locked, now)}
         </section>
 
         <section class="ui6-booking-section space-y-2.5">
@@ -8050,30 +7720,10 @@
             const priceBadgeText = formatHotelPriceBadgeText(ht);
             return `
               <div class="ui6-ticket ui6-ticket-hotel muji-card p-3.5 space-y-2">
-                <div class="ui6-ticket-header flex items-start justify-between gap-2 flex-wrap">
-                  <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-                    <span class="inline-flex items-center text-[10px] font-medium bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md">飯店 #${idx + 1}</span>
-                    ${roomBadgeText ? (
-                      !locked ? `
-                        <button type="button" onclick="openQuickHotelRoomModal('${escapeJsAttr(ht.id)}')" title="點擊修改房號"
-                          class="inline-flex items-center gap-1 text-[10px] font-bold bg-[#E9EFEA] hover:bg-[#DCE6DF] text-[#5E7867] border border-[#5E7867]/30 px-2 py-0.5 rounded-md cursor-pointer transition-colors">
-                          <i class="fa-solid fa-key text-[9px]"></i>
-                          <span>${escapeHtml(roomBadgeText)}</span>
-                        </button>
-                      ` : `
-                        <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-[#E9EFEA] text-[#5E7867] border border-[#5E7867]/30 px-2 py-0.5 rounded-md">
-                          <i class="fa-solid fa-key text-[9px]"></i>
-                          <span>${escapeHtml(roomBadgeText)}</span>
-                        </span>
-                      `
-                    ) : (!locked ? `
-                      <button type="button" onclick="openQuickHotelRoomModal('${escapeJsAttr(ht.id)}')"
-                        class="inline-flex items-center gap-1 text-[10px] font-medium bg-[#F7F6F2] hover:bg-[#EFECE6] text-[#7D766D] border border-[#EAE6DF] px-2 py-0.5 rounded-md cursor-pointer transition-colors">
-                        <i class="fa-solid fa-key text-[9px] opacity-70"></i>
-                        <span>登記房號</span>
-                      </button>
-                    ` : '')}
-                  </div>
+                <div class="ui6-ticket-header flex items-center justify-between gap-2">
+                  <span class="inline-flex items-center text-[10px] font-medium bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md shrink-0">
+                    飯店 #${idx + 1}
+                  </span>
 
                   ${renderBookingCardActionsHtml({
                     locked,
@@ -8090,7 +7740,31 @@
                   })}
                 </div>
 
-                <h3 class="text-sm font-semibold text-[#3A3734] leading-snug">${renderEventTitleWithCategoryIcon(ht.name, 'bed')}</h3>
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <h3 class="text-sm font-semibold text-[#3A3734] leading-snug min-w-0">
+                    ${renderEventTitleWithCategoryIcon(ht.name, 'bed')}
+                  </h3>
+                  ${roomBadgeText ? (
+                    !locked ? `
+                      <button type="button" onclick="openQuickHotelRoomModal('${escapeJsAttr(ht.id)}')" title="點擊修改房號"
+                        class="inline-flex items-center gap-1 text-[10px] font-bold bg-[#E9EFEA] hover:bg-[#DCE6DF] text-[#5E7867] border border-[#5E7867]/30 px-2 py-0.5 rounded-md cursor-pointer transition-colors shrink-0">
+                        <i class="fa-solid fa-key text-[9px]"></i>
+                        <span>${escapeHtml(roomBadgeText)}</span>
+                      </button>
+                    ` : `
+                      <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-[#E9EFEA] text-[#5E7867] border border-[#5E7867]/30 px-2 py-0.5 rounded-md shrink-0">
+                        <i class="fa-solid fa-key text-[9px]"></i>
+                        <span>${escapeHtml(roomBadgeText)}</span>
+                      </span>
+                    `
+                  ) : (!locked ? `
+                    <button type="button" onclick="openQuickHotelRoomModal('${escapeJsAttr(ht.id)}')"
+                      class="inline-flex items-center gap-1 text-[10px] font-medium text-[#7D766D] hover:text-[#3A3734] px-1.5 py-0.5 rounded-md cursor-pointer transition-colors shrink-0">
+                      <i class="fa-solid fa-key text-[9px] opacity-70"></i>
+                      <span>登記房號</span>
+                    </button>
+                  ` : '')}
+                </div>
 
                 <div class="ui6-ticket-facts grid grid-cols-2 gap-2 bg-[#F7F6F2] p-2.5 rounded-lg border border-[#EAE6DF] text-xs">
                   <div>
@@ -8134,12 +7808,13 @@
           </div>
 
           ${flights.length === 0 ? `
-            <div class="muji-card p-5 text-center text-xs text-[#7D766D]">尚無航班資訊，新增後自動建立起飛前 2 小時到機場報到提醒。</div>
+            <div class="muji-card p-5 text-center text-xs text-[#7D766D]">尚無航班資訊，新增後自動建立起飛前報到提醒。</div>
           ` : flights.map(fl => {
             const checkIn = getFlightCheckInInfo(fl);
             const depDisplay = formatAirportWithTerminal(fl.depAirport, fl.depTerminal);
             const arrDisplay = formatAirportWithTerminal(fl.arrAirport, fl.arrTerminal);
-            const copySummary = `${fl.airline || ''} ${fl.flightNo || ''}${fl.bookingCode ? `（PNR ${fl.bookingCode}）` : ''} ${fl.date || ''} ${depDisplay} ${fl.depTime || ''} → ${arrDisplay} ${fl.arrTime || ''}（${flightArrivalLabel(fl)}）`.replace(/\s+/g, ' ').trim();
+            const arrivalText = flightArrivalLabel(fl);
+            const copySummary = `${fl.airline || ''} ${fl.flightNo || ''}${fl.bookingCode ? `（PNR ${fl.bookingCode}）` : ''} ${fl.date || ''} ${depDisplay} ${fl.depTime || ''} → ${arrDisplay} ${fl.arrTime || ''}${arrivalText ? `（${arrivalText}）` : ''}`.replace(/\s+/g, ' ').trim();
 
             return `
               <div class="ui6-ticket ui6-ticket-flight muji-card p-3.5 space-y-2">
@@ -8180,7 +7855,7 @@
                   <div>
                     <div class="text-base font-semibold text-[#3A3734] tabular-nums">${escapeHtml(fl.arrTime || '')}</div>
                     <div class="text-xs text-[#7D766D]">${escapeHtml(arrDisplay)}</div>
-                    <div class="text-[10px] text-[#7D766D]">${escapeHtml(flightArrivalLabel(fl))}</div>
+                    ${arrivalText ? `<div class="text-[10px] text-[#7D766D]">${escapeHtml(arrivalText)}</div>` : ''}
                   </div>
                 </div>
 
@@ -8308,13 +7983,14 @@
 
           <div class="bg-[#FAF9F6] border border-[#EAE6DF] rounded-xl p-2.5 space-y-2">
             <div class="text-[11px] font-semibold text-[#8A5A18]">開放搶訂提醒（選填）</div>
+            <p class="text-[10px] text-[#7D766D]">開放狀態依目前裝置的日期與時間判定；未填時間視為當日開放。</p>
             <div class="grid grid-cols-2 gap-2">
               <div>
-                <label class="block font-medium text-[#7D766D] mb-1">開放搶訂日期</label>
+                <label class="block font-medium text-[#7D766D] mb-1">開放預約日期</label>
                 <input type="date" id="pbOpenDate" value="${escapeHtml(pb?.openDate || '')}"
                   class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-2.5">
               </div>
-              ${renderTimeInputHtml({ id: 'pbOpenTime', label: '開放搶訂時間', value: pb?.openTime || '', placeholder: '例如 09:00', compactPadding: true })}
+              ${renderTimeInputHtml({ id: 'pbOpenTime', label: '開放預約時間', value: pb?.openTime || '', placeholder: '例如 09:00', compactPadding: true })}
             </div>
           </div>
 
@@ -8338,6 +8014,12 @@
         return;
       }
 
+      const name = (document.getElementById('pbName')?.value || '').trim();
+      if (!name) {
+        showToast('請輸入預約項目名稱');
+        unlockSubmitButton(e);
+        return;
+      }
       const openDateValue = (document.getElementById('pbOpenDate')?.value || '').trim();
       const targetDateValue = (document.getElementById('pbTargetDate')?.value || '').trim();
       if (openDateValue && !isValidISODateString(openDateValue)) {
@@ -8369,7 +8051,7 @@
         ...(existing || {}),
         id: pendingId || generateIndependentItemId('pb'),
         category: document.getElementById('pbCat').value,
-        name: document.getElementById('pbName').value.trim(),
+        name,
         openDate: openDateValue,
         openTime: openTime || '',
         targetDate: targetDateValue,
@@ -8649,7 +8331,10 @@
       if (typeof syncVaultAfterTripChange === 'function') {
         syncVaultAfterTripChange(trip);
       }
-      if (!saveState()) return;
+      if (!saveState()) {
+        unlockSubmitButton(e);
+        return;
+      }
       closeModal();
       unlockSubmitButton(e);
       renderMainContent(true);
@@ -8775,12 +8460,22 @@
     function deleteReservation(resId) {
       const trip = getActiveTrip();
       if (!guardTripUnlocked(trip)) return;
-      trip.reservations = trip.reservations.filter(r => r.id !== resId);
-      unlinkDeletedBooking(trip, resId);
-      syncAllBookingsToDays(trip);
-      if (!saveState()) return;
-      renderMainContent(true);
-      showToast('已刪除預訂行程');
+      const target = (trip.reservations || []).find(r => r.id === resId);
+      if (!target) return;
+      openConfirmModal({
+        title: '刪除行程預訂',
+        message: `確定要刪除「${target.name || '此預訂'}」？每日時間軸上的同步行程也會移除。`,
+        onConfirm: () => {
+          const currentTrip = (appState.trips || []).find(t => t.id === trip.id);
+          if (!currentTrip || !guardTripUnlocked(currentTrip) || !(currentTrip.reservations || []).some(r => r.id === resId)) return;
+          currentTrip.reservations = currentTrip.reservations.filter(r => r.id !== resId);
+          unlinkDeletedBooking(currentTrip, resId);
+          syncAllBookingsToDays(currentTrip);
+          if (!saveState()) return;
+          renderMainContent(true);
+          showToast('已刪除預訂行程');
+        }
+      });
     }
 
     // --- 8C. 住宿飯店 CRUD（本趟） ---
@@ -9920,7 +9615,7 @@
 
       openConfirmModal({
         title: '刪除航班資訊',
-        message: `確定要刪除「${target.airline || ''} ${target.flightNo || '此航班'}」嗎？\n起飛前 2 小時報到提醒也會一併移除。`,
+        message: `確定要刪除「${target.airline || ''} ${target.flightNo || '此航班'}」嗎？\n起飛前的報到提醒也會一併移除。`,
         onConfirm: () => {
           trip.flights = trip.flights.filter(f => f.id !== flightId);
           syncAllBookingsToDays(trip);
@@ -10113,14 +9808,23 @@
     function deleteTransitBooking(transitId) {
       const trip = getActiveTrip();
       if (!guardTripUnlocked(trip)) return;
-      trip.transitBookings = (trip.transitBookings || []).filter(t => t.id !== transitId);
-      unlinkDeletedBooking(trip, transitId);
-      syncAllBookingsToDays(trip);
-      if (!saveState()) return;
-      renderMainContent(true);
-      showToast('已刪除車次預約');
+      const target = (trip.transitBookings || []).find(t => t.id === transitId);
+      if (!target) return;
+      openConfirmModal({
+        title: '刪除車次預約',
+        message: `確定要刪除「${target.name || '此車次'}」？每日時間軸上的同步行程也會移除。`,
+        onConfirm: () => {
+          const currentTrip = (appState.trips || []).find(t => t.id === trip.id);
+          if (!currentTrip || !guardTripUnlocked(currentTrip) || !(currentTrip.transitBookings || []).some(t => t.id === transitId)) return;
+          currentTrip.transitBookings = currentTrip.transitBookings.filter(t => t.id !== transitId);
+          unlinkDeletedBooking(currentTrip, transitId);
+          syncAllBookingsToDays(currentTrip);
+          if (!saveState()) return;
+          renderMainContent(true);
+          showToast('已刪除車次預約');
+        }
+      });
     }
-
 
     function openTransitImagePreviewById(transitId) {
       const trip = getActiveTrip();
@@ -10227,40 +9931,168 @@
       showToast('已依時間重新排序全趟行程');
     }
 
-        function renderBoardPendingBookingRowHtml(pb, locked) {
+    function getPendingBookingMeta(pb) {
+      const map = {
+        food: { label: '餐廳訂位', icon: 'fa-utensils', cls: 'text-[#C25E28]' },
+        transit: { label: '車次／交通', icon: 'fa-train-subway', cls: 'text-[#5E7867]' },
+        spot: { label: '行程門票', icon: 'fa-location-dot', cls: 'text-[#8C7A6B]' },
+        hotel: { label: '住宿飯店', icon: 'fa-bed', cls: 'text-[#6B5A4B]' }
+      };
+      const cat = map[pb?.category] || map.food;
       const rawTime = pb?.targetTime || pb?.time || '';
       const timeLabel = (typeof normalize24hTimeInput === 'function'
         ? normalize24hTimeInput(rawTime, true)
         : rawTime) || '未定時段';
-      const catMap = {
-        food: '餐廳訂位',
-        transit: '車次／交通',
-        spot: '行程門票',
-        hotel: '住宿飯店'
-      };
-      const catLabel = catMap[pb?.category] || '待預約';
+      return { cat, timeLabel };
+    }
+
+    // 開放提醒只在渲染時依目前裝置的本地日期／時間計算，不新增儲存欄位。
+    // 沒有設定開放時間時，視為該日開始即可開放；無效日期／時間則保留待確認。
+    function getPendingOpeningState(pb, now = new Date(), todayStr = formatLocalDateStr(now)) {
+      const date = String(pb?.openDate || '').trim();
+      const rawTime = String(pb?.openTime || '').trim();
+      const time = rawTime ? normalize24hTimeInput(rawTime, true) : '';
+      if (!date) return { state: 'unknown', label: '未設定開放日', date: '', time: '' };
+      if (!isValidISODateString(date) || time === null) {
+        return { state: 'unknown', label: '開放時間待確認', date: '', time: '' };
+      }
+
+      const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const isOpen = date < todayStr || (date === todayStr && (!time || time <= currentTime));
+      return { state: isOpen ? 'open' : 'upcoming', label: isOpen ? '已開放' : '尚未開放', date, time };
+    }
+
+    function getPendingOpeningPresentation(opening, now = new Date()) {
+      if (opening.state !== 'upcoming') return { state: opening.state, label: opening.label };
+      const opensAt = new Date(opening.date + 'T' + (opening.time || '00:00') + ':00').getTime();
+      const remaining = opensAt - now.getTime();
+      if (Number.isFinite(remaining) && remaining > 0 && remaining <= 24 * 60 * 60 * 1000) {
+        return { state: 'soon', label: '即將開放' };
+      }
+      return { state: 'upcoming', label: opening.label };
+    }
+
+    // 三視圖共用日期優先的文字，不另外增加儲存欄位。
+    function formatPendingOpeningHint(opening) {
+      if (!opening.date) return opening.label;
+      const dateLabel = formatShortDate(opening.date);
+      if (opening.state === 'open') return dateLabel + ' 已開放';
+      return dateLabel + (opening.time ? ' ' + opening.time + ' 開放' : ' 開放預約');
+    }
+
+    function renderPendingOpeningBadge(opening, { now = new Date(), compact = false } = {}) {
+      // 排程與時間軸只顯示有效的開放日期；未設定留在完整管理頁。
+      if (compact && !opening.date) return '';
+      const presentation = getPendingOpeningPresentation(opening, now);
+      const hint = escapeHtml(formatPendingOpeningHint(opening));
+      const size = compact ? 'text-[10px]' : 'text-[11px]';
+      return '<span class="ui-pending-opening ' + (compact ? 'ui-pending-opening--compact ' : '') + size +
+        ' tabular-nums leading-snug" data-opening-state="' + opening.state +
+        '" data-opening-presentation="' + presentation.state + '">' + hint + '</span>';
+    }
+
+    function renderPendingMetaBadges(pb, { compact = false, board = false, opening = null, now = new Date() } = {}) {
+      const { cat, timeLabel } = getPendingBookingMeta(pb);
+      const padCls = compact ? 'px-1.5' : 'px-2';
+      const statusBadge = `<span class="ui-pending-status inline-flex items-center h-5 ${padCls} rounded-md text-[10px] font-semibold shrink-0 leading-none">待預約</span>`;
+      return `
+        <div class="ui-pending-meta ${board ? 'ui-pending-meta--board' : 'flex items-center flex-wrap'} gap-1.5 min-w-0">
+          ${board ? `<div class="ui-pending-board-status flex items-center flex-wrap gap-2 min-w-0">${statusBadge}${opening ? renderPendingOpeningBadge(opening, { now, compact: true }) : ''}</div>` : statusBadge}
+          <span class="ui-pending-time inline-flex items-center h-5 ${padCls} rounded-md border text-[10px] font-semibold tabular-nums shrink-0 leading-none">
+            ${escapeHtml(timeLabel)}
+          </span>
+          <span title="${escapeAttr(cat.label)}" aria-label="${escapeAttr(cat.label)}"
+            class="ui-pending-cat inline-flex items-center justify-center w-5 h-5 rounded-md border ${cat.cls} text-[10px] shrink-0 leading-none">
+            <i class="fa-solid ${cat.icon}" aria-hidden="true"></i>
+          </span>
+          ${board ? `<span class="ui7-board-pending-name ui-pending-name font-medium text-[#3A3734] leading-snug">${escapeHtml(pb?.name || '未命名預約')}</span>` : ''}
+        </div>
+      `;
+    }
+
+    function renderPendingConvertButton(pb, { full = false } = {}) {
+      return `<button type="button" onclick="openConvertPendingModal('${escapeJsAttr(pb.id)}')"
+        title="轉正式預訂" aria-label="轉正式預訂" class="ui-pending-convert inline-flex items-center justify-center gap-1 rounded-lg cursor-pointer">
+        <i class="fa-solid fa-check" aria-hidden="true"></i>
+        <span>${full ? '已完成預約・轉正式預訂' : '轉正'}</span>
+      </button>`;
+    }
+
+    function renderPendingActions(pb, locked, { view = 'board' } = {}) {
+      const showWeb = view !== 'board';
+      const showManagement = view === 'bookings';
+      const safeWebUrl = showWeb ? sanitizeUrl(pb.webUrl) : '';
+      const safeMapUrl = showManagement ? sanitizeUrl(pb.mapUrl) : '';
+      if (locked && !safeWebUrl && !safeMapUrl) return '';
+      return `
+        <div class="ui-pending-actions flex items-center justify-end gap-1 flex-wrap">
+          ${safeWebUrl ? `
+            <a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer" title="開啟預約網頁" aria-label="開啟預約網頁"
+              class="ui-pending-icon ui-pending-link"><i class="fa-solid fa-globe" aria-hidden="true"></i></a>
+          ` : ''}
+          ${safeMapUrl ? `
+            <a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" title="開啟地圖" aria-label="開啟地圖"
+              class="ui-pending-icon ui-pending-link-map"><i class="fa-solid fa-location-arrow" aria-hidden="true"></i></a>
+          ` : ''}
+          ${!locked ? `
+            <button type="button" onclick="openPendingBookingModal('${escapeJsAttr(pb.id)}')" title="編輯待預約" aria-label="編輯待預約"
+              class="${showManagement ? 'ui-pending-icon ui-pending-icon-edit' : 'ui-pending-edit'}">
+              <i class="fa-solid fa-pen" aria-hidden="true"></i>${showManagement ? '' : '<span>編輯</span>'}
+            </button>
+            ${showManagement ? `
+              <button type="button" onclick="deletePendingBooking('${escapeJsAttr(pb.id)}')" title="刪除待預約" aria-label="刪除待預約"
+                class="ui-pending-icon ui-pending-icon-delete"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+            ` : renderPendingConvertButton(pb)}
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // 全覽排程：精簡列；沿用同一組待預約狀態與操作。
+    function renderBoardPendingBookingRowHtml(pb, locked, now = new Date()) {
+      const opening = getPendingOpeningState(pb, now);
+      return `
+        <div class="ui7-board-row ui-pending-card ui-pending-card--board flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-xs" data-opening-state="${opening.state}">
+          <div class="ui7-board-main ui7-board-pending-main flex items-center gap-1.5 min-w-0 flex-1">
+            ${renderPendingMetaBadges(pb, { compact: true, board: true, opening, now })}
+          </div>
+          ${renderPendingActions(pb, locked)}
+        </div>
+      `;
+    }
+
+    // 預訂與票券：保留完整日期、網址、備註與管理操作。
+    function renderPendingBookingsSectionHtml(sortedPending, todayStr, locked, now = new Date()) {
+      if (sortedPending.length === 0) {
+        return `<p class="text-[11px] text-[#7D663E]">還沒到開放預約時間的餐廳、車票或門票可先記在這裡，搶到後一鍵轉入正式預訂。</p>`;
+      }
 
       return `
-        <div class="ui7-board-row flex items-center justify-between gap-2 rounded-xl border border-dashed border-[#D9B978] bg-[#FDF8EE] px-2.5 py-1.5 text-xs">
-          <div class="ui7-board-main ui7-board-pending-main flex items-center gap-1.5 min-w-0 flex-1">
-            <span class="inline-flex items-center h-5 px-1.5 rounded bg-[#F3E2B8] text-[#8A5A18] text-[10px] font-semibold shrink-0 tabular-nums">
-              待預約 · ${escapeHtml(timeLabel)}
-            </span>
-            <span class="text-[10px] text-[#8A5A18] shrink-0">${escapeHtml(catLabel)}</span>
-            <span class="ui7-board-pending-name font-medium text-[#3A3734] truncate">${escapeHtml(pb?.name || '未命名預約')}</span>
-          </div>
-          ${!locked ? `
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" onclick="openPendingBookingModal('${escapeJsAttr(pb.id)}')"
-                class="h-6 px-2 rounded-md bg-white border border-[#E6D4AA] text-[#8A5A18] text-[10px] font-medium cursor-pointer">
-                改時間
-              </button>
-              <button type="button" onclick="openConvertPendingModal('${escapeJsAttr(pb.id)}')"
-                class="h-6 px-2 rounded-md bg-[#5E7867] text-white text-[10px] font-medium cursor-pointer">
-                轉正
-              </button>
-            </div>
-          ` : ''}
+        <div class="space-y-2">
+          ${sortedPending.map(pb => {
+            const opening = getPendingOpeningState(pb, now, todayStr);
+            return `
+              <div class="ui6-pending-ticket ui-pending-card ui-pending-card--bookings border rounded-xl p-3 space-y-2" data-opening-state="${opening.state}">
+                <div class="ui-pending-head flex items-start justify-between gap-2">
+                  ${renderPendingMetaBadges(pb)}
+                  ${renderPendingActions(pb, locked, { view: 'bookings' })}
+                </div>
+                <h3 class="ui-pending-name text-sm font-semibold text-[#3A3734] leading-snug">${escapeHtml(pb.name || '未命名預約')}</h3>
+                ${renderPendingOpeningBadge(opening, { now })}
+                ${(pb.targetDate || pb.targetTime) ? `
+                  <div class="text-[11px] text-[#7D766D] tabular-nums">
+                    預計行程：${pb.targetDate ? `${formatShortDate(pb.targetDate)} (${getWeekdayStr(pb.targetDate)})` : '未定日期'} ${escapeHtml(pb.targetTime || '')}
+                  </div>
+                ` : ''}
+                ${pb.note ? `<div class="ui-pending-note text-xs text-[#7D766D] whitespace-pre-line">${escapeHtml(pb.note)}</div>` : ''}
+                ${!locked ? `
+                  <div class="ui-pending-footer pt-1.5 flex items-center justify-end gap-2">
+                    ${renderPendingConvertButton(pb, { full: true })}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
         </div>
       `;
     }
@@ -10394,6 +10226,7 @@
 
     function renderAllDaysBoardSubView(trip) {
       const locked = isTripLocked(trip);
+      const now = new Date();
       const candidates = trip.candidateEvents || [];
 
       return `
@@ -10444,7 +10277,7 @@
                   kind: 'pending',
                   mins,
                   order: pbIdx,
-                  html: renderBoardPendingBookingRowHtml(pb, locked)
+                  html: renderBoardPendingBookingRowHtml(pb, locked, now)
                 };
               })
             ].sort((a, b) => {
@@ -13465,7 +13298,7 @@
         <section class="ui6-prep-panel ui69-departure muji-card p-3.5 space-y-2.5">
           <div class="flex items-center justify-between flex-wrap gap-2">
             <div class="flex items-center gap-2 min-w-0">
-              <i class="fa-solid fa-list-check text-[#8C7A6B] text-xs shrink-0" aria-hidden="true"></i>
+              <i class="fa-solid fa-calendar-check text-[#8C7A6B] text-xs shrink-0" aria-hidden="true"></i>
               <h2 class="text-sm font-semibold text-[#3A3734] truncate">出發前清單</h2>
             </div>
 
@@ -13558,7 +13391,8 @@
             <summary class="cursor-pointer list-none select-none space-y-2.5">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
-                  <h2 class="text-sm font-semibold text-[#3A3734] truncate">Packing</h2>
+                  <i class="fa-solid fa-list-check text-[#8C7A6B] text-xs shrink-0" aria-hidden="true"></i>
+                  <h2 class="text-sm font-semibold text-[#3A3734] truncate">Packing List</h2>
                   ${totalCount > 0 ? `
                     <span class="text-[10px] font-medium text-[#7D766D] tabular-nums shrink-0">
                       ${doneCount} / ${totalCount}
@@ -14472,7 +14306,7 @@
             ${quickItems.map(item => `
               <div class="flex items-center justify-between gap-2 bg-white/90 hover:bg-white transition-colors px-2.5 py-1.5 rounded-lg border border-[#EFE3C2]">
                 <label class="flex items-center gap-2 min-w-0 flex-1 text-xs cursor-pointer">
-                  <input type="checkbox" onchange="toggleQuickShopNote('${escapeJsAttr(item.id)}')" class="w-3.5 h-3.5 accent-[#B57C2E] rounded shrink-0">
+                  <input type="checkbox" ${locked ? 'disabled' : `onchange="toggleQuickShopNote('${escapeJsAttr(item.id)}')"`} class="w-3.5 h-3.5 accent-[#B57C2E] rounded shrink-0 disabled:opacity-60">
                   <span class="font-medium text-[#3A3734] truncate">${escapeHtml(item.name)}</span>
                 </label>
                 ${item.note ? `<span class="text-[10px] text-[#7D766D] truncate max-w-[110px]">${escapeHtml(item.note)}</span>` : ''}
@@ -14691,6 +14525,7 @@
       });
     }
 
+        // 2) 每日行程：虛線卡片（上層 Meta＋操作，下層店名＋開放日）
     function renderDailyTimelineWithPending(trip, day, eventsList, locked) {
       const blocks = buildDayDisplayBlocks(eventsList).map((blk, blkIdx) => {
         const rawTime = blk.type === 'group' ? (blk.groupTime || '') : (blk.ev?.time || '');
@@ -14709,23 +14544,11 @@
         ? getPendingBookingsForDate(trip, day.date)
         : [];
 
+      const now = new Date();
       const pendingRows = sortPendingBookingsByTargetTime(pendingForDay).map((pb, pbIdx) => {
         const rawTime = pb?.targetTime || pb?.time || '';
         const mins = typeof parseTimeToMinutes === 'function' ? parseTimeToMinutes(rawTime) : null;
-        const timeLabel = (typeof normalize24hTimeInput === 'function'
-          ? normalize24hTimeInput(rawTime, true)
-          : rawTime) || '未定時段';
-        const catMap = {
-          food: '餐廳訂位',
-          transit: '車次／交通',
-          spot: '行程門票',
-          hotel: '住宿飯店'
-        };
-        const catLabel = catMap[pb?.category] || '待預約';
-        const openHint = pb?.openDate
-          ? `開放預約 ${formatShortDate(pb.openDate)}${pb.openTime ? ` ${pb.openTime}` : ''}`
-          : '';
-        const safeWebUrl = sanitizeUrl(pb?.webUrl);
+        const opening = getPendingOpeningState(pb, now);
 
         return {
           kind: 'pending',
@@ -14733,39 +14556,17 @@
           order: pbIdx,
           html: `
             <div id="dailyPendingCard_${escapeAttr(pb.id)}" class="relative">
-              <span class="w-2.5 h-2.5 rounded-full border-2 border-[#B57C2E] bg-[#FDF8EE] ring-4 ring-[#F7F6F2] absolute -left-[21.5px] top-3.5"></span>
-              <div class="ui6-day-pending rounded-2xl border border-dashed border-[#D9B978] bg-[#FDF8EE] p-3 space-y-1.5">
-                <div class="daily-event-header flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-                    <span class="inline-flex items-center h-5 px-2 rounded-md bg-[#F3E2B8] text-[#8A5A18] text-[10px] font-semibold tabular-nums shrink-0 leading-none">
-                      待預約 · ${escapeHtml(timeLabel)}
-                    </span>
-                    <span class="inline-flex items-center h-5 px-1.5 rounded-md bg-white/80 border border-[#E6D4AA] text-[#7D663E] text-[10px] font-medium shrink-0 leading-none">
-                      ${escapeHtml(catLabel)}
-                    </span>
-                    ${openHint ? `<span class="text-[10px] text-[#8A5A18] tabular-nums truncate">${escapeHtml(openHint)}</span>` : ''}
-                  </div>
-                  <div class="daily-event-actions flex items-center gap-1 shrink-0">
-                    ${safeWebUrl ? `
-                      <a href="${escapeHtml(safeWebUrl)}" target="_blank" rel="noopener noreferrer" title="開啟預約網頁"
-                        class="w-7 h-7 rounded-lg text-[#8C7A6B] hover:text-[#3A3734] hover:bg-white inline-flex items-center justify-center text-xs">
-                        <i class="fa-solid fa-globe" aria-hidden="true"></i>
-                      </a>
-                    ` : ''}
-                    ${!locked ? `
-                      <button type="button" onclick="openPendingBookingModal('${escapeJsAttr(pb.id)}')"
-                        class="h-7 px-2 rounded-lg bg-white border border-[#E6D4AA] hover:border-[#B57C2E] text-[#8A5A18] text-[11px] font-medium leading-none cursor-pointer">
-                        改時間
-                      </button>
-                      <button type="button" onclick="openConvertPendingModal('${escapeJsAttr(pb.id)}')"
-                        class="h-7 px-2.5 rounded-lg bg-[#5E7867] hover:bg-[#4E6656] text-white text-[11px] font-semibold leading-none cursor-pointer">
-                        轉正
-                      </button>
-                    ` : ''}
-                  </div>
+              <span class="ui-pending-timeline-dot w-2.5 h-2.5 rounded-full border-2 ring-4 ring-[#F7F6F2] absolute -left-[21.5px] top-3.5"></span>
+              <div class="ui6-day-pending ui-pending-card ui-pending-card--daily rounded-2xl border p-3 space-y-1.5" data-opening-state="${opening.state}">
+                <div class="ui-pending-head flex items-center justify-between gap-2">
+                  ${renderPendingMetaBadges(pb)}
+                  ${renderPendingActions(pb, locked, { view: 'daily' })}
                 </div>
-                <div class="text-sm font-semibold text-[#3A3734] leading-snug">${escapeHtml(pb?.name || '未命名預約')}</div>
-                ${pb?.note ? `<p class="text-[11px] text-[#7D663E] leading-relaxed whitespace-pre-line break-words">${escapeHtml(pb.note)}</p>` : ''}
+                <div class="ui-pending-daily-title flex items-baseline gap-1.5 flex-wrap justify-between min-w-0">
+                  <div class="ui-pending-name text-sm font-semibold text-[#3A3734] leading-snug">${escapeHtml(pb?.name || '未命名預約')}</div>
+                  ${renderPendingOpeningBadge(opening, { now, compact: true })}
+                </div>
+                ${pb?.note ? `<p class="ui-pending-note text-[11px] text-[#7D663E] leading-relaxed whitespace-pre-line break-words">${escapeHtml(pb.note)}</p>` : ''}
               </div>
             </div>
           `
@@ -14794,6 +14595,8 @@
         </div>
       `;
     }
+
+
 
     function renderDailySubView(container, trip) {
       const locked = isTripLocked(trip);
@@ -15184,7 +14987,7 @@
 
             <div class="daily-event-title-row flex items-start gap-1.5 min-w-0">
               <div class="daily-event-title-main flex items-start gap-1.5 min-w-0 flex-1">
-                <span class="inline-flex items-center justify-center leading-none shrink-0 mt-0.5">
+                <span class="inline-flex items-center justify-center leading-none shrink-0 self-center">
                   ${getCategoryVisualIcon(ev.type, '', `${cleanTitle} ${ev.note || ''}`)}
                 </span>
                 ${isAuto ? `
@@ -15833,17 +15636,9 @@
       const trip = getActiveTrip();
       if (!guardTripUnlocked(trip)) return;
       const ev = (trip.days[dayIdx]?.events || []).find(e => e.id === eventId);
-      if (ev && Array.isArray(ev.shoppingItems)) {
-        ev.shoppingItems = ev.shoppingItems.filter(i => i.id !== itemId);
-      }
-      if (Array.isArray(trip.shoppingList)) {
-        trip.shoppingList = trip.shoppingList.filter(i => i.id !== itemId);
-      }
-
-      if (!saveState()) return;
-      renderMainContent(true);
-      updateBadges();
-      showToast('已從本趟清單移除（仍保留於購物靈感庫）');
+      const item = (ev?.shoppingItems || []).find(i => i.id === itemId);
+      if (!item) return;
+      confirmDeleteTripShopItem(trip, item, { fromTimeline: true });
     }
 
     // --- 11E. 本趟購物清單子視圖與 CRUD ---
@@ -16194,19 +15989,33 @@
       renderApp();
     }
 
+    function confirmDeleteTripShopItem(trip, item, { fromTimeline = false } = {}) {
+      if (!item || !guardTripUnlocked(trip)) return;
+      openConfirmModal({
+        title: '刪除本趟購物項目',
+        message: `確定刪除「${item.name || '此購物品項'}」？本趟清單及行程內的同一品項會一併移除；購物靈感庫不受影響。`,
+        onConfirm: () => {
+          const currentTrip = (appState.trips || []).find(t => t.id === trip.id);
+          if (!currentTrip || !guardTripUnlocked(currentTrip)) return;
+          currentTrip.shoppingList = (currentTrip.shoppingList || []).filter(i => i.id !== item.id);
+          (currentTrip.days || []).forEach(d => {
+            (d.events || []).forEach(ev => {
+              if (Array.isArray(ev.shoppingItems)) ev.shoppingItems = ev.shoppingItems.filter(i => i.id !== item.id);
+            });
+          });
+          if (!saveState()) return;
+          if (fromTimeline) { renderMainContent(true); updateBadges(); }
+          else renderApp();
+          showToast('已從本趟購物清單移除');
+        }
+      });
+    }
+
     function deleteTripShopItem(shopId) {
       const trip = getActiveTrip();
       if (!guardTripUnlocked(trip)) return;
-      trip.shoppingList = trip.shoppingList.filter(i => i.id !== shopId);
-      (trip.days || []).forEach(d => {
-        (d.events || []).forEach(ev => {
-          if (Array.isArray(ev.shoppingItems)) {
-            ev.shoppingItems = ev.shoppingItems.filter(s => s.id !== shopId);
-          }
-        });
-      });
-      if (!saveState()) return;
-      renderApp();
+      const item = (trip.shoppingList || []).find(i => i.id === shopId);
+      if (item) confirmDeleteTripShopItem(trip, item);
     }
 
     function openAddVaultShopModal() {
@@ -16378,9 +16187,18 @@
     }
 
     function deleteVaultShopItem(masterId) {
-      appState.masterShoppingVault = appState.masterShoppingVault.filter(m => m.id !== masterId);
-      if (!saveState()) return;
-      renderApp();
+      const item = (appState.masterShoppingVault || []).find(m => m.id === masterId);
+      if (!item) return;
+      openConfirmModal({
+        title: '刪除購物靈感',
+        message: `確定要從購物靈感庫刪除「${item.name || '此項目'}」？已加入旅程的購物項目會保留。`,
+        onConfirm: () => {
+          appState.masterShoppingVault = (appState.masterShoppingVault || []).filter(m => m.id !== masterId);
+          if (!saveState()) return;
+          renderApp();
+          showToast('已刪除購物靈感');
+        }
+      });
     }
 
     // --- 11F. 本趟口袋名單與踩點靈感子視圖 ---
@@ -17112,7 +16930,10 @@
         list.unshift(mergedItem);
       }
 
-      if (!saveState()) return;
+      if (!saveState()) {
+        unlockSubmitButton(e);
+        return;
+      }
       closeModal();
       renderMainContent(true);
       renderBottomNav();
@@ -17146,22 +16967,27 @@
       const resolved = resolveCandidateListByMode(mode, { requireUnlocked: true });
       if (!resolved) return;
       const { trip, list } = resolved;
-      const nextList = list.filter(c => c.id !== candId);
-
-      if (mode === 'trip') {
-        trip.candidateEvents = nextList;
-        cleanupCandidateBookingLinks(trip, candId, 'trip');
-      } else {
-        appState.candidateVault = nextList;
-        (appState.trips || []).forEach(t => cleanupCandidateBookingLinks(t, candId, 'vault'));
-      }
-
-      if (!saveState()) {
-        showToast('儲存失敗，請檢查本機空間');
-        return;
-      }
-      renderMainContent(true);
-      renderBottomNav();
+      const target = list.find(c => c.id === candId);
+      if (!target) return;
+      openConfirmModal({
+        title: mode === 'trip' ? '刪除口袋名單項目' : '刪除踩點靈感',
+        message: `確定刪除「${target.name || '此候選項目'}」？既有的待預約、正式預訂及已安排的行程會保留。`,
+        onConfirm: () => {
+          if (mode === 'trip') {
+            const currentTrip = (appState.trips || []).find(t => t.id === trip.id);
+            if (!currentTrip || !guardTripUnlocked(currentTrip)) return;
+            currentTrip.candidateEvents = (currentTrip.candidateEvents || []).filter(c => c.id !== candId);
+            cleanupCandidateBookingLinks(currentTrip, candId, 'trip');
+          } else {
+            appState.candidateVault = (appState.candidateVault || []).filter(c => c.id !== candId);
+            (appState.trips || []).forEach(t => cleanupCandidateBookingLinks(t, candId, 'vault'));
+          }
+          if (!saveState()) return;
+          renderMainContent(true);
+          renderBottomNav();
+          showToast('已刪除候選項目');
+        }
+      });
     }
 
     function openTransferCandidateModal(candId, mode) {
@@ -17352,7 +17178,10 @@
           cand.address = resolvedAddress;
         }
 
-        saveState();
+        if (!saveState()) {
+          unlockSubmitButton(e);
+          return;
+        }
         closeModal();
         unlockSubmitButton(e);
         renderMainContent(true);
@@ -17451,10 +17280,15 @@
         }
       }
 
+      const previousSelectedDayIndex = selectedDayIndex;
       selectedDayIndex = dayIdx;
       appState.activePerspective = 'intrip';
       appState.intripSubView = 'daily';
-      saveState();
+      if (!saveState()) {
+        selectedDayIndex = previousSelectedDayIndex;
+        unlockSubmitButton(e);
+        return;
+      }
       closeModal();
       unlockSubmitButton(e);
       renderApp();
@@ -17650,6 +17484,7 @@
 
           <div class="bg-[#FAF9F6] border border-[#EAE6DF] rounded-xl p-2.5 space-y-2">
             <div class="text-[11px] font-semibold text-[#8A5A18]">開放搶訂提醒（選填）</div>
+            <p class="text-[10px] text-[#7D766D]">開放狀態依目前裝置的日期與時間判定；未填時間視為當日開放。</p>
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label class="block font-medium text-[#7D766D] mb-1">開放預約日期</label>
@@ -17725,6 +17560,20 @@
         return;
       }
 
+      const openDate = (document.getElementById('promoOpenDate')?.value || '').trim();
+      const targetDate = (document.getElementById('promoTargetDate')?.value || '').trim();
+      if ((openDate && !isValidISODateString(openDate)) || (targetDate && !isValidISODateString(targetDate))) {
+        showToast('請填寫有效的預約日期，或留空');
+        unlock();
+        return;
+      }
+      const cleanName = stripLeadingVisualIcons(cand.name || cand.title || '').trim();
+      if (!cleanName) {
+        showToast('請先填寫候選項目名稱');
+        unlock();
+        return;
+      }
+
       const currentLink = getLinkedBookingForCandidate(trip, cand);
       if (currentLink?.stage === 'booked') {
         showToast('此候選項目已有正式預訂；請到預訂與票券修改，避免重複建立');
@@ -17733,7 +17582,6 @@
       }
       if (!Array.isArray(trip.pendingBookings)) trip.pendingBookings = [];
       const links = ensureBookingLinkMap(trip);
-      const cleanName = stripLeadingVisualIcons(cand.name || cand.title || '').trim();
       const sourceVaultId = sourceMode === 'vault' ? cand.id : (cand.sourceVaultId || '');
 
       let booking = trip.pendingBookings.find(
@@ -17743,9 +17591,9 @@
       const payload = {
         category: document.getElementById('promoBookingCat')?.value || 'food',
         name: cleanName,
-        openDate: document.getElementById('promoOpenDate')?.value || '',
+        openDate,
         openTime: openTime || '',
-        targetDate: document.getElementById('promoTargetDate')?.value || '',
+        targetDate,
         targetTime: targetTime || '',
         webUrl: (document.getElementById('promoWebUrl')?.value || '').trim(),
         mapUrl: (cand.mapUrl || '').trim(),
@@ -17867,11 +17715,11 @@
       return addedCount;
     }
 
-    function getNormalizedSettlementEntry(trip, settlements, groupKey) {
+    function getNormalizedSettlementEntry(trip, settlements, groupKey, stateForRate = appState) {
       const safeSettlements = (settlements && typeof settlements === 'object') ? settlements : {};
       const rawEntry = safeSettlements[groupKey];
-      const defaultRate = getCurrentJpyToTwdRate(trip);
-      const defaultCurr = String(groupKey || '').includes('信用卡') ? 'TWD' : 'JPY';
+      const defaultRate = getCurrentJpyToTwdRate(trip, stateForRate);
+      const defaultCurr = String(groupKey || '').split('__')[0].includes('信用卡') ? 'TWD' : 'JPY';
 
       if (rawEntry && typeof rawEntry === 'object') {
         const entryRate = Number(rawEntry.rate);
@@ -17929,7 +17777,6 @@
       const trip = getActiveTrip();
       const locked = isTripLocked(trip);
       const unboughtTrip = (trip.shoppingList || []).filter(i => !i.bought);
-      const boughtCount = (trip.shoppingList || []).filter(i => i.bought).length;
       const unfinishedCandidates = getUnfinishedTripCandidates(trip);
 
       const taxList = ensureTripTaxRefunds(trip);
@@ -18005,12 +17852,18 @@
         </section>
 
         <section class="ui6-post-section muji-card p-3.5 space-y-3">
-          <div class="space-y-1">
-            <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5">
-              <i class="fa-solid fa-clipboard-check text-[#8C7A6B] text-xs shrink-0" aria-hidden="true"></i>
-              <span>未完成清單</span>
-            </h2>
-            <p class="text-[11px] text-[#7D766D]">將這趟沒買到或未造訪的項目轉存至總庫，留待下次旅程</p>
+          <div class="flex items-start justify-between gap-2">
+            <div class="space-y-1 min-w-0">
+              <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5">
+                <i class="fa-solid fa-clipboard-check text-[#8C7A6B] text-xs shrink-0" aria-hidden="true"></i>
+                <span>未完成清單</span>
+              </h2>
+            </div>
+            <button type="button" onclick="exportSingleTripJson()"
+              class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-lg border border-[#EAE6DF] bg-[#FAF9F6] hover:border-[#8C7A6B] text-[#3A3734] text-[11px] font-medium leading-none shrink-0 cursor-pointer transition-colors">
+              <i class="fa-solid fa-download text-[#8C7A6B] text-[10px]" aria-hidden="true"></i>
+              <span>匯出本趟JSON</span>
+            </button>
           </div>
 
           <div class="space-y-2 pt-2 border-t border-[#EAE6DF]">
@@ -18109,34 +17962,13 @@
             `}
           </div>
         </section>
-
-        <section class="ui6-post-section muji-card p-3.5 space-y-2.5">
-          <div class="space-y-1">
-            <h2 class="text-sm font-semibold text-[#3A3734] flex items-center gap-1.5">
-              <i class="fa-solid fa-box-archive text-[#8C7A6B] text-xs shrink-0" aria-hidden="true"></i>
-              <span>整趟旅程資料封存</span>
-            </h2>
-            <p class="text-[11px] text-[#7D766D]">保留完整行程、住宿與總結紀錄，或匯出獨立備份檔案</p>
-          </div>
-          <div class="grid grid-cols-2 gap-2 text-xs">
-            <button type="button" onclick="exportSingleTripJson()"
-              class="muji-btn bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#3A3734] py-2 font-medium flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-download text-[#8C7A6B] text-[11px]" aria-hidden="true"></i>
-              <span>匯出本趟 JSON</span>
-            </button>
-            <button type="button" onclick="duplicateTripAsTemplate()"
-              class="muji-btn bg-[#5E7867] text-white py-2 font-medium flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-clone text-[11px]" aria-hidden="true"></i>
-              <span>複製為新旅程範本</span>
-            </button>
-          </div>
-        </section>
       `;
 
       if (uncheckedTaxList.length > 0) {
         scrollToPendingTaxIfNeeded(trip?.id, uncheckedTaxList.length);
       }
     }
+
 
     function updatePostTripSummary(val) {
       const trip = getActiveTrip();
@@ -18638,78 +18470,6 @@
       });
     }
 
-    function duplicateTripAsTemplate() {
-      const trip = getActiveTrip();
-      if (!trip) return;
-      openConfirmModal({
-        title: '複製為新旅程範本？',
-        message: `將建立「${trip.name}（複製）」並保留原本日期、每日行程、住宿／預訂內容、待完成預約及其連結。會清除訂單／訂位代號、住宿房號、退稅紀錄與旅後總結；購物完成狀態及準備清單會重設。複製後請檢查日期與尚未完成的預約資料。原旅程不會被修改。`,
-        confirmText: '確認建立副本',
-        cancelText: '取消',
-        isDanger: false,
-        onConfirm: () => createTripTemplateCopy(trip)
-      });
-    }
-
-    function createTripTemplateCopy(trip) {
-      if (!trip) return;
-      const copy = JSON.parse(JSON.stringify(trip));
-      copy.id = generateIndependentItemId('trip');
-      copy.name = `${trip.name}（複製）`;
-      copy.isLocked = false;
-      copy.postTripSummary = '';
-      copy.topPicks = [];
-      copy.taxRefunds = [];
-      copy.taxSettlements = {};
-      copy.quickShopNotes = [];
-
-      if (Array.isArray(copy.hotels)) {
-        copy.hotels.forEach(ht => {
-          ht.roomNumber = '';
-          ht.bookingCode = '';
-        });
-      }
-      if (Array.isArray(copy.reservations)) {
-        copy.reservations.forEach(res => {
-          res.bookingCode = '';
-        });
-      }
-      if (Array.isArray(copy.flights)) {
-        copy.flights.forEach(fl => {
-          fl.bookingCode = '';
-        });
-      }
-      if (Array.isArray(copy.transitBookings)) {
-        copy.transitBookings.forEach(tb => {
-          tb.imageUrl = '';
-          tb.bookingCode = '';
-        });
-      }
-      if (Array.isArray(copy.shoppingList)) {
-        copy.shoppingList.forEach(s => { s.bought = false; });
-      }
-      (copy.days || []).forEach(d => {
-        (d.events || []).forEach(ev => {
-          if (Array.isArray(ev.shoppingItems)) ev.shoppingItems.forEach(item => { item.bought = false; });
-        });
-      });
-      if (Array.isArray(copy.prepChecklist)) {
-        copy.prepChecklist.forEach(p => {
-          p.done = false;
-          if (Array.isArray(p.subItems)) p.subItems.forEach(s => { s.done = false; });
-        });
-      }
-
-      appState.trips.unshift(copy);
-      appState.activeTripId = copy.id;
-      appState.activeViewMode = 'trip';
-      appState.activePerspective = 'prep';
-      selectedDayIndex = 0;
-      if (!saveState()) return;
-      renderApp();
-      showToast('已複製為新旅程範本（若更改日期，請同步更新航班與預訂日期）');
-    }
-
     // --- 12A. 退稅公司管理與雙幣退稅核銷 ---
     function ensureTripTaxRefunds(trip) {
       if (!trip) return [];
@@ -18766,16 +18526,18 @@
     function ensureTripTaxCompanies(trip) {
       if (!trip) return [];
       if (!Array.isArray(trip.taxCompanies)) trip.taxCompanies = [];
-      const vault = ensureGlobalTaxCompanyVault();
-
-      if (trip.taxCompanies.length === 0 && vault.length > 0) {
-        trip.taxCompanies = vault.map((v, idx) => ({
-          id: `${v.id}_trip_${idx}`,
+      if (trip.taxCompanies.length > 0) trip.taxCompaniesInitialized = true;
+      if (!trip.taxCompaniesInitialized && !isTripLocked(trip)) {
+        const vault = ensureGlobalTaxCompanyVault();
+        trip.taxCompanies = vault.map(v => ({
+          id: generateIndependentItemId('tc_imp'),
           name: v.name,
           method: v.method || '',
           url: v.url || '',
           note: v.note || ''
         }));
+        // 空清單也是有效狀態；日後僅透過手動帶入恢復。
+        trip.taxCompaniesInitialized = true;
       }
       return trip.taxCompanies;
     }
@@ -18858,31 +18620,95 @@
       return companyId ? `company_${companyId}` : 'company___unassigned__';
     }
 
+    // 已核銷群組持有自己的識別與當時公司資料，不再依賴公司目前的設定。
+    function getTaxItemGroupInfo(trip, item) {
+      const snapshot = item.taxSettlementSnapshot;
+      if (snapshot?.groupKey) {
+        return { ...snapshot, id: snapshot.companyId || '__unassigned__', order: 9998 };
+      }
+      const companies = Array.isArray(trip.taxCompanies) ? trip.taxCompanies : [];
+      const comp = companies.find(c => c.id === item.companyId);
+      const method = comp ? (String(comp.method || '').trim() || '未指定方式') : '未指定方式';
+      const id = comp?.id || '__unassigned__';
+      return {
+        groupKey: method + '__' + id,
+        companyId: comp?.id || '',
+        id,
+        name: comp ? (comp.name || '未命名公司') : '未指定退稅公司',
+        method,
+        url: comp?.url || '',
+        note: comp?.note || '',
+        order: comp ? companies.indexOf(comp) : 9999
+      };
+    }
+
+    function getTaxItemGroupKey(trip, item) {
+      return getTaxItemGroupInfo(trip, item).groupKey;
+    }
+
+    function freezeTaxSettlementGroup(trip, groupKey, items, entry) {
+      if (!items.length) return groupKey;
+      const meta = getTaxItemGroupInfo(trip, items[0]);
+      const settlements = ensureTripTaxSettlements(trip);
+      // 避免後續同公司新增消費時混入先前的實退金額。
+      const key = items[0].taxSettlementSnapshot?.groupKey ||
+        groupKey + '__' + generateIndependentItemId('settled');
+      const snapshot = {
+        groupKey: key, companyId: meta.companyId, name: meta.name,
+        method: meta.method, url: meta.url, note: meta.note
+      };
+      items.forEach(item => {
+        item.completed = true;
+        item.taxSettlementSnapshot = { ...snapshot };
+      });
+      settlements[key] = {
+        ...entry,
+        receivedCurr: meta.method.includes('信用卡') ? entry.receivedCurr : 'JPY'
+      };
+      if (key !== groupKey) {
+        delete settlements[groupKey];
+        delete settlements[getTaxSettlementKey(meta.companyId)];
+      }
+      return key;
+    }
+
+    function migrateLegacyTaxSettlements(trip, stateForRate = appState) {
+      const groups = new Map();
+      const settlements = ensureTripTaxSettlements(trip);
+      ensureTripTaxRefunds(trip).forEach(item => {
+        if (!item?.completed || item.taxSettlementSnapshot?.groupKey) return;
+        const key = getTaxItemGroupKey(trip, item);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(item);
+      });
+      groups.forEach((items, key) => {
+        const alias = getTaxSettlementKey(getTaxItemGroupInfo(trip, items[0]).companyId);
+        // 舊版部分資料有 company_ 別名；優先採用畫面原本使用的群組金額。
+        const raw = settlements[key] ?? settlements[alias];
+        const entry = getNormalizedSettlementEntry(trip, { [key]: raw }, key, stateForRate);
+        freezeTaxSettlementGroup(trip, key, items, entry);
+      });
+    }
+
     function migrateTaxSettlementKey(trip, oldGroupKey, newGroupKey, companyId = '') {
       const settlements = ensureTripTaxSettlements(trip);
-      const primaryKey = getTaxSettlementKey(companyId);
-      const source = settlements[primaryKey] ?? settlements[oldGroupKey];
-      if (source !== undefined) {
-        settlements[primaryKey] = source;
-        if (newGroupKey && newGroupKey !== oldGroupKey) {
-          settlements[newGroupKey] = source;
-        }
-        if (oldGroupKey && oldGroupKey !== primaryKey && oldGroupKey !== newGroupKey) {
-          delete settlements[oldGroupKey];
+      // 歷史結算已先獨立封存。未核銷群組只帶入預設匯率，不轉移實退數字。
+      const source = settlements[oldGroupKey] ?? settlements[getTaxSettlementKey(companyId)];
+      delete settlements[oldGroupKey];
+      delete settlements[getTaxSettlementKey(companyId)];
+      if (source !== undefined && newGroupKey !== oldGroupKey) {
+        const previous = getNormalizedSettlementEntry(trip, { [oldGroupKey]: source }, oldGroupKey);
+        if (!Object.prototype.hasOwnProperty.call(settlements, newGroupKey)) {
+          settlements[newGroupKey] = {
+            received: '', rate: previous.rate,
+            receivedCurr: newGroupKey.split('__')[0].includes('信用卡') ? 'TWD' : 'JPY'
+          };
         }
       }
     }
 
-    function getTaxItemGroupKey(trip, item) {
-      const companies = ensureTripTaxCompanies(trip);
-      const comp = companies.find(c => c.id === item.companyId);
-      const methodKey = comp ? ((comp.method || '').trim() || '未指定方式') : '未指定方式';
-      const companyKey = comp ? comp.id : '__unassigned__';
-      return `${methodKey}__${companyKey}`;
-    }
-
-    function getCurrentJpyToTwdRate(trip) {
-      const candidates = [trip?.fxRate, trip?.jpyRate, trip?.exchangeRate, appState?.fxRate, appState?.jpyRate, appState?.exchangeRate];
+    function getCurrentJpyToTwdRate(trip, stateForRate = appState) {
+      const candidates = [trip?.fxRate, trip?.jpyRate, trip?.exchangeRate, stateForRate?.fxRate, stateForRate?.jpyRate, stateForRate?.exchangeRate];
       for (const val of candidates) {
         const num = Number(val);
         if (num > 0 && num < 5) return num;
@@ -18933,71 +18759,93 @@
       };
     }
 
+    function getTaxSettlementGroupItems(trip, groupKey) {
+      return ensureTripTaxRefunds(trip).filter(r => r && getTaxItemGroupKey(trip, r) === groupKey);
+    }
+
+    function canEditTaxSettlement(trip, groupKey, items) {
+      if (!items.length) return false;
+      const entry = getNormalizedSettlementEntry(trip, ensureTripTaxSettlements(trip), groupKey);
+      if (String(entry.received).trim() !== '' && !unlockedTaxSettlementGroups.has(groupKey)) {
+        showToast('請先解鎖此筆核銷，再修改結算資料');
+        return false;
+      }
+      return true;
+    }
+
     function setGroupReceivedCurrency(groupKey, nextCurr) {
       const trip = getActiveTrip();
       if (!trip || !groupKey || !guardTripUnlocked(trip)) return;
+      const items = getTaxSettlementGroupItems(trip, groupKey);
+      if (!canEditTaxSettlement(trip, groupKey, items) || !getTaxItemGroupInfo(trip, items[0]).method.includes('信用卡')) return;
       const settlements = ensureTripTaxSettlements(trip);
       const prev = getNormalizedSettlementEntry(trip, settlements, groupKey);
-
-      settlements[groupKey] = {
-        ...prev,
-        receivedCurr: nextCurr === 'JPY' ? 'JPY' : 'TWD'
-      };
-
+      settlements[groupKey] = { ...prev, receivedCurr: nextCurr === 'JPY' ? 'JPY' : 'TWD' };
       if (!saveState()) return;
+      postTripTaxMethodExpanded[settlements[groupKey].receivedCurr] = true;
       renderMainContent(true);
+    }
+
+    function requestReopenTaxSettlement(trip, groupKey) {
+      // 先回復 checkbox / input 畫面；取消確認時不會留下假的未核銷狀態。
+      renderMainContent(true);
+      openConfirmModal({
+        title: '取消核銷',
+        message: '本組的已核銷狀態與實退金額將解除；消費明細會保留，並依目前有效的退稅公司重新分組。請重新確認實退金額後再核銷。',
+        confirmText: '取消核銷',
+        onConfirm: () => {
+          if (trip !== getActiveTrip() || !guardTripUnlocked(trip)) return;
+          const items = getTaxSettlementGroupItems(trip, groupKey);
+          if (!items.length) return;
+          const companies = ensureTripTaxCompanies(trip);
+          items.forEach(r => {
+            r.completed = false;
+            if (!companies.some(c => c.id === r.companyId)) r.companyId = '';
+            delete r.taxSettlementSnapshot;
+          });
+          delete ensureTripTaxSettlements(trip)[groupKey];
+          if (!saveState()) return;
+          unlockedTaxSettlementGroups.delete(groupKey);
+          items.forEach(r => expandTaxBucketAndGroupAfterSave(trip, r.companyId));
+          renderApp();
+          showToast('已取消核銷，請重新確認實退金額');
+        }
+      });
     }
 
     function updateGroupActualReceived(groupKey, val, isCreditCard = false) {
       const trip = getActiveTrip();
       if (!trip || !groupKey || !guardTripUnlocked(trip)) return;
-
+      const items = getTaxSettlementGroupItems(trip, groupKey);
+      if (!canEditTaxSettlement(trip, groupKey, items)) return;
       const trimmed = String(val ?? '').trim();
-      let parsedVal = '';
-
-      if (trimmed !== '') {
-        const num = Number(trimmed);
-        if (!Number.isFinite(num) || num < 0) {
-          showToast('請輸入 0 或以上的有效數字');
-          renderMainContent(true);
-          return;
-        }
-        parsedVal = num;
+      const parsedVal = trimmed === '' ? '' : Number(trimmed);
+      if (parsedVal !== '' && (!Number.isFinite(parsedVal) || parsedVal < 0)) {
+        showToast('請輸入 0 或以上的有效數字');
+        renderMainContent(true);
+        return;
+      }
+      if (parsedVal === '' && items.some(r => r.completed)) {
+        requestReopenTaxSettlement(trip, groupKey);
+        return;
       }
 
       const settlements = ensureTripTaxSettlements(trip);
       const prev = getNormalizedSettlementEntry(trip, settlements, groupKey);
-
-      if (isCreditCard) {
-        settlements[groupKey] = {
-          received: parsedVal,
-          receivedCurr: prev.receivedCurr,
-          rate: prev.rate
-        };
-      } else {
-        settlements[groupKey] = parsedVal;
-      }
-
+      const method = getTaxItemGroupInfo(trip, items[0]).method;
+      const entry = { ...prev, received: parsedVal, receivedCurr: method.includes('信用卡') ? prev.receivedCurr : 'JPY' };
       const hasValue = parsedVal !== '';
-      const list = ensureTripTaxRefunds(trip);
-      const groupItems = list.filter(r => getTaxItemGroupKey(trip, r) === groupKey);
-      groupItems.forEach(r => { r.completed = hasValue; });
-
-      const groupTaxSum = groupItems.reduce((s, r) => s + (Number(r.taxAmount) || 0), 0);
-      const methodName = resolveTaxMethodKeyByCompanyId(trip, groupItems[0]?.companyId || '');
-      const meta = getGroupSettlementMeta(trip, settlements, groupKey, methodName, groupTaxSum);
-
+      const key = hasValue ? freezeTaxSettlementGroup(trip, groupKey, items, entry) : groupKey;
+      if (!hasValue) settlements[key] = entry;
+      const groupTaxSum = items.reduce((sum, r) => sum + (Number(r.taxAmount) || 0), 0);
+      const meta = getGroupSettlementMeta(trip, settlements, key, method, groupTaxSum);
+      if (!saveState()) return;
       unlockedTaxSettlementGroups.delete(groupKey);
-      // 保留展開讓使用者先看清楚手續費／匯差損耗，再決定是否鎖定核銷
-      postTripTaxCompanyExpanded[groupKey] = true;
-
-      if (!saveState()) {
-        showToast('儲存失敗，請檢查本機空間');
-        return;
-      }
+      unlockedTaxSettlementGroups.delete(key);
+      postTripTaxCompanyExpanded[key] = true;
+      postTripTaxMethodExpanded[meta.settleInJpy ? 'JPY' : 'TWD'] = true;
       renderMainContent(true);
       renderBottomNav();
-
       if (hasValue) {
         const sym = meta.settleInJpy ? '¥' : 'NT$';
         const lossNote = meta.feeAmount > 0
@@ -19007,67 +18855,50 @@
       }
     }
 
-
     function toggleTaxCompanyCompleted(groupKey) {
       const trip = getActiveTrip();
       if (!trip || !groupKey || !guardTripUnlocked(trip)) return;
-      const list = ensureTripTaxRefunds(trip);
-      const groupItems = list.filter(r => getTaxItemGroupKey(trip, r) === groupKey);
-      if (groupItems.length === 0) return;
-
-      const allCompleted = groupItems.every(r => Boolean(r.completed));
-      const nextCompleted = !allCompleted;
-      groupItems.forEach(r => { r.completed = nextCompleted; });
-
-      if (nextCompleted) {
-        unlockedTaxSettlementGroups.delete(groupKey);
-        const settlements = ensureTripTaxSettlements(trip);
-        const entry = getNormalizedSettlementEntry(trip, settlements, groupKey);
-        const hasVal = String(entry.received).trim() !== '' && Number.isFinite(Number(entry.received));
-        if (hasVal) postTripTaxCompanyExpanded[groupKey] = false;
-
-        if (groupKey.includes('信用卡')) {
-          settlements[groupKey] = {
-            received: hasVal ? Number(entry.received) : '',
-            receivedCurr: entry.receivedCurr,
-            rate: entry.rate
-          };
-        }
+      const items = getTaxSettlementGroupItems(trip, groupKey);
+      if (!canEditTaxSettlement(trip, groupKey, items)) return;
+      if (items.every(r => Boolean(r.completed))) {
+        requestReopenTaxSettlement(trip, groupKey);
+        return;
       }
-
+      const entry = getNormalizedSettlementEntry(trip, ensureTripTaxSettlements(trip), groupKey);
+      const key = freezeTaxSettlementGroup(trip, groupKey, items, entry);
       if (!saveState()) return;
+      unlockedTaxSettlementGroups.delete(groupKey);
+      postTripTaxCompanyExpanded[key] = true;
+      postTripTaxMethodExpanded[entry.receivedCurr === 'TWD' && getTaxItemGroupInfo(trip, items[0]).method.includes('信用卡') ? 'TWD' : 'JPY'] = true;
       renderApp();
     }
 
     function updateGroupFxRate(groupKey, val) {
       const trip = getActiveTrip();
       if (!trip || !groupKey || !guardTripUnlocked(trip)) return;
-      const settlements = ensureTripTaxSettlements(trip);
+      const items = getTaxSettlementGroupItems(trip, groupKey);
+      if (!canEditTaxSettlement(trip, groupKey, items) || !getTaxItemGroupInfo(trip, items[0]).method.includes('信用卡')) return;
       const num = Number(val);
-      if (!(num > 0)) return;
-
+      if (!Number.isFinite(num) || !(num > 0)) return;
+      const settlements = ensureTripTaxSettlements(trip);
       const prev = getNormalizedSettlementEntry(trip, settlements, groupKey);
-      settlements[groupKey] = {
-        ...prev,
-        received: prev.received ?? '',
-        rate: num
-      };
-
+      settlements[groupKey] = { ...prev, rate: num };
       if (!saveState()) return;
       renderMainContent(true);
     }
 
-
     function unlockTaxGroupSettlement(groupKey) {
-      if (!groupKey) return;
+      const trip = getActiveTrip();
+      if (!groupKey || !guardTripUnlocked(trip) || !getTaxSettlementGroupItems(trip, groupKey).length) return;
       unlockedTaxSettlementGroups.add(groupKey);
       postTripTaxCompanyExpanded[groupKey] = true;
       renderMainContent(true);
-      showToast('已暫時解鎖此筆退稅結算，修改完成後將自動重新鎖定', 'fa-lock-open');
+      showToast('已暫時解鎖結算金額；如需編輯明細，請取消勾選以解除核銷', 'fa-lock-open');
     }
 
     function lockTaxGroupSettlement(groupKey) {
-      if (!groupKey) return;
+      const trip = getActiveTrip();
+      if (!groupKey || !guardTripUnlocked(trip) || !getTaxSettlementGroupItems(trip, groupKey).length) return;
       unlockedTaxSettlementGroups.delete(groupKey);
       postTripTaxCompanyExpanded[groupKey] = false;
       renderMainContent(true);
@@ -19082,12 +18913,19 @@
       const target = list.find(r => r.id === refundId);
       if (!target) return;
 
+      if (target.completed || target.taxSettlementSnapshot?.groupKey) {
+        showToast('請先取消本組核銷，再刪除退稅明細');
+        return;
+      }
       const groupKey = getTaxItemGroupKey(trip, target);
 
       openConfirmModal({
         title: '刪除退稅紀錄',
         message: `確定要刪除「${target.merchant || '免稅消費'}」（退稅 ¥${Number(target.taxAmount || 0).toLocaleString()}）的紀錄嗎？`,
         onConfirm: () => {
+          if (trip !== getActiveTrip() || !guardTripUnlocked(trip)) return;
+          const current = ensureTripTaxRefunds(trip).find(r => r.id === refundId);
+          if (!current || current.completed || current.taxSettlementSnapshot?.groupKey) return;
           const remaining = ensureTripTaxRefunds(trip).filter(r => r.id !== refundId);
           trip.taxRefunds = remaining;
 
@@ -19258,6 +19096,7 @@
       const note = (document.getElementById('tcNoteInput')?.value || '').trim();
 
       const companies = ensureTripTaxCompanies(trip);
+      migrateLegacyTaxSettlements(trip);
       const normName = name.toLowerCase();
       const normMethod = method.toLowerCase();
 
@@ -19320,19 +19159,30 @@
       if (!guardTripUnlocked(trip)) return;
       const target = ensureTripTaxCompanies(trip).find(c => c.id === companyId);
       if (!target) return;
-
+      const linked = ensureTripTaxRefunds(trip).filter(r => r.companyId === companyId);
+      const hasHistory = linked.some(r => r.completed || r.taxSettlementSnapshot?.groupKey);
+      const pending = linked.filter(r => !r.completed && !r.taxSettlementSnapshot?.groupKey).length;
+      const action = hasHistory ? '停用' : '刪除';
       openConfirmModal({
-        title: '刪除退稅公司',
-        message: `確定要刪除「${target.name || '此退稅公司'}」嗎？\n原本關聯的退稅明細會保留，並改為「未指定退稅公司」。`,
+        title: action + '退稅公司',
+        message: `確定要${action}「${target.name || '此退稅公司'}」嗎？${hasHistory ? '\n已核銷的歷史紀錄及結算金額會保留。' : ''}${pending ? '\n' + pending + ' 筆待退稅明細將保留並改為「未指定退稅公司」。' : ''}`,
+        confirmText: '確認' + action,
         onConfirm: () => {
+          if (trip !== getActiveTrip() || !guardTripUnlocked(trip)) return;
+          migrateLegacyTaxSettlements(trip);
           trip.taxCompanies = ensureTripTaxCompanies(trip).filter(c => c.id !== companyId);
+          trip.taxCompaniesInitialized = true;
           ensureTripTaxRefunds(trip).forEach(r => {
-            if (r.companyId === companyId) r.companyId = '';
+            if (r.companyId === companyId && !r.completed && !r.taxSettlementSnapshot?.groupKey) r.companyId = '';
           });
+          const key = ((target.method || '').trim() || '未指定方式') + '__' + companyId;
+          delete ensureTripTaxSettlements(trip)[key];
+          delete ensureTripTaxSettlements(trip)[getTaxSettlementKey(companyId)];
           if (!saveState()) return;
+          unlockedTaxSettlementGroups.delete(key);
           renderMainContent(true);
           openTaxCompanyManagerModal();
-          showToast('已刪除退稅公司');
+          showToast('已' + action + '退稅公司');
         }
       });
     }
@@ -19349,37 +19199,16 @@
     }
 
    function renderTaxRefundByMethodAndCompany(trip, taxList, locked) {
-      const companies = ensureTripTaxCompanies(trip);
+      ensureTripTaxCompanies(trip);
+      migrateLegacyTaxSettlements(trip);
       const settlements = ensureTripTaxSettlements(trip);
-
-      const getCompanyMeta = (companyId) => {
-        const comp = companies.find(c => c.id === companyId);
-        if (comp) {
-          return {
-            id: comp.id,
-            name: comp.name || '未命名公司',
-            method: (comp.method || '').trim() || '未指定方式',
-            url: comp.url || '',
-            note: comp.note || '',
-            order: companies.indexOf(comp)
-          };
-        }
-        return {
-          id: '__unassigned__',
-          name: '未指定退稅公司',
-          method: '未指定方式',
-          url: '',
-          note: '',
-          order: 9999
-        };
-      };
 
       const rawCompanyGroups = [];
       const companyMap = new Map();
 
       taxList.forEach(item => {
-        const meta = getCompanyMeta(item.companyId);
-        const groupKey = `${meta.method}__${meta.id}`;
+        const meta = getTaxItemGroupInfo(trip, item);
+        const groupKey = meta.groupKey;
         if (!companyMap.has(groupKey)) {
           companyMap.set(groupKey, {
             ...meta,
@@ -19662,7 +19491,7 @@
                                 }">
                                   退 ¥${Number(r.taxAmount || 0).toLocaleString()}
                                 </span>
-                                ${!isSettlementLocked ? `
+                                ${!isSettlementLocked && !r.completed ? `
                                   <button type="button" data-tax-action="edit-refund" data-tax-refund-id="${escapeAttr(r.id)}"
                                     onclick="handleTaxActionClick(event)" title="編輯"
                                     class="inline-flex items-center justify-center w-6 h-6 rounded-md text-[#7D766D] hover:text-[#3A3734] hover:bg-white text-xs cursor-pointer">
@@ -19843,13 +19672,13 @@
         <div class="grid grid-cols-2 gap-1.5">
           <label class="block min-w-0">
             <span class="block mb-0.5 text-[10px] text-[#7D766D]">含稅金額（¥）</span>
-            <input type="number" inputmode="numeric" data-b-total value="${prefillTotal}" placeholder="含稅金額"
+            <input type="number" min="0" inputmode="numeric" data-b-total value="${prefillTotal}" placeholder="含稅金額"
               oninput="recalcBatchDraftRow(this)"
               class="w-full min-w-0 h-7 px-2 rounded border border-[#EAE6DF] bg-[#FAF9F6] text-[11px] text-[#3A3734] tabular-nums focus:border-[#8C7A6B] focus:outline-none">
           </label>
           <label class="block min-w-0">
             <span class="block mb-0.5 text-[10px] font-medium text-[#5E7867]">退稅額（¥）</span>
-            <input type="number" inputmode="numeric" data-b-tax value="${prefillTax}" placeholder="退稅額（可按系統填）"
+            <input type="number" min="0" inputmode="numeric" data-b-tax value="${prefillTax}" placeholder="退稅額（可按系統填）"
               class="w-full min-w-0 h-7 px-2 rounded border border-[#5E7867]/40 bg-[#E9EFEA]/60 text-[11px] font-bold text-[#5E7867] tabular-nums focus:border-[#5E7867] focus:outline-none">
           </label>
         </div>
@@ -19884,6 +19713,11 @@
       const list = ensureTripTaxRefunds(trip);
       const companies = ensureTripTaxCompanies(trip);
       const existing = editId ? list.find(r => r.id === editId) : null;
+      if (editId && !existing) return;
+      if (existing?.completed || existing?.taxSettlementSnapshot?.groupKey) {
+        showToast('請先取消本組核銷，再編輯退稅明細');
+        return;
+      }
 
       const daysList = Array.isArray(trip.days) ? trip.days.filter(d => d && d.date) : [];
       const now = new Date();
@@ -20000,20 +19834,20 @@
                 </div>
               </div>
 
-              <input type="number" inputmode="numeric" id="trTotalInput" value="${escapeHtml(String(initTotal))}" placeholder="輸入收據含稅總額（例如 11000）"
+              <input type="number" min="0" inputmode="numeric" id="trTotalInput" value="${escapeHtml(String(initTotal))}" placeholder="輸入收據含稅總額（例如 11000）"
                 oninput="recalcTaxFromTotal()"
                 class="w-full h-9 px-3 rounded-xl border border-[#EAE6DF] bg-[#F7F6F2] text-sm font-bold text-[#3A3734] tabular-nums">
 
               <div class="grid grid-cols-2 gap-2 pt-0.5">
                 <div>
                   <label for="trNetInput" class="block text-[11px] text-[#7D766D] mb-1">未稅金額（¥）</label>
-                  <input type="number" inputmode="numeric" id="trNetInput" value="${escapeHtml(String(initNet))}" placeholder="0"
+                  <input type="number" min="0" inputmode="numeric" id="trNetInput" value="${escapeHtml(String(initNet))}" placeholder="0"
                     oninput="recalcTotalFromParts()"
                     class="w-full h-9 px-2.5 rounded-xl border border-[#EAE6DF] bg-[#F7F6F2] font-medium text-[#3A3734] tabular-nums">
                 </div>
                 <div>
                   <label for="trTaxInput" class="block text-[11px] text-[#5E7867] font-semibold mb-1">退稅額（¥）</label>
-                  <input type="number" inputmode="numeric" id="trTaxInput" value="${escapeHtml(String(initTax))}" placeholder="0"
+                  <input type="number" min="0" inputmode="numeric" id="trTaxInput" value="${escapeHtml(String(initTax))}" placeholder="0"
                     oninput="recalcTotalFromParts()"
                     class="w-full h-9 px-2.5 rounded-xl border border-[#5E7867]/40 bg-[#E9EFEA]/60 font-bold text-[#5E7867] tabular-nums">
                 </div>
@@ -20123,6 +19957,13 @@
       postTripTaxCompanyExpanded[groupKey] = true;
     }
 
+    function parseTaxInputAmount(rawValue) {
+      const text = String(rawValue ?? '').trim();
+      if (!text) return 0;
+      const amount = Number(text);
+      return Number.isFinite(amount) && amount >= 0 ? amount : null;
+    }
+
     function saveTaxRefundFromModal(editId) {
       const trip = getActiveTrip();
       if (!guardTripUnlocked(trip)) return;
@@ -20137,19 +19978,33 @@
 
       const companyId = (document.getElementById('trCompanySelect')?.value || '').trim();
       const list = ensureTripTaxRefunds(trip);
+      const existing = editId ? list.find(r => r.id === editId) : null;
+      if (editId && !existing) return;
+      if (existing?.completed || existing?.taxSettlementSnapshot?.groupKey) {
+        showToast('請先取消本組核銷，再編輯退稅明細');
+        return;
+      }
+      if (companyId && !ensureTripTaxCompanies(trip).some(c => c.id === companyId)) {
+        showToast('此退稅公司已不存在，請重新選擇或留空');
+        return;
+      }
 
       const isBatchMode = !editId && !document.getElementById('trBatchSection')?.classList.contains('hidden');
       if (isBatchMode) {
         const rows = Array.from(document.querySelectorAll('#trBatchRows [data-batch-row-id]'));
-        let addedCount = 0;
+        // 先檢查全部明細，再整批寫入，避免其中一列有錯而留下半批資料。
+        const drafts = [];
 
-        rows.forEach(row => {
+        for (const [idx, row] of rows.entries()) {
           const mVal = (row.querySelector('[data-b-merchant]')?.value || '').trim();
           const rVal = row.querySelector('[data-b-rate]')?.value || '10';
-          const tVal = Number(row.querySelector('[data-b-total]')?.value) || 0;
-          const xVal = Number(row.querySelector('[data-b-tax]')?.value) || 0;
-
-          if (tVal <= 0 && xVal <= 0) return;
+          const tVal = parseTaxInputAmount(row.querySelector('[data-b-total]')?.value);
+          const xVal = parseTaxInputAmount(row.querySelector('[data-b-tax]')?.value);
+          if (tVal === null || xVal === null) {
+            showToast(`第 ${idx + 1} 筆金額須為 0 或以上的有效數字`);
+            return;
+          }
+          if (tVal === 0 && xVal === 0) continue;
 
           const parsedRate = rVal === 'mixed' ? 'mixed' : (Number(rVal) || 10);
           const netVal = typeof parsedRate === 'number' && tVal > 0
@@ -20158,7 +20013,11 @@
           const finalTax = xVal > 0 ? xVal : (typeof parsedRate === 'number' && tVal > 0 ? Math.max(0, tVal - netVal) : 0);
           const finalTotal = tVal > 0 ? tVal : (netVal + finalTax);
 
-          list.push({
+          if (!Number.isFinite(finalTotal) || (tVal > 0 && finalTax > finalTotal)) {
+            showToast(`第 ${idx + 1} 筆退稅額不可超過含稅金額`);
+            return;
+          }
+          drafts.push({
             id: generateIndependentItemId('tr'),
             date,
             time,
@@ -20170,24 +20029,33 @@
             taxRate: parsedRate,
             completed: false
           });
-          addedCount++;
-        });
+        }
 
-        if (addedCount === 0) {
+        if (drafts.length === 0) {
           showToast('請至少填寫一筆含稅金額或退稅額');
           return;
         }
 
-        finalizeTaxRefundSave(trip, companyId, `已新增 ${addedCount} 筆退稅紀錄`);
+        list.push(...drafts);
+        finalizeTaxRefundSave(trip, companyId, `已新增 ${drafts.length} 筆退稅紀錄`);
         return;
       }
 
       const merchant = (document.getElementById('trMerchantInput')?.value || '').trim();
       const rawRate = document.getElementById('trRateGroup')?.dataset.rate;
       const taxRate = rawRate === 'mixed' ? 'mixed' : (Number(rawRate) || 10);
-      const taxFreeAmount = Number(document.getElementById('trNetInput')?.value) || 0;
-      const taxAmount = Number(document.getElementById('trTaxInput')?.value) || 0;
-      const totalAmount = (Number(document.getElementById('trTotalInput')?.value) || 0) || (taxFreeAmount + taxAmount);
+      const taxFreeAmount = parseTaxInputAmount(document.getElementById('trNetInput')?.value);
+      const taxAmount = parseTaxInputAmount(document.getElementById('trTaxInput')?.value);
+      const inputTotal = parseTaxInputAmount(document.getElementById('trTotalInput')?.value);
+      if (taxFreeAmount === null || taxAmount === null || inputTotal === null) {
+        showToast('含稅、未稅與退稅金額須為 0 或以上的有效數字');
+        return;
+      }
+      const totalAmount = inputTotal || (taxFreeAmount + taxAmount);
+      if (!Number.isFinite(totalAmount) || taxAmount > totalAmount) {
+        showToast('請確認含稅金額，退稅額不可超過含稅金額');
+        return;
+      }
 
       if (totalAmount <= 0 && taxAmount <= 0) {
         showToast('請輸入消費金額或退稅額');
@@ -20366,7 +20234,13 @@
         const tripIds = candidate.trips.map(t => String(t.id || '').trim());
         if (tripIds.some(id => !id)) throw new Error('有旅程缺少 ID');
         if (new Set(tripIds).size !== tripIds.length) throw new Error('備份內有重複的旅程 ID');
+        validateImportCollections(candidate, 'backup');
         candidate.trips.forEach((trip, tripIndex) => {
+          try {
+            validateImportCollections(trip, 'trips');
+          } catch (err) {
+            throw new Error('第 ' + (tripIndex + 1) + ' 趟旅程「' + (trip.name || trip.id) + '」：' + (err?.message || '集合格式錯誤'));
+          }
           trip.days.forEach((day, dayIndex) => {
             if (!day || typeof day !== 'object' || Array.isArray(day)) {
               throw new Error(`第 ${tripIndex + 1} 趟旅程的第 ${dayIndex + 1} 天格式錯誤`);
@@ -20378,7 +20252,7 @@
         });
         ensureStateCollections(candidate);
         candidate.trips.forEach(t => {
-          if (typeof normalizeTrip === 'function') normalizeTrip(t);
+          if (typeof normalizeTrip === 'function') normalizeTrip(t, candidate);
           if (typeof syncAllBookingsToDays === 'function') syncAllBookingsToDays(t);
         });
       } catch (err) {
@@ -20959,6 +20833,7 @@
     }
 
     function normalizeImportedTrip(trip) {
+      validateImportCollections(trip, 'trips');
       const normalized = { ...trip };
       if (typeof normalized.isLocked !== 'boolean') {
         normalized.isLocked = Boolean(normalized.locked);
@@ -21010,7 +20885,7 @@
     function validateImportCollections(record, target) {
       const check = (obj, field, path, allowLegacyStrings = false) => {
         const value = obj[field];
-        if (value === undefined || value === null) return [];
+        if (value === undefined) return [];
         if (!Array.isArray(value)) throw new Error(`${path}須為陣列`);
         value.forEach((item, index) => {
           if (allowLegacyStrings && typeof item === 'string') return;
@@ -21024,10 +20899,11 @@
       if (target === 'trips') {
         ['flights', 'hotels', 'reservations', 'shoppingList', 'candidateEvents',
           'quickShopNotes', 'prepChecklist', 'pendingBookings', 'transitBookings',
-          'taxRefunds', 'taxCompanies', 'topPicks'].forEach(field => {
+          'taxRefunds', 'taxCompanies', 'topPicks', 'routeMaps'].forEach(field => {
           // 舊版 quickShopNotes 可能是字串清單。
-          check(record, field, field, field === 'quickShopNotes');
+          check(record, field, field, field === 'quickShopNotes' || field === 'routeMaps');
         });
+        validatePendingBookingIds(record);
         check(record, 'days', 'days').forEach((day, index) => {
           check(day, 'events', `days[${index}].events`).forEach((ev, i) =>
             checkShopping(ev, `days[${index}].events[${i}]`));
@@ -21038,6 +20914,12 @@
           checkShopping(item, `candidateEvents[${i}]`));
       } else if (target === 'candidateVault') {
         checkShopping(record, 'candidateVault');
+      } else if (target === 'backup') {
+        // 全域集合也不得被 ensureStateCollections 靜默轉為空陣列。
+        ['masterShoppingVault', 'hotelVault', 'candidateVault', 'packingTemplates',
+          'taxCompanyVault', 'luxuryVault'].forEach(field => check(record, field, field));
+        check(record, 'candidateVault', 'candidateVault').forEach((item, i) =>
+          checkShopping(item, 'candidateVault[' + i + ']'));
       }
     }
 
@@ -21067,7 +20949,8 @@
         let normalized;
         try {
           const isolated = deepCloneWithoutSharedRef(rawItem);
-          if (normalizeFn === normalizeImportedTrip || normalizeFn === normalizeImportedCandidate) {
+          // 旅程由 normalizeImportedTrip 統一先驗證再正規化；候選靈感庫維持原驗證。
+          if (normalizeFn === normalizeImportedCandidate) {
             validateImportCollections(isolated, target);
           }
           normalized = typeof normalizeFn === 'function' ? normalizeFn(isolated) : isolated;
@@ -21270,6 +21153,7 @@
           } else if (parsed && parsed.id && parsed.name && Array.isArray(parsed.days)) {
             const normalizedTrip = normalizeImportedTrip(parsed);
             const importSingleTrip = () => {
+              const previousSelectedDayIndex = selectedDayIndex;
               const stats = mergeRecordsById(appState.trips, [normalizedTrip], {
                 target: 'trips',
                 overwrite: true,
@@ -21285,7 +21169,10 @@
               appState.activeTripId = normalizedTrip.id;
               appState.activeViewMode = 'trip';
               selectedDayIndex = resolveInitialSelectedDay(normalizedTrip);
-              if (!saveState()) return;
+              if (!saveState()) {
+                selectedDayIndex = previousSelectedDayIndex;
+                return;
+              }
               closeModal();
               renderApp();
               showToast(`已匯入單趟旅程「${normalizedTrip.name}」`);
@@ -21311,7 +21198,9 @@
             showToast('備份格式不符，請確認檔案內容');
           }
         } catch (err) {
-          showToast('無法解析 JSON 檔案');
+          showToast(err instanceof SyntaxError
+            ? '無法解析 JSON 檔案'
+            : 'JSON 資料檢查失敗，原資料未變更：' + (err?.message || '格式不正確'));
         } finally {
           if (input) {
             input.disabled = false;
