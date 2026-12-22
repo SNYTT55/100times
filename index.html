@@ -4,7 +4,7 @@
   <link rel="apple-touch-icon" href="icon.png">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>旅行規劃FC</title>
+  <title>旅行規劃code748</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1005,7 +1005,6 @@
   #mainContent .ui6-shop-group > div:first-child > div:first-child { flex-wrap: wrap; }
   #mainContent .ui6-shop-idea-row { border-radius: 10px; overflow-wrap: anywhere; }
   #mainContent .ui6-shop-idea-row > div:first-child > div:first-child { align-items: flex-start; }
-  #mainContent .ui6-shop-idea-row > div:first-child > div:first-child > button[aria-pressed] { margin-top: 2px; }
   #mainContent .ui6-trip-shop-row { border-color: var(--ui-divider); flex-wrap: wrap; }
   #mainContent .ui6-trip-shop-row > label { flex: 1 1 150px; }
   #mainContent .ui6-trip-shop-row > div:last-child { margin-left: auto; }
@@ -1042,7 +1041,7 @@
   #mainContent .ui6-tax-method { border-color: var(--ui-divider); border-radius: 10px; }
   #mainContent .ui6-tax-method > div:first-child > button:first-child > span.truncate,
   #mainContent .ui6-tax-method > div[class~="tabular-nums"] > span.truncate { white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; }
-  #mainContent .ui6-tax-metrics > div { min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
+  #mainContent .ui6-tax-metrics > div { min-width: 0; overflow-wrap: anywhere; line-height: 1.4; padding-block: 8px; }
   #mainContent .ui6-tax-metrics > div > div:nth-child(2) { font-variant-numeric: tabular-nums; font-weight: 700; }
   #mainContent .ui6-tax-company { overflow-wrap: anywhere; }
 
@@ -1183,6 +1182,61 @@
   #mainContent .ui6-ticket :is(button, a),
   #mainContent .ui6-prep-panel :is(button, a) { -webkit-tap-highlight-color: transparent; }
 
+  /* 靈感庫共用卡片：保留各自狀態配色，統一尺寸、標籤及操作。 */
+  #mainContent .ui-vault-item-card {
+    --vault-hit: 28px;
+    --vault-gap: 4px;
+    border-radius: 12px; padding: 12px; min-width: 0;
+  }
+  #mainContent .ui-vault-item-card > :not([hidden]) ~ :not([hidden]) { margin-top: 8px; }
+  #mainContent .ui-vault-item-card .ui-vault-card-head { flex-wrap: wrap; align-items: flex-start; gap: 4px 8px; }
+  #mainContent .ui-vault-item-card .ui-vault-card-head > :first-child { flex: 1 1 128px; min-width: 0; }
+  #mainContent .ui-vault-item-card .ui-vault-card-actions {
+    margin-left: auto; gap: 3px; flex-wrap: wrap; max-width: 100%; justify-content: flex-end;
+  }
+  #mainContent .ui-vault-item-card .ui-vault-card-actions > :is(button,a) {
+    width: var(--vault-hit); height: var(--vault-hit); min-width: var(--vault-hit); min-height: var(--vault-hit);
+    flex-shrink: 0; border-radius: 8px;
+  }
+  #mainContent .ui-vault-item-card .ui-vault-card-actions > button[title="刪除"],
+  #mainContent .ui-vault-item-card .ui-vault-card-actions > button[title="刪除整組"] { margin-left: 2px; }
+  #mainContent .ui-vault-item-card .ui-vault-location {
+    max-width: 100%; min-width: 0; padding: 2px 8px; border-radius: 6px;
+    background: #F4F7F5; border: 1px solid #D4DED6; color: #5E7867;
+    font-size: 11px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere;
+  }
+  #mainContent .ui-vault-item-card .ui-vault-card-footer { padding-top: 6px; }
+  #mainContent .ui-vault-item-card .ui-vault-transfer {
+    min-height: 30px; height: auto; max-width: 100%; padding: 4px 10px; border-radius: 8px;
+    white-space: normal; line-height: 1.35; text-align: center;
+  }
+  #mainContent .ui-vault-item-card .ui-vault-identity { gap: var(--vault-gap); }
+  #mainContent .ui-vault-item-card .ui-vault-state-toggle {
+    width: var(--vault-hit); height: var(--vault-hit); margin-top: 0; padding: 0;
+    border: 0; background: transparent; border-radius: 6px; flex-shrink: 0;
+  }
+  #mainContent .ui-vault-item-card .ui-vault-state-toggle:hover .ui-vault-state-mark { border-color: #5E7867; }
+  #mainContent .ui-vault-item-card .ui-vault-state-toggle:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 1px; }
+  #mainContent .ui-vault-item-card .ui-vault-title-line { padding-top: 3px; }
+  #mainContent .ui-vault-item-card .ui-vault-title-line .ui6-shop-name { flex: 0 1 auto; }
+  #mainContent .ui-vault-item-card .ui-vault-item-detail { padding-left: calc(var(--vault-hit) + var(--vault-gap)); }
+  #mainContent .ui-vault-item-card[data-vault-state="watching"] .ui-vault-card-footer { border-color: #D9E2DB; }
+  #mainContent .ui-vault-item-card[data-vault-state="bought"] .ui-vault-card-footer { border-color: #C6D5C9; }
+  #mainContent .ui-vault-item-card[data-vault-state="skipped"] .ui-vault-card-footer { border-color: #D8D2C8; }
+  #mainContent .ui-vault-composer > div:nth-child(2) > input { height: 32px; }
+  #mainContent .ui-vault-composer > div:first-child > :is(input,select,button) { height: 36px; min-height: 36px; }
+
+  /* 當日資訊的主次：不更動正式預訂的紅色、日期切換或資料。 */
+  #mainContent .daily-event-card .daily-event-title-row { padding-block: 2px; }
+  #mainContent .daily-event-card .daily-event-title-main > :is(div,button) { font-weight: 650; }
+  #mainContent .ui-daily-secondary { color: var(--muji-muted); line-height: 1.5; }
+  #mainContent .ui-daily-secondary > span { min-width: 0; overflow-wrap: anywhere; }
+  #mainContent .ui-daily-secondary > i { margin-top: 2px; }
+  #mainContent .ui-daily-quick-empty > span { min-width: 0; overflow-wrap: anywhere; }
+  #mainContent .ui-daily-quick-item { flex-wrap: wrap; row-gap: 4px; }
+  #mainContent .ui-daily-quick-item > label { flex: 1 1 125px; overflow-wrap: anywhere; }
+  #mainContent .ui-daily-quick-note { flex: 0 1 auto; max-width: 100%; overflow-wrap: anywhere; }
+
   /* 旅程摘要、全覽、票券長文字及退稅結算：恢復已定案防溢出規則。 */
   #mainContent .ui6-trip-summary > .inline-grid { max-width: 100%; grid-template-columns: repeat(3,minmax(0,1fr)); }
   #mainContent .ui6-trip-summary > .inline-grid > button { min-height: 30px; overflow-wrap: anywhere; line-height: 1.35; }
@@ -1218,6 +1272,14 @@
     }
     #mainContent .ui8-tax-settle > div:first-child > div:first-child select[data-tax-change="currency"] { width: auto !important; min-width: 76px; }
     #mainContent .ui8-tax-settle [data-tax-change="received"] { width: 100% !important; }
+    #mainContent :is(.ui6-vault-card,.ui6-shop-idea-row).ui-vault-item-card { --vault-hit: 36px; padding: 10px; }
+    #mainContent .ui-vault-item-card .ui-vault-title-line { padding-top: 7px; }
+    #mainContent .ui-vault-item-card .ui-vault-transfer { min-height: 34px; }
+    #mainContent .ui-vault-item-card .ui-vault-card-footer > span { height: auto; min-height: 26px; padding-block: 4px; line-height: 1.35; white-space: normal; }
+    #mainContent .daily-event-card .daily-event-actions > :is(button,a):not([data-copy-val]),
+    #mainContent .ui7-day-subcard .daily-event-header > div:last-child > :is(button,a) { min-width: 32px; min-height: 32px; }
+    #mainContent .daily-event-card .daily-event-actions > button[title="刪除"] { margin-left: 2px; }
+    #mainContent .ui-daily-quick-item > label { min-height: 32px; }
     #mainContent .daily-timeline { padding-left: 12px; }
     #mainContent .daily-timeline > div[id^="daily"] > span:first-child { left: -17.5px; }
     #mainContent .daily-timeline > :not([hidden]) ~ :not([hidden]) { margin-top: 10px; }
@@ -1428,6 +1490,8 @@
     color: var(--muji-muted); font-size: 11px; font-weight: 400;
     white-space: normal; overflow-wrap: anywhere;
   }
+  #mainContent .ui-pending-overview-detail { gap: 3px 8px; }
+  #mainContent .ui-pending-overview-count { color: var(--record-pending-ready); margin-left: auto; max-width: 100%; overflow-wrap: anywhere; }
   #mainContent .ui-pending-overview-opening:is([data-opening-presentation="open"],[data-opening-presentation="soon"]) {
     color: var(--record-pending-ready); font-weight: 600;
   }
@@ -5940,7 +6004,10 @@
       const dateLabel = opening.date
         ? formatShortDate(opening.date) + (opening.time ? ' ' + opening.time : '')
         : '';
-      const hint = presentation.state === 'upcoming' ? '開放預約' : presentation.label;
+      const openCount = rows.filter(row => row.opening.state === 'open').length;
+      const hint = presentation.state === 'soon' && dateLabel
+        ? `${dateLabel} 即將開放`
+        : formatPendingOpeningHint(opening);
 
       return `
         <button type="button" class="ui-pending-overview w-full text-left border rounded-xl px-2.5 py-2 space-y-1 cursor-pointer transition-colors"
@@ -5953,8 +6020,11 @@
             <span class="font-normal shrink-0">查看 →</span>
           </span>
           <span class="ui-pending-name block text-xs font-medium text-[#3A3734] leading-snug">${escapeHtml(pb.name || '未命名預約')}</span>
-          <span class="ui-pending-overview-opening block text-[11px] tabular-nums leading-snug" data-opening-presentation="${presentation.state}">
-            ${escapeHtml(hint)}${dateLabel ? '：' + escapeHtml(dateLabel) : ''}
+          <span class="ui-pending-overview-detail flex items-baseline justify-between gap-1.5 flex-wrap">
+            <span class="ui-pending-overview-opening block text-[11px] tabular-nums leading-snug" data-opening-presentation="${presentation.state}">
+              ${escapeHtml(hint)}
+            </span>
+            ${pending.length > 1 && openCount > 0 ? `<span class="ui-pending-overview-count text-[10px] font-medium tabular-nums">${openCount} 項已開放</span>` : ''}
           </span>
         </button>
       `;
@@ -6143,7 +6213,7 @@
             </div>
           </div>
 
-          <form onsubmit="addOverviewCandidateQuick(event)" class="ui6-list-composer muji-card p-3 space-y-2 text-xs">
+          <form onsubmit="addOverviewCandidateQuick(event)" class="ui6-list-composer ui-vault-composer muji-card p-3 space-y-2 text-xs">
             <div class="flex gap-1.5">
               <select id="ovCandCat"
                 class="h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-2 font-medium text-[#3A3734] shrink-0">
@@ -6222,8 +6292,8 @@
             const safeMapUrl = sanitizeUrl(c.mapUrl);
 
             return `
-              <div class="ui6-vault-card muji-card p-3.5 space-y-2 ${isStarred ? 'border-[#E6D4AA] bg-[#FFFEFA]' : ''}">
-                <div class="flex items-start justify-between gap-2">
+              <div class="ui6-vault-card ui-vault-item-card muji-card p-3.5 space-y-2 ${isStarred ? 'border-[#E6D4AA] bg-[#FFFEFA]' : ''}">
+                <div class="ui-vault-card-head flex items-start justify-between gap-2">
                   <div class="min-w-0 flex-1 space-y-1">
                     <div class="flex items-center gap-1.5 flex-wrap">
                       ${isGroupBundle ? `
@@ -6233,7 +6303,7 @@
                       ` : ''}
                       ${displayLoc ? `
                         <span title="${escapeAttr(displayLoc)}"
-                          class="max-w-[160px] truncate text-[11px] font-medium text-[#5E7867] bg-[#F4F7F5] border border-[#5E7867]/25 px-2 py-0.5 rounded-md">
+                          class="ui-vault-location max-w-full min-w-0 break-words text-[11px] font-medium text-[#5E7867] bg-[#F4F7F5] border border-[#5E7867]/25 px-2 py-0.5 rounded-md leading-snug">
                           ${escapeHtml(displayLoc)}
                         </span>
                       ` : ''}
@@ -6243,7 +6313,7 @@
                     </h3>
                   </div>
 
-                  <div class="flex items-center gap-0.5 shrink-0">
+                  <div class="ui-vault-card-actions flex items-center gap-0.5 shrink-0">
                     <button type="button" onclick="toggleCandidateVaultStar('${escapeJsAttr(c.id)}')"
                       title="${isStarred ? '取消置頂' : '標記置頂'}"
                       aria-label="${isStarred ? '取消置頂' : '標記置頂'}"
@@ -6324,9 +6394,9 @@
                 ${!isGroupBundle && c.note ? `<p class="text-xs text-[#7D766D] leading-relaxed whitespace-pre-line">${escapeHtml(c.note)}</p>` : ''}
 
                 ${appState.trips.length > 0 ? `
-                  <div class="pt-1.5 border-t border-[#EAE6DF] flex justify-end">
+                  <div class="ui-vault-card-footer pt-1.5 border-t border-[#EAE6DF] flex justify-end">
                     <button type="button" onclick="openAssignVaultCandidateToTripModal('${escapeJsAttr(c.id)}')"
-                      class="h-7 bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2.5 rounded-lg text-[11px] font-medium leading-none cursor-pointer transition-colors inline-flex items-center gap-1">
+                      class="ui-vault-transfer h-7 bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2.5 rounded-lg text-[11px] font-medium leading-none cursor-pointer transition-colors inline-flex items-center gap-1">
                       <i class="${isStarred ? 'fa-solid fa-clone' : 'fa-solid fa-plus'} text-[10px]" aria-hidden="true"></i>
                       <span>${isStarred ? '複製到其他旅程' : '帶入到其他旅程'}</span>
                     </button>
@@ -6617,7 +6687,7 @@
         </div>
 
         ${composerMode === 'inline' ? `
-          <form onsubmit="addOverviewIdeaQuick(event)" class="ui6-list-composer muji-card p-3 space-y-2 text-xs">
+          <form onsubmit="addOverviewIdeaQuick(event)" class="ui6-list-composer ui-vault-composer muji-card p-3 space-y-2 text-xs">
             <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5">
               <input type="text" id="ovIdeaBrand" placeholder="品牌（選填，如 DIOR）"
                 class="w-32 h-9 bg-[#F7F6F2] border border-[#EAE6DF] focus:border-[#8C7A6B] focus:outline-none rounded-xl px-2.5 text-[11px]">
@@ -6692,19 +6762,21 @@
                     const cardTone = permanent
                       ? (st === 'bought'
                         ? 'border-[#AEC1B1] bg-[#E9EFEA]'
-                        : 'border-[#BCCBC1] bg-[#F4F7F5]')
+                        : st === 'skipped'
+                          ? 'border-[#D8D2C8] bg-[#EFECE6]'
+                          : 'border-[#BCCBC1] bg-[#F4F7F5]')
                       : 'border-[#E6E1D8] bg-white';
                     const nameTone = permanent
-                      ? (st === 'skipped' ? 'line-through text-[#9A9288]' : st === 'bought' ? 'text-[#6E6A63]' : 'text-[#3A3734]')
+                      ? (st === 'skipped' ? 'text-[#6E6257]' : st === 'bought' ? 'text-[#6E6A63]' : 'text-[#3A3734]')
                       : 'text-[#3A3734]';
-                    const actionButtonCls = 'h-7 bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2.5 rounded-lg text-[11px] font-medium leading-none cursor-pointer transition-colors inline-flex items-center justify-center gap-1 max-w-full';
+                    const actionButtonCls = 'ui-vault-transfer h-7 bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2.5 rounded-lg text-[11px] font-medium leading-none cursor-pointer transition-colors inline-flex items-center justify-center gap-1 max-w-full';
 
                     return `
-                      <div class="ui6-shop-idea-row rounded-xl border px-3 py-2.5 space-y-1.5 transition-colors ${cardTone}">
-                        <div class="flex items-start justify-between gap-2">
-                          <div class="flex items-start gap-2 min-w-0 flex-1">
+                      <div class="ui6-shop-idea-row ui-vault-item-card rounded-xl border px-3 py-2.5 space-y-1.5 transition-colors ${cardTone}" data-vault-state="${!permanent ? 'ordinary' : st === 'bought' ? 'bought' : st === 'skipped' ? 'skipped' : 'watching'}">
+                        <div class="ui-vault-card-head flex items-start justify-between gap-2">
+                          <div class="ui-vault-identity flex items-start gap-2 min-w-0 flex-1">
                             ${renderLuxuryCheckButton(st, m.id, 'cycleShoppingIdeaStatus', permanent)}
-                            <div class="flex flex-1 min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+                            <div class="ui-vault-title-line flex flex-1 min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
                               ${permanent ? `
                                 <button type="button" onclick="cycleShoppingIdeaStatus('${escapeJsAttr(m.id)}')" title="切換購買狀態"
                                   style="flex:0 1 auto" class="ui6-shop-name max-w-full min-w-0 text-sm font-semibold leading-snug whitespace-normal break-words text-left cursor-pointer ${nameTone}">${escapeHtml(m.name || '')}</button>
@@ -6712,7 +6784,7 @@
                                 <span style="flex:0 1 auto" class="ui6-shop-name max-w-full min-w-0 text-sm font-semibold leading-snug whitespace-normal break-words ${nameTone}">${escapeHtml(m.name || '')}</span>
                               `}
                               ${m.defaultLocation ? `
-                                <span title="${escapeAttr(m.defaultLocation)}" class="max-w-full min-w-0 break-words text-[11px] font-medium text-[#5E7867] bg-[#F4F7F5] border border-[#5E7867]/25 px-2 py-0.5 rounded-md leading-snug">${escapeHtml(m.defaultLocation)}</span>
+                                <span title="${escapeAttr(m.defaultLocation)}" class="ui-vault-location max-w-full min-w-0 break-words text-[11px] font-medium text-[#5E7867] bg-[#F4F7F5] border border-[#5E7867]/25 px-2 py-0.5 rounded-md leading-snug">${escapeHtml(m.defaultLocation)}</span>
                               ` : ''}
                               ${permanent ? `
                                 <span class="shrink-0 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[10px] font-medium leading-snug ${
@@ -6729,7 +6801,7 @@
                             </div>
                           </div>
 
-                          <div class="flex items-center gap-0.5 shrink-0">
+                          <div class="ui-vault-card-actions flex items-center gap-0.5 shrink-0">
                             <button type="button" onclick="openEditVaultItemModal('${escapeJsAttr(m.id)}')" title="編輯" aria-label="編輯購物靈感"
                               class="w-7 h-7 rounded-lg text-[#7D766D] hover:text-[#3A3734] hover:bg-[#EFECE6] inline-flex items-center justify-center text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
                             <button type="button" onclick="deleteVaultShopItem('${escapeJsAttr(m.id)}')" title="刪除" aria-label="刪除購物靈感"
@@ -6738,7 +6810,7 @@
                         </div>
 
                         ${(m.category || m.lastBoughtInfo || m.note) ? `
-                          <div class="pl-6 space-y-1 text-[11px] text-[#7D766D] leading-relaxed break-words">
+                          <div class="ui-vault-item-detail space-y-1 text-[11px] text-[#7D766D] leading-relaxed break-words">
                             ${(m.category || m.lastBoughtInfo) ? `
                               <div class="flex items-center gap-1.5 flex-wrap">
                                 ${m.category ? `<span class="bg-[#F2EFEA] text-[#6E6257] px-2 py-0.5 rounded-md">${escapeHtml(m.category)}</span>` : ''}
@@ -6750,7 +6822,7 @@
                         ` : ''}
 
                         ${allowAddToTrip ? ((alreadyInTrip || !locked) ? `
-                          <div class="pt-1.5 border-t border-[#EAE6DF] flex justify-end">
+                          <div class="ui-vault-card-footer pt-1.5 border-t border-[#EAE6DF] flex justify-end">
                             ${alreadyInTrip ? `
                               <span class="inline-flex items-center h-6 text-[11px] font-medium text-[#5E7867] bg-[#E9EFEA] px-2.5 rounded-lg leading-none">
                                 <i class="fa-solid fa-check mr-1"></i>${boughtInThisTrip ? '本趟已購入完成' : '已在本趟購物清單中'}
@@ -6764,7 +6836,7 @@
                             `}
                           </div>
                         ` : '') : ((appState.trips || []).length > 0 ? `
-                          <div class="pt-1.5 border-t border-[#EAE6DF] flex justify-end">
+                          <div class="ui-vault-card-footer pt-1.5 border-t border-[#EAE6DF] flex justify-end">
                             <button type="button" onclick="openAssignIdeaToTripModal('${escapeJsAttr(m.id)}')"
                               class="${actionButtonCls}">
                               <i class="fa-solid fa-cart-plus text-[10px]" aria-hidden="true"></i>
@@ -11661,14 +11733,14 @@
                     </div>
 
                     ${ev.hours ? `
-                      <div class="text-[11px] text-[#7D766D] flex items-center gap-1.5 pl-6">
+                      <div class="ui-daily-secondary text-[11px] text-[#7D766D] flex items-start gap-1.5 pl-6">
                         <i class="fa-regular fa-clock text-[#8C7A6B] text-[10px] leading-none shrink-0" aria-hidden="true"></i>
                         <span class="leading-snug">營業時間：${escapeHtml(ev.hours)}</span>
                       </div>
                     ` : ''}
 
                     ${ev.address ? `
-                      <div class="text-[11px] text-[#7D766D] flex items-center gap-1.5 leading-snug pl-6">
+                      <div class="ui-daily-secondary text-[11px] text-[#7D766D] flex items-start gap-1.5 leading-snug pl-6">
                         <i class="fa-solid fa-map-pin text-[#8C7A6B] text-[10px] leading-none shrink-0" aria-hidden="true"></i>
                         <span class="break-words min-w-0">${escapeHtml(ev.address)}</span>
                       </div>
@@ -14929,8 +15001,8 @@
 
       if (quickItems.length === 0) {
         return `
-          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#FAF9F6] border border-[#EAE6DF] text-xs">
-            <span class="flex items-center gap-1.5 text-[#7D766D] truncate">
+          <div class="ui-daily-quick-empty flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#FAF9F6] border border-[#EAE6DF] text-xs">
+            <span class="flex items-center gap-1.5 text-[#7D766D] min-w-0">
               <i class="fa-solid fa-bell text-[#B57C2E] text-[10px] shrink-0"></i>
               <span>出門順便買（超商、早餐或臨時小物）</span>
             </span>
@@ -14943,7 +15015,7 @@
       }
 
       return `
-        <section class="bg-[#FDF7E8] border border-[#E8D39E] rounded-xl p-3 space-y-2">
+        <section class="ui-daily-quick-shop bg-[#FAF8F2] border border-[#E8DDC6] rounded-xl p-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5">
               <i class="fa-solid fa-bell text-[#B57C2E] text-xs shrink-0"></i>
@@ -14962,12 +15034,12 @@
 
           <div class="space-y-1.5">
             ${quickItems.map(item => `
-              <div class="flex items-center justify-between gap-2 bg-white/90 hover:bg-white transition-colors px-2.5 py-1.5 rounded-lg border border-[#EFE3C2]">
+              <div class="ui-daily-quick-item flex items-center justify-between gap-2 bg-white/90 hover:bg-white transition-colors px-2.5 py-1.5 rounded-lg border border-[#EAE6DF]">
                 <label class="flex items-center gap-2 min-w-0 flex-1 text-xs cursor-pointer">
                   <input type="checkbox" ${locked ? 'disabled' : `onchange="toggleQuickShopNote('${escapeJsAttr(item.id)}')"`} class="w-3.5 h-3.5 accent-[#B57C2E] rounded shrink-0 disabled:opacity-60">
-                  <span class="font-medium text-[#3A3734] truncate">${escapeHtml(item.name)}</span>
+                  <span class="font-medium text-[#3A3734] min-w-0 break-words">${escapeHtml(item.name)}</span>
                 </label>
-                ${item.note ? `<span class="text-[10px] text-[#7D766D] truncate max-w-[110px]">${escapeHtml(item.note)}</span>` : ''}
+                ${item.note ? `<span class="ui-daily-quick-note text-[10px] text-[#7D766D] min-w-0 break-words">${escapeHtml(item.note)}</span>` : ''}
               </div>
             `).join('')}
           </div>
@@ -15623,26 +15695,6 @@
               </div>
             </div>
 
-            ${isHotel ? `
-              <div class="daily-hotel-room-row flex items-center gap-1.5 flex-wrap min-w-0">
-                ${isHotel && formattedRoomNum ? `
-                  <button type="button" ${!locked ? `onclick="openQuickHotelRoomModal('${escapeJsAttr(ev.autoHotelId)}')"` : 'disabled aria-label="房號"'}
-                    title="${!locked ? '點擊修改房號' : '房號'}"
-                    class="inline-flex items-center gap-1 h-6 text-[11px] font-bold bg-[#E9EFEA] text-[#5E7867] border border-[#5E7867]/30 px-2 rounded-md leading-none ${!locked ? 'cursor-pointer hover:bg-[#DCE6DF] transition-colors' : ''}">
-                    <i class="fa-solid fa-key text-[9px] leading-none" aria-hidden="true"></i>
-                    <span class="leading-none">${escapeHtml(formattedRoomNum)}</span>
-                  </button>
-                ` : (isHotel && !locked ? `
-                  <button type="button" onclick="openQuickHotelRoomModal('${escapeJsAttr(ev.autoHotelId)}')"
-                    class="inline-flex items-center gap-1 h-6 text-[11px] font-medium bg-[#F7F6F2] hover:bg-[#EFECE6] text-[#7D766D] hover:text-[#3A3734] border border-[#EAE6DF] px-2 rounded-md leading-none cursor-pointer transition-colors">
-                    <i class="fa-solid fa-key text-[9px] leading-none opacity-75" aria-hidden="true"></i>
-                    <span class="leading-none">填房號</span>
-                  </button>
-                ` : '')}
-
-              </div>
-            ` : ''}
-
             <div class="daily-event-title-row flex items-start gap-1.5 min-w-0">
               <div class="daily-event-title-main flex items-start gap-1.5 min-w-0 flex-1">
                 <span class="inline-flex items-center justify-center leading-none shrink-0 self-center">
@@ -15666,15 +15718,35 @@
               </div>
             </div>
 
+            ${isHotel ? `
+              <div class="daily-hotel-room-row flex items-center gap-1.5 flex-wrap min-w-0">
+                ${isHotel && formattedRoomNum ? `
+                  <button type="button" ${!locked ? `onclick="openQuickHotelRoomModal('${escapeJsAttr(ev.autoHotelId)}')"` : 'disabled aria-label="房號"'}
+                    title="${!locked ? '點擊修改房號' : '房號'}"
+                    class="inline-flex items-center gap-1 h-6 text-[11px] font-bold bg-[#E9EFEA] text-[#5E7867] border border-[#5E7867]/30 px-2 rounded-md leading-none ${!locked ? 'cursor-pointer hover:bg-[#DCE6DF] transition-colors' : ''}">
+                    <i class="fa-solid fa-key text-[9px] leading-none" aria-hidden="true"></i>
+                    <span class="leading-none">${escapeHtml(formattedRoomNum)}</span>
+                  </button>
+                ` : (isHotel && !locked ? `
+                  <button type="button" onclick="openQuickHotelRoomModal('${escapeJsAttr(ev.autoHotelId)}')"
+                    class="inline-flex items-center gap-1 h-6 text-[11px] font-medium bg-[#F7F6F2] hover:bg-[#EFECE6] text-[#7D766D] hover:text-[#3A3734] border border-[#EAE6DF] px-2 rounded-md leading-none cursor-pointer transition-colors">
+                    <i class="fa-solid fa-key text-[9px] leading-none opacity-75" aria-hidden="true"></i>
+                    <span class="leading-none">填房號</span>
+                  </button>
+                ` : '')}
+
+              </div>
+            ` : ''}
+
             ${ev.hours ? `
-              <div class="text-[11px] text-[#7D766D] flex items-center gap-1.5">
+              <div class="ui-daily-secondary text-[11px] text-[#7D766D] flex items-start gap-1.5">
                 <i class="fa-regular fa-clock text-[#8C7A6B] text-[10px] leading-none shrink-0" aria-hidden="true"></i>
                 <span class="leading-snug">營業時間：${escapeHtml(ev.hours)}</span>
               </div>
             ` : ''}
 
             ${ev.address ? `
-              <div class="text-[11px] text-[#7D766D] flex items-start gap-1.5 leading-snug">
+              <div class="ui-daily-secondary text-[11px] text-[#7D766D] flex items-start gap-1.5 leading-snug">
                 <i class="fa-solid fa-map-pin text-[#8C7A6B] text-[10px] leading-none shrink-0 mt-0.5" aria-hidden="true"></i>
                 <span class="break-words min-w-0">${escapeHtml(ev.address)}</span>
               </div>
@@ -18502,23 +18574,23 @@
       if (st === 'bought') {
         return `
           <button type="button" onclick="${fnName}('${idAttr}')" aria-pressed="true" title="${permanent ? '已買過（點一下切換狀態）' : '點一下移出靈感庫'}" aria-label="${permanent ? '已買過，切換狀態' : '買完，移出靈感庫'}"
-            class="w-4 h-4 rounded-[4px] bg-[#5E7867] border border-[#5E7867] text-white inline-flex items-center justify-center shrink-0 cursor-pointer">
-            <i class="fa-solid fa-check text-[9px]" aria-hidden="true"></i>
+            class="ui-vault-state-toggle inline-flex items-center justify-center shrink-0 cursor-pointer">
+            <span class="ui-vault-state-mark w-4 h-4 rounded-[4px] bg-[#5E7867] border border-[#5E7867] text-white inline-flex items-center justify-center"><i class="fa-solid fa-check text-[9px]" aria-hidden="true"></i></span>
           </button>
         `;
       }
       if (st === 'skipped') {
         return `
           <button type="button" onclick="${fnName}('${idAttr}')" aria-pressed="mixed" title="${permanent ? '保留（點一下改回待買）' : '點一下移出靈感庫'}" aria-label="${permanent ? '保留，改回待買' : '買完，移出靈感庫'}"
-            class="w-4 h-4 rounded-[4px] bg-[#EFECE6] border border-[#C9C2B8] text-[#8C857C] inline-flex items-center justify-center shrink-0 cursor-pointer">
-            <span class="text-[10px] font-semibold leading-none" aria-hidden="true">／</span>
+            class="ui-vault-state-toggle inline-flex items-center justify-center shrink-0 cursor-pointer">
+            <span class="ui-vault-state-mark w-4 h-4 rounded-[4px] bg-[#EFECE6] border border-[#C9C2B8] text-[#8C857C] inline-flex items-center justify-center"><span class="text-[10px] font-semibold leading-none" aria-hidden="true">／</span></span>
           </button>
         `;
       }
       return `
         <button type="button" onclick="${fnName}('${idAttr}')" aria-pressed="false" title="${permanent ? '待買（點一下打勾標記已買過）' : '買完（點一下移出靈感庫）'}" aria-label="${permanent ? '待買，標記已買過' : '買完，移出靈感庫'}"
-          class="w-4 h-4 rounded-[4px] bg-white border border-[#C9C2B8] text-transparent inline-flex items-center justify-center shrink-0 cursor-pointer hover:border-[#5E7867]">
-          <i class="fa-solid fa-check text-[9px]" aria-hidden="true"></i>
+          class="ui-vault-state-toggle inline-flex items-center justify-center shrink-0 cursor-pointer">
+          <span class="ui-vault-state-mark w-4 h-4 rounded-[4px] bg-white border border-[#C9C2B8] text-transparent inline-flex items-center justify-center"><i class="fa-solid fa-check text-[9px]" aria-hidden="true"></i></span>
         </button>
       `;
     }
@@ -20185,9 +20257,9 @@
                 `}
               </div>
 
-              <div class="bg-white border border-[#EAE6DF] rounded-lg px-2 py-1.5">
-                <div class="text-[10px] text-[#7D766D]">實際退稅</div>
-                <div class="text-xs font-bold text-[#5E7867] mt-0.5">
+              <div class="ui-tax-metric-actual ${hasAnyActual ? 'bg-[#E9EFEA] border-[#AEC1B1]' : 'bg-white border-[#EAE6DF]'} border rounded-lg px-2 py-1.5">
+                <div class="text-[10px] ${hasAnyActual ? 'text-[#496653]' : 'text-[#7D766D]'}">實際退稅</div>
+                <div class="text-xs font-bold ${hasAnyActual ? 'text-[#5E7867]' : 'text-[#7D766D]'} mt-0.5">
                   ${hasAnyActual ? `${cfg.symbol}${actualSum.toLocaleString()}` : '未填'}
                 </div>
                 ${actualIsPartial ? `<div class="text-[10px] text-[#8A5A18] mt-0.5">已填 ${settledGroups.length}/${groupsInBucket.length} 家</div>` : ''}
