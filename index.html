@@ -4,7 +4,7 @@
   <link rel="apple-touch-icon" href="icon.png">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>旅行規劃code748</title>
+  <title>旅行規劃Stage6</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2508,9 +2508,22 @@
         'openAddTripShopModal', 'toggleTripShopItem', 'deleteTripShopItem',
         'openAssignShopToEventModal', 'openCandidateModal', 'openRenameGroupCardModal',
         'dissolveCandidateGroupCard', 'deleteCandidate', 'openGroupSubItemEditModal',
-        'ungroupCandidateSubItem', 'deleteVaultShopItem', 'openTransferCandidateModal'
+        'ungroupCandidateSubItem', 'deleteVaultShopItem', 'openTransferCandidateModal',
+        'openTaxRefundModal', 'saveTaxRefundFromModal', 'openTaxCompanyManagerModal',
+        'importGlobalCompaniesToCurrentTrip', 'openFlightModal', 'saveFlight', 'openHotelModal', 'saveHotel',
+        'openEventModal', 'saveEvent', 'openPendingBookingModal', 'openBatchDayTagsModal',
+        'saveCandidate', 'jumpToTripEventTimeline', 'openGroupSubEventModal', 'saveGroupSubEvent', 'saveGroupSubItemEdit',
+        'reorderEventInGroup', 'ungroupSingleEvent', 'toggleEventShopExpand',
+        'openAddNestedShopModal', 'toggleNestedShopItem', 'unassignNestedShopItem',
+        'deleteNestedShopItem', 'toggleTaxCompanyCompleted', 'unlockTaxGroupSettlement',
+        'lockTaxGroupSettlement', 'deleteTaxRefundItem', 'updateGroupActualReceived',
+        'setGroupReceivedCurrency', 'updateGroupFxRate'
       ].forEach((fnName) => {
-        ensureFn(fnName, () => warnMissing(fnName));
+        ensureFn(fnName, (...args) => {
+          if (typeof args[0]?.preventDefault === 'function') args[0].preventDefault();
+          warnMissing(fnName);
+          return false;
+        });
       });
     })();
 
@@ -2898,6 +2911,7 @@
       if (!Array.isArray(trip.candidateEvents)) trip.candidateEvents = [];
       trip.candidateEvents.forEach(c => {
         if (!Array.isArray(c.shoppingItems)) c.shoppingItems = [];
+        normalizeEventCandidateLinks(c);
       });
 
       trip.days = trip.days.filter(d => d && typeof d === 'object' && !Array.isArray(d));
@@ -2920,6 +2934,7 @@
           if (typeof ev.address !== 'string') ev.address = '';
           if (typeof ev.groupName !== 'string') ev.groupName = '';
           if (typeof ev.webUrl !== 'string') ev.webUrl = '';
+          normalizeEventCandidateLinks(ev);
         });
       });
 
@@ -2970,6 +2985,7 @@
 
         parsed.candidateVault.forEach(c => {
           if (!c || typeof c !== 'object') return;
+          normalizeEventCandidateLinks(c);
           const rawLoc = String(c.location || '').trim();
           if (/^\d+\s*個連帶行程$/.test(rawLoc)) {
             c.location = typeof resolveGroupRegionFromItems === 'function'
@@ -3412,10 +3428,100 @@
     }
 
     function sanitizeUrl(rawUrl) {
-      const trimmed = String(rawUrl || '').trim();
-      if (!trimmed) return '';
-      if (/^https?:\/\//i.test(trimmed)) return trimmed;
-      return '';
+      if (typeof rawUrl !== 'string') return '';
+      const trimmed = rawUrl.trim();
+      if (!/^https?:\/\//i.test(trimmed) || /[\u0000-\u001f\u007f]/.test(trimmed)) return '';
+      try {
+        const parsed = new URL(trimmed);
+        return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.hostname
+          ? trimmed
+          : '';
+      } catch {
+        return '';
+      }
+    }
+
+    // 僅辨識明確的 Google Maps 網域與路徑；不把一般官網或相似網域當地圖。
+    function isGoogleMapsLink(rawUrl) {
+      const safeUrl = sanitizeUrl(rawUrl);
+      if (!safeUrl) return false;
+      const parsed = new URL(safeUrl);
+      const host = parsed.hostname.toLowerCase().replace(/\.$/, '');
+      if (host === 'maps.app.goo.gl') return true;
+      if (host === 'goo.gl') return /^\/maps(?:\/|$)/i.test(parsed.pathname);
+      const googleHost = /^(?:(www|maps)\.)?google\.(?:com|[a-z]{2}|(?:co|com)\.[a-z]{2})$/i;
+      if (!googleHost.test(host)) return false;
+      return host.startsWith('maps.') || /^\/maps(?:\/|$)/i.test(parsed.pathname);
+    }
+
+    // webUrl / mapUrl 為正式欄位；舊 url 只補空缺，不覆蓋已設定的有效連結。
+    function resolveRecordLinks(record) {
+      let webUrl = sanitizeUrl(record?.webUrl);
+      let mapUrl = sanitizeUrl(record?.mapUrl);
+      const legacyUrl = sanitizeUrl(record?.url);
+      if (legacyUrl && legacyUrl !== webUrl && legacyUrl !== mapUrl) {
+        if (isGoogleMapsLink(legacyUrl)) {
+          if (!mapUrl) mapUrl = legacyUrl;
+        } else if (!webUrl) {
+          webUrl = legacyUrl;
+        }
+      }
+      return { webUrl, mapUrl };
+    }
+
+    // 僅處理行程／踩點／連帶群組的連結，保留原始 url 與未知欄位供舊版相容。
+    // 無法使用的原始欄位仍保留讓使用者可更正，但不會用來開啟外部連結。
+    function normalizeEventCandidateLinks(record) {
+      const pending = [record];
+      const seen = new Set();
+      while (pending.length) {
+        const item = pending.pop();
+        if (!item || typeof item !== 'object' || Array.isArray(item) || seen.has(item)) continue;
+        seen.add(item);
+        const { webUrl, mapUrl } = resolveRecordLinks(item);
+        if (webUrl) item.webUrl = webUrl;
+        else if (typeof item.webUrl === 'string') item.webUrl = item.webUrl.trim();
+        if (mapUrl) item.mapUrl = mapUrl;
+        else if (typeof item.mapUrl === 'string') item.mapUrl = item.mapUrl.trim();
+        for (const field of ['bundleEvents', 'groupItems']) {
+          if (Array.isArray(item[field])) item[field].forEach(sub => pending.push(sub));
+        }
+      }
+      return record;
+    }
+
+    function copyEventCandidateLinks(record) {
+      return {
+        ...resolveRecordLinks(record),
+        ...(record && Object.prototype.hasOwnProperty.call(record, 'url') ? { url: record.url } : {})
+      };
+    }
+
+    // 編輯時才校驗輸入及更新原有 alias；使用者清空／更換連結後不可由舊 url 復活。
+    // 若未變更相關欄位，保留不一致的舊 url，不自行刪除歷史資料。
+    function editEventCandidateLinks(existing, webValue, mapValue) {
+      const webRaw = String(webValue ?? '').trim();
+      const mapRaw = String(mapValue ?? '').trim();
+      const webUrl = sanitizeUrl(webRaw);
+      const mapUrl = sanitizeUrl(mapRaw);
+      if ((webRaw && !webUrl) || (mapRaw && !mapUrl)) {
+        showToast('請輸入有效的 http:// 或 https:// 連結，或將網址欄留空');
+        return null;
+      }
+      const fields = { webUrl, mapUrl };
+      if (existing && Object.prototype.hasOwnProperty.call(existing, 'url')) {
+        const legacyUrl = sanitizeUrl(existing.url);
+        const previous = resolveRecordLinks(existing);
+        if (legacyUrl) {
+          const slot = legacyUrl === previous.mapUrl && legacyUrl !== previous.webUrl
+            ? 'mapUrl'
+            : legacyUrl === previous.webUrl || !isGoogleMapsLink(legacyUrl) ? 'webUrl' : 'mapUrl';
+          fields.url = previous[slot] !== fields[slot] ? fields[slot] : existing.url;
+        } else {
+          fields.url = existing.url;
+        }
+      }
+      return fields;
     }
 
     function formatNormalizedJapanLocation(rawText) {
@@ -3449,8 +3555,8 @@
     }
 
     function parseGoogleMapsUrlForCandidate(rawUrl) {
-      const urlStr = String(rawUrl || '').trim();
-      if (!urlStr) return { placeName: '', detectedArea: '' };
+      const urlStr = sanitizeUrl(rawUrl);
+      if (!urlStr || !isGoogleMapsLink(urlStr)) return { placeName: '', detectedArea: '' };
 
       let decoded = urlStr;
       try {
@@ -3479,7 +3585,7 @@
       if (parsed.placeName && nameEl && !nameEl.value.trim()) {
         nameEl.value = parsed.placeName;
       }
-      if (parsed.detectedArea && locEl) {
+      if (parsed.detectedArea && locEl && !locEl.value.trim()) {
         locEl.value = parsed.detectedArea;
       }
     }
@@ -3797,9 +3903,9 @@
     function handleShopJumpClick(event) {
       const el = getDelegatedActionEl(event?.target, '[data-jump-day-idx]');
       if (!el) return;
-      const dayIdx = Number(el.dataset.jumpDayIdx);
+      const dayIdx = String(el.dataset.jumpDayIdx ?? '').trim() === '' ? NaN : Number(el.dataset.jumpDayIdx);
       const eventId = String(el.dataset.jumpEventId || '');
-      jumpToTripEventTimeline(Number.isInteger(dayIdx) && dayIdx >= 0 ? dayIdx : 0, eventId);
+      jumpToTripEventTimeline(dayIdx, eventId);
     }
 
     function handleGroupSubActionClick(event) {
@@ -3809,7 +3915,13 @@
       const dayIdx = Number(el.dataset.dayIdx);
       const eventId = String(el.dataset.eventId || '');
       const groupName = String(el.dataset.groupName || '');
-      if (!Number.isInteger(dayIdx) || dayIdx < 0) return;
+      const trip = getActiveTrip();
+      const day = Number.isInteger(dayIdx) && dayIdx >= 0 && String(el.dataset.dayIdx ?? '').trim() !== '' ? trip?.days?.[dayIdx] : null;
+      const ev = eventId && Array.isArray(day?.events) ? day.events.find(item => item && String(item.id ?? '') === eventId) : null;
+      if (!ev) {
+        showToast('找不到指定的行程或購物項目，請重新整理後再試');
+        return;
+      }
 
       if (action === 'edit') openGroupSubEventModal(dayIdx, eventId);
       else if (action === 'ungroup') ungroupSingleEvent(dayIdx, eventId);
@@ -3826,7 +3938,13 @@
       const dayIdx = Number(el.dataset.dayIdx);
       const eventId = String(el.dataset.eventId || '');
       const shopId = String(el.dataset.shopId || '');
-      if (!Number.isInteger(dayIdx) || dayIdx < 0 || !eventId || !shopId) return;
+      const trip = getActiveTrip();
+      const day = Number.isInteger(dayIdx) && dayIdx >= 0 && String(el.dataset.dayIdx ?? '').trim() !== '' ? trip?.days?.[dayIdx] : null;
+      const ev = eventId && Array.isArray(day?.events) ? day.events.find(item => item && String(item.id ?? '') === eventId) : null;
+      if (!ev || !shopId || !Array.isArray(ev.shoppingItems) || !ev.shoppingItems.some(item => item && String(item.id ?? '') === shopId)) {
+        showToast('找不到指定的行程或購物項目，請重新整理後再試');
+        return;
+      }
 
       if (action === 'toggle') toggleNestedShopItem(dayIdx, eventId, shopId);
       else if (action === 'unassign') unassignNestedShopItem(dayIdx, eventId, shopId);
@@ -4456,9 +4574,7 @@
         sourceTemplateId: tpl.id || null,
         title: String(tpl.title || '').trim(),
         type: String(tpl.type || '').trim(),
-        url: String(tpl.url || '').trim(),
-        mapUrl: String(tpl.mapUrl || '').trim(),
-        webUrl: String(tpl.webUrl || '').trim(),
+        ...copyEventCandidateLinks(tpl),
         address: String(tpl.address || '').trim(),
         date: String(date || '').trim(),
         time: String(time || '').trim(),
@@ -4490,9 +4606,8 @@
         address: splitLoc.address,
         hours: String(sourceItem.hours || '').trim(),
         note: String(sourceItem.note || '').trim(),
-        url: String(sourceItem.url || '').trim(),
-        mapUrl: String(sourceItem.mapUrl || '').trim(),
-        webUrl: String(sourceItem.webUrl || '').trim(),
+        url: sourceItem.url ?? '',
+        ...copyEventCandidateLinks(sourceItem),
         shoppingItems: cloneShoppingItemsSafely(sourceItem.shoppingItems, 'vault_sh'),
         updatedAt: getLocalTodayStr()
       };
@@ -4513,9 +4628,7 @@
           hours: String(be.hours || '').trim(),
           address: String(be.address || be.location || '').trim(),
           note: String(be.note || '').trim(),
-          url: String(be.url || '').trim(),
-          mapUrl: String(be.mapUrl || '').trim(),
-          webUrl: String(be.webUrl || '').trim(),
+          ...copyEventCandidateLinks(be),
           shoppingItems: cloneShoppingItemsSafely(be.shoppingItems, 'vault_grp_sh')
         }));
       }
@@ -4567,9 +4680,7 @@
             type: sub.type || tpl.type || 'spot',
             hours: sub.hours ?? tpl.hours ?? '',
             baseNote: sub.baseNote ?? tpl.baseNote ?? '',
-            url: sub.url || '',
-            mapUrl: sub.mapUrl || '',
-            webUrl: sub.webUrl || '',
+            ...copyEventCandidateLinks(sub),
             address: sub.address || sub.location || '',
             shoppingItems: sub.shoppingItems || []
           }, {
@@ -4616,8 +4727,7 @@
           baseNote: be.baseNote,
           tripNote: '',
           address: be.address,
-          mapUrl: be.mapUrl,
-          webUrl: be.webUrl,
+          ...copyEventCandidateLinks(be),
           note: be.note,
           shoppingItems: cloneShoppingItemsSafely(be.shoppingItems, 'ns_grp')
         }));
@@ -4969,8 +5079,7 @@
           baseNote: m.baseNote || '',
           tripNote: '',
           address: m.address || '',
-          mapUrl: m.mapUrl || '',
-          webUrl: m.webUrl || '',
+          ...copyEventCandidateLinks(m),
           note: m.note || '',
           shoppingItems: includeShop ? cloneShoppingItemsSafely(m.shoppingItems, 'ns_grp_cp') : []
         }));
@@ -5322,9 +5431,7 @@
         category: String(source?.category || source?.type || '行程').trim(),
         location: String(source?.location || splitLoc.location || '').trim(),
         address: splitLoc.address,
-        url: String(source?.url || '').trim(),
-        mapUrl: String(source?.mapUrl || '').trim(),
-        webUrl: String(source?.webUrl || '').trim(),
+        ...copyEventCandidateLinks(source),
         hours: String(source?.hours || '').trim(),
         baseNote: String(source?.baseNote || '').trim(),
         tripNote: '',
@@ -6288,8 +6395,7 @@
             const splitLoc = normalizeLocationAndAddress(rawLocForDisplay, c.address || '');
             const displayLoc = splitLoc.location;
             const cleanAddress = splitLoc.address;
-            const safeWebUrl = sanitizeUrl(c.webUrl);
-            const safeMapUrl = sanitizeUrl(c.mapUrl);
+            const { webUrl: safeWebUrl, mapUrl: safeMapUrl } = resolveRecordLinks(c);
 
             return `
               <div class="ui6-vault-card ui-vault-item-card muji-card p-3.5 space-y-2 ${isStarred ? 'border-[#E6D4AA] bg-[#FFFEFA]' : ''}">
@@ -6978,7 +7084,7 @@
                       ${item.dueDate ? `<span class="${item.bought ? 'bg-[#F2EFEA] text-[#7D766D]' : 'bg-[#FDF4F4] text-[#9C4646]'} px-2 py-0.5 rounded-md font-medium">死線 ${formatShortDate(item.dueDate)}</span>` : ''}
                       ${item.eventTitle ? `
                         <button type="button"
-                          data-jump-day-idx="${Number.isInteger(item.dayIdx) ? item.dayIdx : 0}"
+                          data-jump-day-idx="${Number.isInteger(item.dayIdx) ? item.dayIdx : ''}"
                           data-jump-event-id="${escapeAttr(item.eventId || '')}"
                           onclick="handleShopJumpClick(event)"
                           class="bg-[#E9EFEA] hover:bg-[#DCE6DF] text-[#5E7867] px-2 py-0.5 rounded-md font-medium cursor-pointer transition-colors">
@@ -7025,9 +7131,11 @@
       if (!name) return;
 
       const location = formatNormalizedJapanLocation(rawLoc);
-      const isMapUrl = /^https?:\/\/(maps\.app\.goo\.gl|(www\.)?google\.com\/maps)/i.test(rawNote);
-      const mapUrl = isMapUrl ? rawNote : '';
-      const note = isMapUrl ? '' : rawNote;
+      const link = /\s/.test(rawNote) ? '' : sanitizeUrl(rawNote);
+      const isMapUrl = isGoogleMapsLink(link);
+      const mapUrl = isMapUrl ? link : '';
+      const webUrl = link && !isMapUrl ? link : '';
+      const note = link ? '' : rawNote;
 
       if (!Array.isArray(appState.candidateVault)) appState.candidateVault = [];
       appState.candidateVault.unshift({
@@ -7037,7 +7145,7 @@
         location,
         hours: '',
         baseNote: '',
-        webUrl: '',
+        webUrl,
         mapUrl,
         note
       });
@@ -11669,8 +11777,7 @@
                 const nestedShop = Array.isArray(ev.shoppingItems) ? ev.shoppingItems : [];
                 const unboughtCount = nestedShop.filter(i => !i.bought).length;
                 const isExpanded = Boolean(ev.shopExpanded);
-                const safeWebUrl = sanitizeUrl(ev.webUrl);
-                const safeMapUrl = sanitizeUrl(ev.mapUrl);
+                const { webUrl: safeWebUrl, mapUrl: safeMapUrl } = resolveRecordLinks(ev);
 
                 return `
                   <div id="dailyEventCard_${escapeAttr(ev.id)}" class="ui7-day-subcard bg-white border border-[#EAE6DF] rounded-xl p-3 space-y-2">
@@ -11923,10 +12030,10 @@
 
           ${renderUrlInputsHtml({
             webId: 'grpSubEvWebUrl',
-            webValue: ev.webUrl || '',
+            webValue: resolveRecordLinks(ev).webUrl || ev.webUrl || '',
             webLabel: '相關網頁 URL（官網 / 食記 / 票券）',
             mapId: 'grpSubEvMapUrl',
-            mapValue: ev.mapUrl || ''
+            mapValue: resolveRecordLinks(ev).mapUrl || ev.mapUrl || ''
           })}
 
           ${renderNoteFieldHtml({
@@ -11975,12 +12082,16 @@
           return;
         }
 
+        const links = editEventCandidateLinks(ev, document.getElementById('grpSubEvWebUrl')?.value, document.getElementById('grpSubEvMapUrl')?.value);
+        if (!links) {
+          unlock();
+          return;
+        }
         ev.type = document.getElementById('grpSubEvType')?.value || ev.type || 'spot';
         ev.hours = (document.getElementById('grpSubEvHours')?.value || '').trim();
         ev.title = cleanTitle;
         ev.address = (document.getElementById('grpSubEvAddress')?.value || '').trim();
-        ev.webUrl = (document.getElementById('grpSubEvWebUrl')?.value || '').trim();
-        ev.mapUrl = (document.getElementById('grpSubEvMapUrl')?.value || '').trim();
+        Object.assign(ev, links);
         ev.note = (document.getElementById('grpSubEvNote')?.value || '').trim();
 
         // 明確保留群組與群組時段、內嵌購物清單
@@ -12152,8 +12263,7 @@
               type: i.type || 'spot',
               hours: i.hours || '',
               address: i.address || '',
-              mapUrl: i.mapUrl || '',
-              webUrl: i.webUrl || '',
+              ...copyEventCandidateLinks(i),
               note: i.note || '',
               shoppingItems: Array.isArray(i.shoppingItems)
                 ? i.shoppingItems.map(s => ({ ...s, id: generateIndependentItemId('ns_grp'), bought: false }))
@@ -12336,8 +12446,7 @@
               type: clonedBe.type || 'spot',
               hours: clonedBe.hours || '',
               address: (clonedBe.address || clonedBe.location || '').trim(),
-              mapUrl: clonedBe.mapUrl || '',
-              webUrl: clonedBe.webUrl || '',
+              ...copyEventCandidateLinks(clonedBe),
               note: clonedBe.note || '',
               shopExpanded: inheritedShop.length > 0,
               shoppingItems: inheritedShop
@@ -12388,8 +12497,7 @@
           type: typeMap[category] || extraFields.type || 'spot',
           hours: extraFields.hours || '',
           address: resolvedAddress,
-          mapUrl: extraFields.mapUrl || '',
-          webUrl: extraFields.webUrl || '',
+          ...copyEventCandidateLinks(extraFields),
           note: extraFields.note || '',
           shopExpanded: typeof extraFields.shopExpanded === 'boolean' ? extraFields.shopExpanded : inheritedShop.length > 0,
           shoppingItems: inheritedShop
@@ -12652,8 +12760,7 @@
           type: i.type || 'spot',
           hours: i.hours || '',
           address: i.address || '',
-          mapUrl: i.mapUrl || '',
-          webUrl: i.webUrl || '',
+          ...copyEventCandidateLinks(i),
           note: i.note || '',
           shoppingItems: Array.isArray(i.shoppingItems)
             ? i.shoppingItems.map(s => ({ ...s, bought: false }))
@@ -15617,8 +15724,7 @@
       const visibleTitle = hotelActionLabel ? `${hotelActionLabel}：${cleanTitle}` : cleanTitle;
       const roomNumRaw = (ev.hotelRoomNumber || '').trim();
       const formattedRoomNum = roomNumRaw ? `${roomNumRaw}${/房$/.test(roomNumRaw) ? '' : '房'}` : '';
-      const safeWebUrl = sanitizeUrl(ev.webUrl);
-      const safeMapUrl = sanitizeUrl(ev.mapUrl);
+      const { webUrl: safeWebUrl, mapUrl: safeMapUrl } = resolveRecordLinks(ev);
 
       const titleColorClass = isAuto ? 'text-[#B93838]' : 'text-[#3A3734]';
       const titleTextClass = `text-left text-sm font-semibold leading-snug break-words whitespace-normal min-w-0 flex-1 ${titleColorClass}`;
@@ -15905,8 +16011,16 @@
     function openEventModal(dayIdx, eventId = null) {
       const trip = getActiveTrip();
       if (!guardTripUnlocked(trip)) return;
-      const day = trip.days[dayIdx];
+      const day = Number.isInteger(Number(dayIdx)) && String(dayIdx).trim() !== '' ? trip.days?.[Number(dayIdx)] : null;
+      if (!day || !Array.isArray(day.events)) {
+        showToast('找不到指定行程日期，請重新選擇');
+        return;
+      }
       const ev = eventId ? day.events.find(item => item.id === eventId) : null;
+      if (eventId && !ev) {
+        showToast('找不到指定行程，可能已移動或刪除，請重新選擇');
+        return;
+      }
       if (isAutoSyncedEvent(ev)) {
         showToast('由「預訂與票券」自動同步，請至預訂與票券修改');
         return;
@@ -15955,7 +16069,7 @@
             <input type="text" id="evAddress" value="${ev ? escapeHtml(ev.address || '') : ''}" placeholder="輸入詳細地址"
               class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3">
           </div>
-          ${renderUrlInputsHtml({ webId: 'evWebUrl', webValue: ev?.webUrl || '', webLabel: '相關網頁 URL（官網 / 食記 / 票券）', mapId: 'evMapUrl', mapValue: ev?.mapUrl || '' })}
+          ${renderUrlInputsHtml({ webId: 'evWebUrl', webValue: resolveRecordLinks(ev).webUrl || ev?.webUrl || '', webLabel: '相關網頁 URL（官網 / 食記 / 票券）', mapId: 'evMapUrl', mapValue: resolveRecordLinks(ev).mapUrl || ev?.mapUrl || '' })}
           ${renderNoteFieldHtml({ id: 'evNote', label: '詳細備註', value: ev?.note || '', placeholder: '交通路線、預約提醒或推薦菜單...', rows: 2 })}
 
           <label class="flex items-start gap-2 bg-[#F4F7F5] border border-[#5E7867]/25 px-3 py-2 rounded-xl cursor-pointer">
@@ -15984,9 +16098,16 @@
         if (!guardTripUnlocked(trip)) return false;
 
         const day = trip.days?.[dayIdx];
-        if (!day) return false;
+        if (!day) {
+          showToast('找不到指定行程日期，請重新選擇');
+          return false;
+        }
 
         const existing = eventId ? (day.events || []).find(item => item.id === eventId) : null;
+        if (eventId && !existing) {
+          showToast('找不到指定行程，可能已移動或刪除，請重新選擇');
+          return false;
+        }
         if (isAutoSyncedEvent(existing)) {
           showToast('由「預訂與票券」自動同步，請至預訂與票券修改');
           return false;
@@ -16008,6 +16129,9 @@
         const evType = document.getElementById('evType')?.value || 'spot';
         const shouldSaveToVault = Boolean(document.getElementById('evSaveToVault')?.checked);
 
+        const links = editEventCandidateLinks(existing, document.getElementById('evWebUrl')?.value, document.getElementById('evMapUrl')?.value);
+        if (!links) return false;
+
         const payload = {
           id: eventId || generateIndependentItemId('ev'),
           sourceTemplateId: existing?.sourceTemplateId || null,
@@ -16018,8 +16142,7 @@
           hours: (document.getElementById('evHours')?.value || '').trim(),
           groupName: (document.getElementById('evGroupName')?.value || '').trim(),
           address: (document.getElementById('evAddress')?.value || '').trim(),
-          webUrl: (document.getElementById('evWebUrl')?.value || '').trim(),
-          mapUrl: (document.getElementById('evMapUrl')?.value || '').trim(),
+          ...links,
           note: (document.getElementById('evNote')?.value || '').trim(),
           reservationCode: existing?.reservationCode || '',
           shopExpanded: existing ? Boolean(existing.shopExpanded) : false,
@@ -16109,8 +16232,7 @@
         location: splitLoc.location,
         address: splitLoc.address,
         hours: ev.hours || '',
-        mapUrl: ev.mapUrl || '',
-        webUrl: ev.webUrl || '',
+        ...copyEventCandidateLinks(ev),
         note: ev.note || `自 ${formatShortDate(day.date)} 移至清單`,
         shopExpanded: clonedShop.length > 0,
         shoppingItems: clonedShop
@@ -16484,14 +16606,31 @@
 
     function jumpToTripEventTimeline(dayIdx, eventId) {
       const trip = getActiveTrip();
-      const idx = Number(dayIdx);
-      if (!trip || !Array.isArray(trip.days) || !trip.days[idx]) return;
+      let idx = String(dayIdx ?? '').trim() === '' ? NaN : Number(dayIdx);
+      const id = String(eventId ?? '');
+      if (!trip || !Array.isArray(trip.days) || !id) {
+        showToast('找不到指定行程，請重新確認購物清單的掛載地點');
+        return false;
+      }
+      const containsEvent = day => Array.isArray(day?.events) && day.events.some(ev => ev && String(ev.id ?? '') === id);
+      if (!Number.isInteger(idx) || idx < 0 || !containsEvent(trip.days[idx])) {
+        const matches = trip.days.map((day, i) => containsEvent(day) ? i : -1).filter(i => i !== -1);
+        if (matches.length !== 1) {
+          showToast(matches.length > 1 ? '找到多筆相同行程，請重新確認掛載地點' : '找不到指定行程，可能已移動或刪除，請重新掛載');
+          return false;
+        }
+        idx = matches[0];
+      }
+      const previousDayIndex = selectedDayIndex;
 
       appState.activeViewMode = 'trip';
       appState.activePerspective = 'intrip';
       appState.intripSubView = 'daily';
       selectedDayIndex = idx;
-      if (!saveState()) return;
+      if (!saveState()) {
+        selectedDayIndex = previousDayIndex;
+        return false;
+      }
       renderApp();
 
       requestAnimationFrame(() => {
@@ -16508,6 +16647,8 @@
             });
             target.classList.add('ring-2', 'ring-[#5E7867]');
             setTimeout(() => target.classList.remove('ring-2', 'ring-[#5E7867]'), 1600);
+          } else {
+            showToast('已切換日期，但找不到指定行程卡片，請重新整理後再試');
           }
           centerActiveDayTab(false);
         }, 80);
@@ -17218,8 +17359,7 @@
         location: splitLoc.location,
         address: splitLoc.address,
         hours: String(subItem?.hours || '').trim(),
-        webUrl: String(subItem?.webUrl || '').trim(),
-        mapUrl: String(subItem?.mapUrl || '').trim(),
+        ...copyEventCandidateLinks(subItem),
         note: String(subItem?.note || '').trim(),
         starred: Boolean(parentGroup?.starred),
         shoppingItems: clonedShop
@@ -17362,10 +17502,10 @@
 
           ${renderUrlInputsHtml({
             webId: 'subItemWebInput',
-            webValue: sub.webUrl || '',
+            webValue: resolveRecordLinks(sub).webUrl || sub.webUrl || '',
             webLabel: '相關網頁 URL',
             mapId: 'subItemMapInput',
-            mapValue: sub.mapUrl || ''
+            mapValue: resolveRecordLinks(sub).mapUrl || sub.mapUrl || ''
           })}
 
           ${renderNoteFieldHtml({
@@ -17391,10 +17531,13 @@
       const vals = collectSubItemFormValues('subItem');
       if (!vals.title) return;
 
+      const links = editEventCandidateLinks(subs[subIdx], vals.webUrl, vals.mapUrl);
+      if (!links) return;
       const nextSubs = [...subs];
       nextSubs[subIdx] = {
         ...nextSubs[subIdx],
         ...vals,
+        ...links,
         name: vals.title
       };
       writeGroupBundleSubItems(grp, nextSubs);
@@ -17552,8 +17695,7 @@
             const splitLoc = normalizeLocationAndAddress(rawLocForDisplay, c.address || '');
             const displayLoc = splitLoc.location;
             const cleanAddress = splitLoc.address;
-            const safeWebUrl = sanitizeUrl(c.webUrl);
-            const safeMapUrl = sanitizeUrl(c.mapUrl);
+            const { webUrl: safeWebUrl, mapUrl: safeMapUrl } = resolveRecordLinks(c);
             const linkInfo = typeof getLinkedBookingForCandidate === 'function'
               ? getLinkedBookingForCandidate(trip, c, candidateLookup)
               : null;
@@ -17723,6 +17865,10 @@
       if (!resolved) return;
       const { list } = resolved;
       const cand = candId ? list.find(c => c.id === candId) : null;
+      if (candId && !cand) {
+        showToast('找不到指定靈感，可能已移動或刪除，請重新選擇');
+        return;
+      }
       const hasVaultLink = Boolean(cand?.sourceTemplateId);
       const normCat = cand?.category === '店家' ? '購物' : cand?.category;
 
@@ -17768,7 +17914,7 @@
               class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3">
           </div>
 
-          ${renderUrlInputsHtml({ webId: 'candWeb', webValue: cand?.webUrl || '', webLabel: '相關網頁 URL（官網 / 食記 / 訂票）', mapId: 'candMap', mapValue: cand?.mapUrl || '' })}
+          ${renderUrlInputsHtml({ webId: 'candWeb', webValue: resolveRecordLinks(cand).webUrl || cand?.webUrl || '', webLabel: '相關網頁 URL（官網 / 食記 / 訂票）', mapId: 'candMap', mapValue: resolveRecordLinks(cand).mapUrl || cand?.mapUrl || '' })}
           ${renderNoteFieldHtml({ id: 'candNote', label: '備註', value: cand?.note || '', placeholder: '招牌菜色、排隊狀況或備用理由...', rows: 2 })}
 
           ${mode === 'vault' ? `
@@ -17818,6 +17964,17 @@
       const existing = candId ? list.find(c => c.id === candId) : null;
       const shouldSaveToVault = mode === 'trip' && Boolean(document.getElementById('candSaveToVault')?.checked);
 
+      if (candId && !existing) {
+        showToast('找不到指定靈感，可能已移動或刪除，請重新選擇');
+        unlockSubmitButton(e);
+        return;
+      }
+      const links = editEventCandidateLinks(existing, document.getElementById('candWeb')?.value, document.getElementById('candMap')?.value);
+      if (!links) {
+        unlockSubmitButton(e);
+        return;
+      }
+
       const payload = {
         id: candId || generateIndependentItemId('cand'),
         sourceTemplateId: existing?.sourceTemplateId || null,
@@ -17826,8 +17983,7 @@
         location: splitLoc.location,
         address: splitLoc.address,
         hours: (document.getElementById('candHours')?.value || '').trim(),
-        webUrl: (document.getElementById('candWeb')?.value || '').trim(),
-        mapUrl: (document.getElementById('candMap')?.value || '').trim(),
+        ...links,
         note: (document.getElementById('candNote')?.value || '').trim()
       };
 
@@ -18151,8 +18307,7 @@
             type: clonedBe.type || 'spot',
             hours: clonedBe.hours || '',
             address: (clonedBe.address || clonedBe.location || resolvedAddress || '').trim(),
-            mapUrl: clonedBe.mapUrl || '',
-            webUrl: clonedBe.webUrl || '',
+            ...copyEventCandidateLinks(clonedBe),
             note: clonedBe.note || '',
             shopExpanded: inheritedShop.length > 0,
             shoppingItems: inheritedShop
@@ -18182,8 +18337,7 @@
           type: typeMap[category] || extraFields.type || 'spot',
           hours: extraFields.hours || '',
           address: (extraFields.address || location || '').trim(),
-          mapUrl: extraFields.mapUrl || '',
-          webUrl: extraFields.webUrl || '',
+          ...copyEventCandidateLinks(extraFields),
           note: extraFields.note || '',
           shopExpanded: typeof extraFields.shopExpanded === 'boolean' ? extraFields.shopExpanded : inheritedShop.length > 0,
           shoppingItems: inheritedShop
@@ -18420,7 +18574,7 @@
 
           <div>
             <label class="block font-medium text-[#7D766D] mb-1">預約連結（TableCheck / 官網）</label>
-            <input type="url" id="promoWebUrl" value="${escapeHtml(existingPb?.webUrl || cand.webUrl || '')}" placeholder="https://..."
+            <input type="url" id="promoWebUrl" value="${escapeHtml(existingPb?.webUrl || resolveRecordLinks(cand).webUrl || '')}" placeholder="https://..."
               class="w-full h-9 bg-white border border-[#EAE6DF] rounded-xl px-3">
           </div>
 
@@ -18519,7 +18673,7 @@
         targetDate,
         targetTime: targetTime || '',
         webUrl: (document.getElementById('promoWebUrl')?.value || '').trim(),
-        mapUrl: (cand.mapUrl || '').trim(),
+        mapUrl: resolveRecordLinks(cand).mapUrl,
         note: (document.getElementById('promoNote')?.value || '').trim(),
         sourceCandidateId: sourceMode === 'trip' ? cand.id : (cand.sourceCandidateId || ''),
         sourceVaultId
@@ -18925,6 +19079,7 @@
       if (!matchedEv) {
         return {
           ...pick,
+          ...resolveRecordLinks(pick),
           title: stripLeadingVisualIcons(pick.title || '').replace(/^(入住|退房)：/, '').trim()
         };
       }
@@ -18934,13 +19089,15 @@
         ? formatDayOptionLabel(trip.days[matchedDayIdx], matchedDayIdx)
         : (pick.dayLabel || '');
 
+      const liveLinks = resolveRecordLinks(matchedEv);
+      const pickLinks = resolveRecordLinks(pick);
       return {
         ...pick,
         title: liveTitle || stripLeadingVisualIcons(pick.title || ''),
         type: matchedEv.type || pick.type || 'spot',
         dayLabel: liveDayLabel,
-        mapUrl: matchedEv.mapUrl !== undefined ? matchedEv.mapUrl : (pick.mapUrl || ''),
-        webUrl: matchedEv.webUrl !== undefined ? matchedEv.webUrl : (pick.webUrl || '')
+        mapUrl: liveLinks.mapUrl || (matchedEv.mapUrl !== undefined ? '' : pickLinks.mapUrl),
+        webUrl: liveLinks.webUrl || (matchedEv.webUrl !== undefined ? '' : pickLinks.webUrl)
       };
     }
 
@@ -19062,8 +19219,7 @@
             title: cleanTitle,
             type: ev.type || 'spot',
             dayLabel: formatDayOptionLabel(d, dIdx),
-            mapUrl: ev.mapUrl || '',
-            webUrl: ev.webUrl || ''
+            ...resolveRecordLinks(ev)
           });
         });
       });
@@ -19315,8 +19471,7 @@
         location: cleanLoc,
         address: cleanAddr,
         hours: (cand.hours || '').trim(),
-        webUrl: (cand.webUrl || '').trim(),
-        mapUrl: (cand.mapUrl || '').trim(),
+        ...copyEventCandidateLinks(cand),
         note: (cand.note || '').trim(),
         isBundle: Boolean(cand.isBundle),
         bundleEvents: Array.isArray(cand.bundleEvents) ? cand.bundleEvents : undefined
@@ -21158,6 +21313,7 @@
       if (!Array.isArray(state.masterShoppingVault)) state.masterShoppingVault = [];
       if (!Array.isArray(state.hotelVault)) state.hotelVault = [];
       if (!Array.isArray(state.candidateVault)) state.candidateVault = [];
+      state.candidateVault.forEach(normalizeEventCandidateLinks);
       if (!Array.isArray(state.packingTemplates) || state.packingTemplates.length === 0) {
         state.packingTemplates = createDefaultPackingTemplates();
       }
@@ -22058,8 +22214,8 @@
     }
 
     function normalizeImportedCandidate(item) {
-      return {
-        ...item,
+      return normalizeEventCandidateLinks({
+        ...deepCloneWithoutSharedRef(item),
         id: String(item.id || generateIndependentItemId('cand')).trim(),
         category: String(item.category || '行程').trim(),
         name: String(item.name || item.title || '').trim(),
@@ -22070,7 +22226,7 @@
         mapUrl: String(item.mapUrl || '').trim(),
         note: String(item.note || '').trim(),
         shoppingItems: Array.isArray(item.shoppingItems) ? item.shoppingItems : []
-      };
+      });
     }
 
     function validateTripCollectionIds(trips) {
