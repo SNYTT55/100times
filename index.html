@@ -4,7 +4,7 @@
   <link rel="apple-touch-icon" href="icon.png">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>旅行規劃</title>
+  <title>旅行規劃code748</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -51,7 +51,7 @@
     --ui-ticket-sage: #AEC1B1;
     --ui6-compact-pad: 12px;
 
-    --record-pending-bg: #FBF8F2;
+    --record-pending-bg: #FDF8EE;
     --record-pending-line: #CBBA9B;
     --record-pending-border: #E6DCCB;
     --record-pending-ink: #795B3A;
@@ -1948,10 +1948,13 @@
   </div>
 
   <script>
-    // 維護索引｜單一 HTML / 第七階段（區塊重新歸類，函式內容不變）
+    // 維護索引｜單一 HTML / 第七階段（區塊歸類及群組邊界防呆）
+    // 合併外部片段時，請在所屬 BLOCK 內取代原函式，勿在 script 尾端追加同名宣告。
+    // 函式宣告會提升；P0 缺漏防呆只能辨識不存在的入口，不能辨識已被同名宣告覆蓋的版本。
+    // 每次合併後應以 JavaScript 語法解析檢查頂層宣告唯一性，再執行回歸測試。
     // 搜尋 BLOCK 01 ～ BLOCK 25，或以子區塊（例如 12C）定位。
     // 頂層函式宣告可互相依賴；執行期變數、掛載事件與啟動呼叫保持原有執行次序。
-    // 不新增持久化欄位、不變更任何既有 inline handler、CSS 或 HTML 範本。
+    // 不新增持久化欄位；保留既有 CSS、視覺樣式及資料結構。
 
     // 01 全域常數與靜態字典
     // 02 應用程式狀態與旅程資料模型
@@ -3727,7 +3730,7 @@
       [
         'openSyncModal', 'openAddVaultShopModal', 'importVaultItemToTrip',
         'openAddTripShopModal', 'toggleTripShopItem', 'deleteTripShopItem',
-        'openAssignShopToEventModal', 'openCandidateModal', 'openRenameGroupCardModal',
+        'openAssignShopToEventModal', 'openCandidateModal', 'openRenameGroupCardModal', 'saveGroupCardName',
         'dissolveCandidateGroupCard', 'deleteCandidate', 'openGroupSubItemEditModal',
         'ungroupCandidateSubItem', 'deleteVaultShopItem', 'openTransferCandidateModal',
         'openTaxRefundModal', 'saveTaxRefundFromModal', 'openTaxCompanyManagerModal',
@@ -17698,14 +17701,65 @@
       return Boolean(item.isBundle) || (item.category || '') === '連帶群組' || subs.length > 0;
     }
 
+    // 群組管理為明確的讀取／寫入入口：無效模式或失效旅程不得退回其他資料庫。
     function getCandidateCollectionAndGroup(mode, groupId) {
-      const resolved = resolveCandidateListByMode(mode);
-      const trip = resolved.trip;
-      const list = resolved.list;
-      const grpIdx = list.findIndex(c => c && c.id === groupId);
-      const grp = grpIdx !== -1 ? list[grpIdx] : null;
+      if (mode !== 'trip' && mode !== 'vault') {
+        showToast('群組資料來源無效，請重新開啟群組');
+        return null;
+      }
+
+      const trip = Array.isArray(appState?.trips)
+        ? appState.trips.find(t => t && t.id === appState.activeTripId) || null
+        : null;
+      if (mode === 'trip') {
+        if (!trip) {
+          showToast('找不到目前旅程，請重新選擇旅程');
+          return null;
+        }
+        if (!guardTripUnlocked(trip)) return null;
+      }
+
+      const list = mode === 'trip' ? trip.candidateEvents : appState?.candidateVault;
+      if (!Array.isArray(list)) {
+        showToast('找不到群組資料清單，請重新整理後再試');
+        return null;
+      }
+
+      const id = typeof groupId === 'string' || typeof groupId === 'number' ? String(groupId) : '';
+      if (!id.trim()) {
+        showToast('找不到指定群組，請重新選擇');
+        return null;
+      }
+      const matchesGroupId = c => c && typeof c === 'object' && !Array.isArray(c) && String(c.id ?? '') === id;
+      const grpIdx = list.findIndex(matchesGroupId);
+      if (grpIdx === -1) {
+        showToast('找不到指定群組，可能已移動或刪除，請重新選擇');
+        return null;
+      }
+      if (list.some((c, idx) => idx !== grpIdx && matchesGroupId(c))) {
+        showToast('找到多筆相同群組識別碼，請確認資料後再試');
+        return null;
+      }
+
+      const grp = list[grpIdx];
+      if (!isCandidateGroupBundle(grp)) {
+        showToast('此項目已不是連帶群組，請重新整理後再試');
+        return null;
+      }
       const subs = getGroupBundleSubItems(grp);
       return { trip, list, grpIdx, grp, subs };
+    }
+
+    // HTML 入口使用整數；兼容合法數字字串，拒絕 splice 可能隱式轉換的空值／非整數。
+    function resolveCandidateGroupSubItem(subs, subIdx) {
+      const numeric = typeof subIdx === 'number' || (typeof subIdx === 'string' && /^\d+$/.test(subIdx));
+      const idx = numeric ? Number(subIdx) : NaN;
+      const sub = Number.isSafeInteger(idx) && idx >= 0 && idx < subs.length ? subs[idx] : null;
+      if (!sub || typeof sub !== 'object' || Array.isArray(sub)) {
+        showToast('找不到指定群組分項，可能已移動或刪除，請重新選擇');
+        return null;
+      }
+      return { idx, sub };
     }
 
     function writeGroupBundleSubItems(grp, nextSubs) {
@@ -17783,9 +17837,9 @@
     }
 
     function openRenameGroupCardModal(mode, groupId) {
-      const { trip, grp } = getCandidateCollectionAndGroup(mode, groupId);
-      if (mode === 'trip' && !guardTripUnlocked(trip)) return;
-      if (!grp) return;
+      const resolved = getCandidateCollectionAndGroup(mode, groupId);
+      if (!resolved) return;
+      const { grp } = resolved;
 
       const cleanName = stripLeadingVisualIcons(grp.name || '').trim();
 
@@ -17823,12 +17877,15 @@
 
     function saveGroupCardName(e, mode, groupId) {
       e.preventDefault();
-      const { trip, grp } = getCandidateCollectionAndGroup(mode, groupId);
-      if (mode === 'trip' && !guardTripUnlocked(trip)) return;
-      if (!grp) return;
+      const resolved = getCandidateCollectionAndGroup(mode, groupId);
+      if (!resolved) return;
+      const { grp } = resolved;
 
       const nextName = stripLeadingVisualIcons((document.getElementById('grpCardNameInput')?.value || '').trim());
-      if (!nextName) return;
+      if (!nextName) {
+        showToast('請輸入群組名稱');
+        return;
+      }
 
       const rawLoc = (document.getElementById('grpCardLocInput')?.value || '').trim();
       grp.name = nextName;
@@ -17843,9 +17900,13 @@
     }
 
     function dissolveCandidateGroupCard(mode, groupId) {
-      const { trip, list, grpIdx, grp, subs } = getCandidateCollectionAndGroup(mode, groupId);
-      if (mode === 'trip' && !guardTripUnlocked(trip)) return;
-      if (grpIdx === -1 || !grp) return;
+      const resolved = getCandidateCollectionAndGroup(mode, groupId);
+      if (!resolved) return;
+      const { list, grpIdx, grp, subs } = resolved;
+      if (!subs.length || Array.from(subs).some(sub => !sub || typeof sub !== 'object' || Array.isArray(sub))) {
+        showToast('群組沒有可安全拆出的分項，請確認群組資料後再試');
+        return;
+      }
 
       const standaloneItems = subs.map((sub, sIdx) => buildStandaloneItemFromSubItem(grp, sub, sIdx));
       list.splice(grpIdx, 1, ...standaloneItems);
@@ -17853,13 +17914,15 @@
     }
 
     function ungroupCandidateSubItem(mode, groupId, subIdx) {
-      const { trip, list, grpIdx, grp, subs } = getCandidateCollectionAndGroup(mode, groupId);
-      if (mode === 'trip' && !guardTripUnlocked(trip)) return;
-      if (grpIdx === -1 || !grp || subIdx < 0 || subIdx >= subs.length) return;
+      const resolved = getCandidateCollectionAndGroup(mode, groupId);
+      if (!resolved) return;
+      const { list, grpIdx, grp, subs } = resolved;
+      const target = resolveCandidateGroupSubItem(subs, subIdx);
+      if (!target) return;
 
       const nextSubs = [...subs];
-      const [extracted] = nextSubs.splice(subIdx, 1);
-      const standalone = buildStandaloneItemFromSubItem(grp, extracted, subIdx);
+      const [extracted] = nextSubs.splice(target.idx, 1);
+      const standalone = buildStandaloneItemFromSubItem(grp, extracted, target.idx);
 
       if (nextSubs.length === 0) {
         list.splice(grpIdx, 1, standalone);
@@ -17872,10 +17935,11 @@
     }
 
     function openGroupSubItemEditModal(mode, groupId, subIdx) {
-      const { trip, grp, subs } = getCandidateCollectionAndGroup(mode, groupId);
-      if (mode === 'trip' && !guardTripUnlocked(trip)) return;
-      const sub = subs[subIdx];
-      if (!grp || !sub) return;
+      const resolved = getCandidateCollectionAndGroup(mode, groupId);
+      if (!resolved) return;
+      const target = resolveCandidateGroupSubItem(resolved.subs, subIdx);
+      if (!target) return;
+      const { idx, sub } = target;
 
       const cleanSubTitle = stripLeadingVisualIcons(sub.title || sub.name || '').trim();
       const subType = sub.type || 'spot';
@@ -17885,7 +17949,7 @@
           <h3 class="text-sm font-semibold text-[#3A3734] truncate pr-2">編輯分項：${escapeHtml(cleanSubTitle)}</h3>
           <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="saveGroupSubItemEdit(event, '${escapeJsAttr(mode)}', '${escapeJsAttr(groupId)}', ${subIdx})" class="space-y-3 text-xs">
+        <form onsubmit="saveGroupSubItemEdit(event, '${escapeJsAttr(mode)}', '${escapeJsAttr(groupId)}', ${idx})" class="space-y-3 text-xs">
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block font-medium text-[#7D766D] mb-1">分類</label>
@@ -17940,18 +18004,24 @@
 
     function saveGroupSubItemEdit(e, mode, groupId, subIdx) {
       e.preventDefault();
-      const { trip, grp, subs } = getCandidateCollectionAndGroup(mode, groupId);
-      if (mode === 'trip' && !guardTripUnlocked(trip)) return;
-      if (!grp || !subs[subIdx]) return;
+      const resolved = getCandidateCollectionAndGroup(mode, groupId);
+      if (!resolved) return;
+      const { grp, subs } = resolved;
+      const target = resolveCandidateGroupSubItem(subs, subIdx);
+      if (!target) return;
+      const { idx, sub } = target;
 
       const vals = collectSubItemFormValues('subItem');
-      if (!vals.title) return;
+      if (!vals.title) {
+        showToast('請輸入分項名稱');
+        return;
+      }
 
-      const links = editEventCandidateLinks(subs[subIdx], vals.webUrl, vals.mapUrl);
+      const links = editEventCandidateLinks(sub, vals.webUrl, vals.mapUrl);
       if (!links) return;
       const nextSubs = [...subs];
-      nextSubs[subIdx] = {
-        ...nextSubs[subIdx],
+      nextSubs[idx] = {
+        ...sub,
         ...vals,
         ...links,
         name: vals.title
@@ -22840,8 +22910,7 @@
       }
     }
 
-    initApp();  
- </script>
+    initApp();  </script>
 
 </body>
 </html>
