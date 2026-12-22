@@ -1389,6 +1389,54 @@
     #mainContent .ui-pending-card--board .ui-pending-actions { flex-wrap: wrap; }
   }
 
+  /* 預訂與票券：待預約管理卡片 */
+  #mainContent .ui-pending-card--bookings {
+    background: #FFFFFF;
+    border: 1px solid var(--record-pending-border);
+    padding: 11px 12px;
+  }
+
+  #mainContent .ui-pending-card--bookings .ui-pending-head {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 8px;
+    min-width: 0;
+  }
+
+  /* 分類標籤：恢復橫向排列 */
+  #mainContent .ui-pending-cat--label {
+    width: auto;
+    height: auto;
+    min-height: 20px;
+    flex-shrink: 0;
+    padding-inline: 2px;
+    gap: 4px;
+    white-space: nowrap;
+    background: transparent;
+    border-color: transparent;
+    color: var(--muji-muted);
+  }
+
+  #mainContent .ui-pending-cat--label > i {
+    flex-shrink: 0;
+  }
+
+  /* 預計行程與開放預約日期 */
+  #mainContent .ui-pending-card--bookings .ui-pending-detail-lines {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+    min-width: 0;
+    line-height: 1.45;
+  }
+
+  #mainContent .ui-pending-card--bookings .ui-pending-target {
+    color: var(--muji-muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
   /* 07｜靈感輸入列 */
   @media (max-width: 639px) {
     #mainContent .ui6-list-composer > div:first-child {
@@ -6260,6 +6308,8 @@
         return;
       }
 
+      // 手動切換是使用者的明確選擇，不能被其他旅程的取消勾選覆蓋。
+      clearShoppingIdeaPurchaseSource(item);
       const cur = item.status || 'watching';
       if (cur === 'watching') {
         item.status = 'bought';
@@ -6274,6 +6324,7 @@
       renderMainContent(true);
       if (typeof renderBottomNav === 'function') renderBottomNav();
     }
+
     window.cycleShoppingIdeaStatus = cycleShoppingIdeaStatus;
 
 
@@ -6456,15 +6507,45 @@
                     const alreadyInTrip = Boolean(inTripItem);
                     const boughtInThisTrip = Boolean(inTripItem && inTripItem.bought);
 
+                    // 常駐是商品屬性；勾選則是購買狀態，兩者分別呈現。
+                    const cardTone = permanent
+                      ? (st === 'bought'
+                        ? 'border-[#AEC1B1] bg-[#E9EFEA]'
+                        : 'border-[#BCCBC1] bg-[#F4F7F5]')
+                      : 'border-[#E6E1D8] bg-white';
+                    const nameTone = permanent
+                      ? (st === 'skipped' ? 'line-through text-[#9A9288]' : st === 'bought' ? 'text-[#6E6A63]' : 'text-[#3A3734]')
+                      : 'text-[#3A3734]';
+                    const actionButtonCls = 'h-7 bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2.5 rounded-lg text-[11px] font-medium leading-none cursor-pointer transition-colors inline-flex items-center justify-center gap-1 max-w-full';
+
                     return `
-                      <div class="ui6-shop-idea-row rounded-xl border border-[#E6E1D8] px-3 py-2.5 transition-colors ${st === 'bought' ? 'bg-[#F5F7F4]/90' : 'bg-white'}">
-                        <div class="flex items-center justify-between gap-2">
-                          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                      <div class="ui6-shop-idea-row rounded-xl border px-3 py-2.5 space-y-1.5 transition-colors ${cardTone}">
+                        <div class="flex items-start justify-between gap-2">
+                          <div class="flex items-start gap-2 min-w-0 flex-1">
                             ${renderLuxuryCheckButton(st, m.id, 'cycleShoppingIdeaStatus', permanent)}
-                            <button type="button" onclick="cycleShoppingIdeaStatus('${escapeJsAttr(m.id)}')" title="${permanent ? '切換購買狀態' : '勾選或點品名後會移出靈感庫'}"
-                              class="ui6-shop-name text-sm font-medium truncate text-left cursor-pointer ${
-                                st === 'skipped' ? 'line-through text-[#9A9288]' : st === 'bought' ? 'text-[#6E6A63]' : 'text-[#3A3734]'
-                              }">${escapeHtml(m.name || '')}</button>
+                            <div class="flex flex-1 min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+                              ${permanent ? `
+                                <button type="button" onclick="cycleShoppingIdeaStatus('${escapeJsAttr(m.id)}')" title="切換購買狀態"
+                                  style="flex:0 1 auto" class="ui6-shop-name max-w-full min-w-0 text-sm font-semibold leading-snug whitespace-normal break-words text-left cursor-pointer ${nameTone}">${escapeHtml(m.name || '')}</button>
+                              ` : `
+                                <span style="flex:0 1 auto" class="ui6-shop-name max-w-full min-w-0 text-sm font-semibold leading-snug whitespace-normal break-words ${nameTone}">${escapeHtml(m.name || '')}</span>
+                              `}
+                              ${m.defaultLocation ? `
+                                <span title="${escapeAttr(m.defaultLocation)}" class="max-w-full min-w-0 break-words text-[11px] font-medium text-[#5E7867] bg-[#F4F7F5] border border-[#5E7867]/25 px-2 py-0.5 rounded-md leading-snug">${escapeHtml(m.defaultLocation)}</span>
+                              ` : ''}
+                              ${permanent ? `
+                                <span class="shrink-0 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[10px] font-medium leading-snug ${
+                                  st === 'bought'
+                                    ? 'bg-[#DCE7DE] border-[#AEC1B1] text-[#496653]'
+                                    : st === 'skipped'
+                                      ? 'bg-[#EFECE6] border-[#C9C2B8] text-[#7D766D]'
+                                      : 'bg-[#F4F7F5] border-[#5E7867]/25 text-[#5E7867]'
+                                }">${
+                                  st === 'bought' ? '已買' :
+                                  st === 'skipped' ? '保留' : '待買'
+                                }</span>
+                              ` : ''}
+                            </div>
                           </div>
 
                           <div class="flex items-center gap-0.5 shrink-0">
@@ -6475,35 +6556,36 @@
                           </div>
                         </div>
 
-                        ${(m.category || m.defaultLocation || m.lastBoughtInfo || m.note) ? `
-                        <div class="pl-7 mt-1 space-y-0.5 text-[11px] text-[#7D766D]">
-                          <div class="flex items-center gap-1.5 flex-wrap">
-                            ${m.category ? `<span class="bg-[#F2EFEA] text-[#6E6257] px-2 py-0.5 rounded-md">${escapeHtml(m.category)}</span>` : ''}
-                            ${m.defaultLocation ? `<span class="bg-[#EFECE6] text-[#8C7A6B] px-2 py-0.5 rounded-md font-medium">${escapeHtml(m.defaultLocation)}</span>` : ''}
-                            ${m.lastBoughtInfo ? `<span class="text-[#5E7867]">上次紀錄：${escapeHtml(m.lastBoughtInfo)}</span>` : ''}
+                        ${(m.category || m.lastBoughtInfo || m.note) ? `
+                          <div class="pl-6 space-y-1 text-[11px] text-[#7D766D] leading-relaxed break-words">
+                            ${(m.category || m.lastBoughtInfo) ? `
+                              <div class="flex items-center gap-1.5 flex-wrap">
+                                ${m.category ? `<span class="bg-[#F2EFEA] text-[#6E6257] px-2 py-0.5 rounded-md">${escapeHtml(m.category)}</span>` : ''}
+                                ${m.lastBoughtInfo ? `<span class="text-[#5E7867]">上次紀錄：${escapeHtml(m.lastBoughtInfo)}</span>` : ''}
+                              </div>
+                            ` : ''}
+                            ${m.note ? `<div class="whitespace-pre-line">${escapeHtml(m.note)}</div>` : ''}
                           </div>
-                          ${m.note ? `<div class="whitespace-pre-line">${escapeHtml(m.note)}</div>` : ''}
-                        </div>
-                      ` : ''}
+                        ` : ''}
 
-                        ${allowAddToTrip ? `
-                          <div class="pl-7 mt-1.5">
+                        ${allowAddToTrip ? ((alreadyInTrip || !locked) ? `
+                          <div class="pt-1.5 border-t border-[#EAE6DF] flex justify-end">
                             ${alreadyInTrip ? `
                               <span class="inline-flex items-center h-6 text-[11px] font-medium text-[#5E7867] bg-[#E9EFEA] px-2.5 rounded-lg leading-none">
                                 <i class="fa-solid fa-check mr-1"></i>${boughtInThisTrip ? '本趟已購入完成' : '已在本趟購物清單中'}
                               </span>
-                            ` : (!locked ? `
+                            ` : `
                               <button type="button" onclick="importVaultItemToTrip('${escapeJsAttr(m.id)}')"
-                                class="h-7 px-2 rounded-lg text-[11px] text-[#7D766D] hover:text-[#5E7867] hover:bg-[#F7F6F2] font-medium inline-flex items-center gap-1 leading-none cursor-pointer transition-colors">
+                                class="${actionButtonCls}">
                                 <i class="fa-solid fa-cart-plus text-[10px]" aria-hidden="true"></i>
                                 <span>加入本趟購物清單</span>
                               </button>
-                            ` : '')}
+                            `}
                           </div>
-                        ` : ((appState.trips || []).length > 0 ? `
-                          <div class="pl-7 mt-1.5 flex justify-end">
+                        ` : '') : ((appState.trips || []).length > 0 ? `
+                          <div class="pt-1.5 border-t border-[#EAE6DF] flex justify-end">
                             <button type="button" onclick="openAssignIdeaToTripModal('${escapeJsAttr(m.id)}')"
-                              class="h-7 bg-[#F7F6F2] border border-[#EAE6DF] hover:border-[#5E7867] text-[#3A3734] px-2.5 rounded-lg text-[11px] font-medium leading-none cursor-pointer transition-colors inline-flex items-center gap-1">
+                              class="${actionButtonCls}">
                               <i class="fa-solid fa-cart-plus text-[10px]" aria-hidden="true"></i>
                               <span>帶入旅程清單</span>
                             </button>
@@ -7126,7 +7208,7 @@
       const note = (document.getElementById('ovIdeaNote')?.value || '').trim();
       if (!name) return;
 
-      const keepForever = Boolean(brand);
+      const keepForever = false; // 快速新增沒有常駐勾選欄，預設為單次購買。
       ensureUnifiedShoppingVault().unshift(normalizeShoppingIdeaItem({
         id: generateIndependentItemId('ms'),
         brand,
@@ -7178,29 +7260,64 @@
       `);
     }
 
-    function confirmAssignIdeaToTrip(e, masterId) {
+        function confirmAssignIdeaToTrip(e, masterId) {
       e.preventDefault();
-      const m = (appState.masterShoppingVault || []).find(x => x.id === masterId);
-      const targetTripId = document.getElementById('assignIdeaTripSelect').value;
-      const targetTrip = appState.trips.find(t => t.id === targetTripId);
-      if (!m || !targetTrip) return;
+      const m = ensureUnifiedShoppingVault().find(x => x.id === masterId);
+      const targetTripId = document.getElementById('assignIdeaTripSelect')?.value || '';
+      const targetTrip = (appState.trips || []).find(t => t.id === targetTripId);
+      if (!m || !targetTrip || isTripCompleted(targetTrip)) return;
       if (!guardTripUnlocked(targetTrip)) return;
 
-      const loc = document.getElementById('assignIdeaLocInput').value.trim() || m.defaultLocation || '不限地點';
-      const exists = (targetTrip.shoppingList || []).some(s => s.masterId === m.id || s.name === m.name);
-      if (!exists) {
-        targetTrip.shoppingList.unshift({
+      const loc = (document.getElementById('assignIdeaLocInput')?.value || '').trim() ||
+        m.defaultLocation || '不限地點';
+
+      const alreadyInTrip = (trip, master) => (trip.shoppingList || [])
+        .some(s => s.masterId === master.id || s.name === master.name);
+
+      if (alreadyInTrip(targetTrip, m)) {
+        showToast(`「${m.name}」已在該趟購物清單中`);
+        return;
+      }
+
+      // 確認視窗會取代表單，事先保留目標旅程及地點，確認時重新查詢資料。
+      const doImport = () => {
+        const currentMaster = ensureUnifiedShoppingVault().find(x => x.id === masterId);
+        const currentTrip = (appState.trips || []).find(t => t.id === targetTripId);
+        if (!currentMaster || !currentTrip || isTripCompleted(currentTrip) ||
+            !guardTripUnlocked(currentTrip)) return;
+        if (alreadyInTrip(currentTrip, currentMaster)) {
+          showToast(`「${currentMaster.name}」已在該趟購物清單中`);
+          return;
+        }
+
+        if (!Array.isArray(currentTrip.shoppingList)) currentTrip.shoppingList = [];
+        currentTrip.shoppingList.unshift({
           id: generateIndependentItemId('sh'),
-          masterId: m.id,
-          name: m.name,
+          masterId: currentMaster.id,
+          name: currentMaster.name,
           location: loc,
-          note: m.note || '',
+          note: currentMaster.note || '',
           bought: false
         });
+
+        if (!saveState()) return;
+        closeModal();
+        showToast(`已帶入「${currentTrip.name}」購物清單`);
+      };
+
+      if (isPermanentShoppingIdea(m) && m.status === 'bought') {
+        const displayName = `${m.brand ? m.brand + ' ' : ''}${m.name}`.trim();
+        openConfirmModal({
+          title: '已買過防重複提醒',
+          message: `「${displayName}」已標記為已買過${m.lastBoughtInfo ? `（${m.lastBoughtInfo}）` : ''}，確定還要加入「${targetTrip.name}」購物清單嗎？`,
+          confirmText: '仍要加入',
+          isDanger: false,
+          onConfirm: doImport
+        });
+        return;
       }
-      if (!saveState()) return;
-      closeModal();
-      showToast(`已帶入「${targetTrip.name}」購物清單`);
+
+      doImport();
     }
 
     function openEditVaultItemModal(masterId) {
@@ -7265,8 +7382,8 @@
             <input type="checkbox" id="editVaultKeepForever" ${permanent ? 'checked' : ''}
               class="w-4 h-4 mt-0.5 accent-[#5E7867] shrink-0">
             <span class="text-[11px] leading-snug text-[#3A3734]">
-              <strong class="font-semibold text-[#5E7867]">常駐保留（專櫃／防重複）</strong>
-              <span class="block text-[10px] text-[#7D766D] mt-0.5">未勾選為普通消耗性：本趟買完勾選會自動從靈感庫移除</span>
+              <strong class="font-semibold text-[#5E7867]">保留</strong>
+              <span class="block text-[10px] text-[#7D766D] mt-0.5">未勾選為普通消耗性（買完勾選會自動從靈感庫移除）</span>
             </span>
           </label>
 
@@ -7292,6 +7409,9 @@
       const nextName = (document.getElementById('editVaultName')?.value || '').trim();
       if (!nextName) return;
 
+      const previousKeep = isPermanentShoppingIdea(m);
+      const previousStatus = m.status;
+      const previousLastBoughtInfo = m.lastBoughtInfo;
       const prevName = m.name;
       const prevDefaultLoc = m.defaultLocation || '';
       const keepForever = Boolean(document.getElementById('editVaultKeepForever')?.checked);
@@ -7304,6 +7424,12 @@
       m.defaultLocation = (document.getElementById('editVaultLoc')?.value || '').trim();
       m.lastBoughtInfo = (document.getElementById('editVaultLastBought')?.value || '').trim();
       m.note = (document.getElementById('editVaultNote')?.value || '').trim();
+
+      if (previousKeep !== keepForever ||
+          previousStatus !== m.status ||
+          previousLastBoughtInfo !== m.lastBoughtInfo) {
+        clearShoppingIdeaPurchaseSource(m);
+      }
 
       let syncedTripCount = 0;
       let lockedTripCount = 0;
@@ -15817,6 +15943,9 @@
       });
 
       if (existingMaster) {
+        const previousKeep = isPermanentShoppingIdea(existingMaster);
+        const previousStatus = existingMaster.status;
+        const previousLastBoughtInfo = existingMaster.lastBoughtInfo;
         if (category && (overwriteExisting || !existingMaster.category)) {
           existingMaster.category = String(category).trim();
         }
@@ -15835,12 +15964,17 @@
         if (overwriteExisting && isPermanentShoppingIdea(existingMaster)) {
           existingMaster.status = status || existingMaster.status || 'watching';
         }
+        if (previousKeep !== isPermanentShoppingIdea(existingMaster) ||
+            previousStatus !== existingMaster.status ||
+            previousLastBoughtInfo !== existingMaster.lastBoughtInfo) {
+          clearShoppingIdeaPurchaseSource(existingMaster);
+        }
         return { masterId: existingMaster.id, merged: true };
       }
 
       const resolvedKeepForever = typeof keepForever === 'boolean'
         ? keepForever
-        : Boolean(cleanBrand);
+        : false;
 
       const newItem = normalizeShoppingIdeaItem({
         id: generateIndependentItemId('ms'),
@@ -16291,6 +16425,57 @@
       showToast(`已掛載至 Day ${dIdx + 1}「${cleanEvTitle}」`);
     }
 
+
+    // null 代表使用者手動設定；未定義代表尚未遷移的舊資料。
+    function clearShoppingIdeaPurchaseSource(master) {
+      master.lastBoughtSource = null;
+      delete master.lastBoughtBeforeTrip;
+    }
+
+    // 以購物清單為主要來源，兼容尚未投影至清單的舊版行程內品項。
+    // 不修改其他旅程的資料（包括鎖定、已完成的旅程）。
+    function getShoppingIdeaBoughtRecords(masterId) {
+      const records = [];
+
+      (appState.trips || []).forEach(trip => {
+        if (!trip || !trip.id) return;
+        const items = (trip.shoppingList || []).filter(Boolean);
+        const seen = new Set(items.map(item => String(item.id || '')));
+
+        (trip.days || []).forEach(day => {
+          (day.events || []).forEach(ev => {
+            (ev.shoppingItems || []).forEach(item => {
+              if (!item || !item.id || seen.has(String(item.id))) return;
+              seen.add(String(item.id));
+              items.push(item);
+            });
+          });
+        });
+
+        items.forEach(item => {
+          if (!item.bought || item.masterId !== masterId || !item.id) return;
+          records.push({
+            tripId: trip.id,
+            shopItemId: item.id,
+            tripName: trip.name || '',
+            // 舊資料沒有實際勾選時間時，以旅程日期作為排序依據。
+            boughtAt: item.vaultBoughtAt || trip.endDate || trip.startDate || ''
+          });
+        });
+      });
+
+      return records.sort((a, b) => String(b.boughtAt).localeCompare(String(a.boughtAt)));
+    }
+
+    function setShoppingIdeaBoughtSource(master, record) {
+      master.status = 'bought';
+      master.lastBoughtInfo = record.tripName || master.lastBoughtInfo || '已買過';
+      master.lastBoughtSource = {
+        tripId: record.tripId,
+        shopItemId: record.shopItemId
+      };
+    }
+
     function syncMasterVaultFromShopItem(trip, shopItem) {
       if (!shopItem || !shopItem.masterId) return;
       const vault = ensureUnifiedShoppingVault();
@@ -16300,22 +16485,81 @@
       const master = vault[idx];
       const permanent = isPermanentShoppingIdea(master);
 
-      if (shopItem.bought) {
-        if (permanent) {
-          master.status = 'bought';
-          master.lastBoughtInfo = (trip && trip.name) ? trip.name : (master.lastBoughtInfo || '已買過');
-        } else {
-          // 普通消耗性：本趟勾選已買，自動從靈感庫移除（旅程內紀錄保留）
-          vault.splice(idx, 1);
-        }
-      } else if (permanent && master.status === 'bought') {
-        master.status = 'watching';
-        if (master.lastBoughtInfo === (trip && trip.name)) {
-          master.lastBoughtInfo = '';
-        }
+      if (!permanent) {
+        // 普通消耗性：原本的本趟買完移除行為不變。
+        if (shopItem.bought) vault.splice(idx, 1);
+        return;
       }
-    }
 
+      const tripId = trip?.id || '';
+      const shopItemId = shopItem.id || '';
+      const tripName = trip?.name || '';
+      const samePurchase = record => Boolean(record && tripId && shopItemId &&
+        record.tripId === tripId && record.shopItemId === shopItemId);
+      const otherBought = getShoppingIdeaBoughtRecords(master.id).filter(record => !samePurchase(record));
+
+      if (shopItem.bought) {
+        // 第一次從旅程連動前，保留原來手動設定的歷史紀錄。
+        if (!master.lastBoughtSource) {
+          const matchesLegacyPurchase = master.lastBoughtSource === undefined &&
+            master.status === 'bought' && master.lastBoughtInfo &&
+            otherBought.some(record => record.tripName === master.lastBoughtInfo);
+
+          if (!matchesLegacyPurchase && (master.status !== 'watching' || master.lastBoughtInfo)) {
+            master.lastBoughtBeforeTrip = {
+              status: master.status || 'watching',
+              info: master.lastBoughtInfo || ''
+            };
+          } else {
+            delete master.lastBoughtBeforeTrip;
+          }
+        }
+
+        // 只更新本次操作品項的勾選時間，用於還原其他購入紀錄時的排序。
+        const at = new Date().toISOString();
+        shopItem.vaultBoughtAt = at;
+        if (trip && shopItemId) {
+          const directItem = (trip.shoppingList || []).find(item => item.id === shopItemId);
+          if (directItem) directItem.vaultBoughtAt = at;
+          else forEachNestedShopItem(trip, shopItemId, ({ nested }) => {
+            nested.vaultBoughtAt = at;
+          });
+        }
+
+        if (tripId && shopItemId) {
+          setShoppingIdeaBoughtSource(master, { tripId, shopItemId, tripName });
+        } else {
+          // 不明來源的舊資料不能推斷為某個旅程。
+          master.status = 'bought';
+          master.lastBoughtInfo = tripName || master.lastBoughtInfo || '已買過';
+          clearShoppingIdeaPurchaseSource(master);
+        }
+        return;
+      }
+
+      if (master.status !== 'bought') return;
+
+      // 只撤銷由「這一個」購買項目建立的紀錄。
+      // 舊版只有旅程名稱；名稱唯一且相同才允許相容撤銷。
+      const legacySourceMatches = master.lastBoughtSource === undefined &&
+        Boolean(tripName && tripId && shopItemId) &&
+        master.lastBoughtInfo === tripName &&
+        (appState.trips || []).filter(t => t && t.name === tripName).length === 1;
+
+      if (!samePurchase(master.lastBoughtSource) && !legacySourceMatches) return;
+
+      // 仍有其他旅程或本趟其他品項已買，恢復其最近購買狀態。
+      if (otherBought.length) {
+        setShoppingIdeaBoughtSource(master, otherBought[0]);
+        return;
+      }
+
+      // 如果這次勾選前是手動紀錄，取消勾選後還原，而不是覆寫歷史。
+      const before = master.lastBoughtBeforeTrip;
+      master.status = before?.status || 'watching';
+      master.lastBoughtInfo = before?.info || '';
+      clearShoppingIdeaPurchaseSource(master);
+    }
 
 
 
@@ -16371,26 +16615,10 @@
           <button type="button" onclick="closeModal()" class="ui7-close text-[#7D766D] p-1 cursor-pointer" aria-label="關閉視窗"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form onsubmit="saveNewVaultShopItem(event)" class="ui-vault-shop-add-form space-y-3 text-xs">
-          <div class="ui-vault-shop-product-row grid gap-1.5 items-end">
-            <div class="min-w-0">
-              <label for="vShopStatus" class="block font-medium text-[#7D766D] mb-1">狀態</label>
-              <select id="vShopStatus" class="ui-vault-shop-control w-full bg-white border border-[#EAE6DF] rounded-xl font-medium">
-                <option value="watching" selected>待買</option>
-                <option value="bought">已買過</option>
-                <option value="skipped">保留</option>
-              </select>
-            </div>
-            <div class="min-w-0">
-              <label for="vShopName" class="block font-medium text-[#7D766D] mb-1">商品名稱／型號／色號 *</label>
-              <input type="text" id="vShopName" required placeholder="如晶采艷澤粉霜 110"
-                class="ui-vault-shop-control w-full bg-white border border-[#EAE6DF] rounded-xl font-medium">
-            </div>
-          </div>
-
           <div class="ui-vault-shop-meta-row grid gap-1.5 items-end">
             <div class="min-w-0">
-              <label for="vShopBrand" title="填寫品牌時預設勾選常駐保留" class="block font-medium text-[#7D766D] mb-1">品牌</label>
-              <input type="text" id="vShopBrand" oninput="syncVaultModalKeepForeverDefault('vShopBrand', 'vShopKeepForever')"
+              <label for="vShopBrand" class="block font-medium text-[#7D766D] mb-1">品牌</label>
+              <input type="text" id="vShopBrand"
                 placeholder="如 DIOR"
                 class="ui-vault-shop-control w-full bg-white border border-[#EAE6DF] rounded-xl font-medium">
             </div>
@@ -16409,21 +16637,36 @@
             </div>
           </div>
 
-          <label class="flex items-start gap-2 bg-[#F4F7F5] border border-[#5E7867]/25 px-3 py-2 rounded-xl cursor-pointer">
-            <input type="checkbox" id="vShopKeepForever" data-manual-override="0"
-              onchange="this.dataset.manualOverride='1'"
-              class="w-4 h-4 mt-0.5 accent-[#5E7867] shrink-0">
-            <span class="text-[11px] leading-snug text-[#3A3734]">
-              <strong class="font-semibold text-[#5E7867]">常駐保留（專櫃／防重複）</strong>
-              <span class="block text-[10px] text-[#7D766D] mt-0.5">填寫品牌預設勾選；未勾選為普通消耗性：本趟買完勾選會自動從靈感庫移除</span>
-            </span>
-          </label>
+          <div class="ui-vault-shop-product-row grid gap-1.5 items-end">
+            <div class="min-w-0">
+              <label for="vShopStatus" class="block font-medium text-[#7D766D] mb-1">狀態</label>
+              <select id="vShopStatus" class="ui-vault-shop-control w-full bg-white border border-[#EAE6DF] rounded-xl font-medium">
+                <option value="watching" selected>待買</option>
+                <option value="bought">已買過</option>
+                <option value="skipped">保留</option>
+              </select>
+            </div>
+            <div class="min-w-0">
+              <label for="vShopName" class="block font-medium text-[#7D766D] mb-1">商品名稱／型號／色號 *</label>
+              <input type="text" id="vShopName" required placeholder="如晶采艷澤粉霜 110"
+                class="ui-vault-shop-control w-full bg-white border border-[#EAE6DF] rounded-xl font-medium">
+            </div>
+          </div>
 
           <div>
             <label for="vShopLastBought" class="block font-medium text-[#7D766D] mb-1">上次購買紀錄（防重複用，選填）</label>
             <input type="text" id="vShopLastBought" placeholder="例如：2026 九州 / 機場免稅"
               class="ui-vault-shop-control w-full bg-white border border-[#EAE6DF] rounded-xl">
           </div>
+
+          <label class="flex items-start gap-2 bg-[#F4F7F5] border border-[#5E7867]/25 px-3 py-2 rounded-xl cursor-pointer">
+            <input type="checkbox" id="vShopKeepForever"
+              class="w-4 h-4 mt-0.5 accent-[#5E7867] shrink-0">
+            <span class="text-[11px] leading-snug text-[#3A3734]">
+              <strong class="font-semibold text-[#5E7867]">常駐保留（專櫃／防重複）</strong>
+              <span class="block text-[10px] text-[#7D766D] mt-0.5">預設不勾選；未勾選為普通消耗性：本趟買完勾選會自動從靈感庫移除</span>
+            </span>
+          </label>
 
           <div>
             <label for="vShopNote" class="block font-medium text-[#7D766D] mb-1">備註（規格、容量、避雷點）</label>
@@ -16437,13 +16680,8 @@
         </form>
       `);
     }
-
-    function syncVaultModalKeepForeverDefault(brandInputId, checkboxId) {
-      const brandEl = document.getElementById(brandInputId);
-      const cbEl = document.getElementById(checkboxId);
-      if (!brandEl || !cbEl || cbEl.dataset.manualOverride === '1') return;
-      cbEl.checked = Boolean(brandEl.value.trim());
-    }
+    
+    
 
     
 
@@ -18253,7 +18491,7 @@
                       ` : `
                         <button type="button" onclick="transferSingleUnboughtToVault('${escapeJsAttr(item.id)}')"
                           class="inline-flex items-center justify-center h-7 px-2.5 rounded-lg bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#3A3734] text-[11px] font-medium leading-none shrink-0 cursor-pointer transition-colors">
-                          轉存購物靈感庫
+                          單項轉存靈感庫
                         </button>
                       `}
                     </div>
@@ -18302,7 +18540,7 @@
                       ` : `
                         <button type="button" onclick="transferSingleTripCandidateToVault('${escapeJsAttr(cand.id)}')"
                           class="inline-flex items-center justify-center h-7 px-2.5 rounded-lg bg-white border border-[#EAE6DF] hover:border-[#8C7A6B] text-[#3A3734] text-[11px] font-medium leading-none shrink-0 cursor-pointer transition-colors">
-                          轉存踩點靈感庫
+                          單項轉存靈感庫
                         </button>
                       `}
                     </div>
@@ -18754,6 +18992,8 @@
       return {
         id: generateIndependentItemId('ms'),
         name: String(item.name || '').trim(),
+        keepForever: false,
+        status: 'watching',
         defaultLocation: String(item.location || '').trim(),
         note: String(item.note || '').trim(),
         lastBoughtInfo: tripName ? `自「${tripName}」未買轉存` : ''
